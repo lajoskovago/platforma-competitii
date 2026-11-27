@@ -17,12 +17,17 @@ export default async function ChampionshipPage({ params }: PageProps<"/campionat
   const code = decodeURIComponent(raw).toUpperCase();
   const supabase = createSupabasePublic();
 
-  const { data: groups } = await supabase
+  const { data: all } = await supabase
     .from("public_groups")
     .select("*")
     .eq("category_code", code)
     .order("sort_order");
-  if (!groups?.length) notFound();
+  if (!all?.length) notFound();
+  // the latest tournament of the championship (Turneul 2 once its groups exist)
+  const latest = [...new Set(all.map((g) => g.tournament_name ?? ""))].sort((a, b) =>
+    b.localeCompare(a, "ro", { numeric: true }),
+  )[0];
+  const groups = all.filter((g) => (g.tournament_name ?? "") === latest);
 
   const groupIds = groups.map((g) => g.group_id!);
   const [{ data: teams }, { data: games }] = await Promise.all([

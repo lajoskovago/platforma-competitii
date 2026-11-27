@@ -272,7 +272,7 @@ export async function saveResult(_: ActionState, fd: FormData): Promise<ActionSt
   return { ok: "Rezultatul a fost salvat." };
 }
 
-/** Pre-fill the program: round robin (3 teams) or semifinals + finals (4 teams). */
+/** Pre-fill the program: round robin (3 teams), semifinals + finals (4 teams) or 2 games each (5 teams). */
 export async function generateGames(_: ActionState, fd: FormData): Promise<ActionState> {
   await requireUser();
   const groupId = str(fd, "group_id");
@@ -285,7 +285,7 @@ export async function generateGames(_: ActionState, fd: FormData): Promise<Actio
   const supabase = await createSupabaseServer();
   const [{ data: existing }, { data: gt }, { data: grp }] = await Promise.all([
     supabase.from("games").select("id").eq("group_id", groupId).limit(1),
-    supabase.from("group_teams").select("team:teams(id, name)").eq("group_id", groupId),
+    supabase.from("group_teams").select("seed, team:teams(id, name)").eq("group_id", groupId),
     supabase.from("group_overview").select("confirmed_proposal_id").eq("group_id", groupId).single(),
   ]);
   if (existing?.length) return { error: "Programul are deja meciuri." };
@@ -294,10 +294,15 @@ export async function generateGames(_: ActionState, fd: FormData): Promise<Actio
     ? await supabase.from("hosting_proposals").select("gym_id").eq("id", grp.confirmed_proposal_id).single()
     : { data: null };
 
+  // seed order when the group was formed from the previous tournament, else alphabetical
   const teams = (gt ?? [])
-    .map((r) => r.team!)
-    .filter(Boolean)
-    .sort((a, b) => a.name.localeCompare(b.name, "ro"));
+    .filter((r) => r.team)
+    .sort(
+      (a, b) =>
+        (a.seed ?? Number.MAX_SAFE_INTEGER) - (b.seed ?? Number.MAX_SAFE_INTEGER) ||
+        a.team!.name.localeCompare(b.team!.name, "ro"),
+    )
+    .map((r) => r.team!);
 
   // Optional custom order from the form (seed order)
   const order = fd.getAll("order").map(String).filter(Boolean);
@@ -327,6 +332,16 @@ export async function generateGames(_: ActionState, fd: FormData): Promise<Actio
       { label: "Semifinala 2", home_team_id: b.id, away_team_id: c.id },
       { label: "Finala mică (loc 3-4)", home_label: "Învinsă SF1", away_label: "Învinsă SF2" },
       { label: "Finala mare (loc 1-2)", home_label: "Câștigătoare SF1", away_label: "Câștigătoare SF2" },
+    ];
+  } else if (format === "five" && teams.length === 5) {
+    // 5 games, 2 per team, nobody plays twice in a row
+    const [a, b, c, d, e] = teams;
+    rows = [
+      { label: "Meci 1", home_team_id: a.id, away_team_id: b.id },
+      { label: "Meci 2", home_team_id: c.id, away_team_id: d.id },
+      { label: "Meci 3", home_team_id: e.id, away_team_id: a.id },
+      { label: "Meci 4", home_team_id: b.id, away_team_id: c.id },
+      { label: "Meci 5", home_team_id: d.id, away_team_id: e.id },
     ];
   } else {
     return { error: "Formatul ales nu se potrivește cu numărul de echipe din grupă." };

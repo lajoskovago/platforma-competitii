@@ -35,7 +35,7 @@ export default async function ProgramPage({ params }: PageProps<"/grupa/[id]/pro
         Program & rezultate
       </PageTitle>
 
-      {games.length === 0 && (teams.length === 3 || teams.length === 4) && (
+      {games.length === 0 && teams.length >= 3 && teams.length <= 5 && (
         <Card className="mb-4 border-orange-200">
           <h2 className="font-semibold">Generează programul automat</h2>
           <p className="mb-3 text-sm text-slate-500">
@@ -45,6 +45,8 @@ export default async function ProgramPage({ params }: PageProps<"/grupa/[id]/pro
             <input type="hidden" name="group_id" value={id} />
             {teams.length === 3 ? (
               <input type="hidden" name="format" value="round_robin" />
+            ) : teams.length === 5 ? (
+              <input type="hidden" name="format" value="five" />
             ) : (
               <Field label="Format">
                 <select name="format" defaultValue="semis" className={inputClass}>

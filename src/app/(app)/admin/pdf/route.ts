@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
       sections.push(section);
     }
     section.rows.push([
-      `${g.category_code ?? ""}\n${g.group_name ?? ""}`,
+      `${g.category_code ?? ""}${g.tournament_name && g.tournament_name !== "Turneul 1" ? ` · ${g.tournament_name}` : ""}\n${g.group_name ?? ""}`,
       regionLabel(g.region),
       g.host ? formatDateRange(g.host.start_date, g.host.end_date) : "—",
       g.host ? `${g.host.gym?.name ?? ""}\n${g.host.gym?.city ?? ""}` : "—",

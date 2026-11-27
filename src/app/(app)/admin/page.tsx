@@ -25,7 +25,8 @@ export default async function AdminGroupsPage({ searchParams }: PageProps<"/admi
   const f = readGroupFilters((k) => sp[k]);
   const me = await requireAdmin();
   const autoUntil = await getAutoConfirmUntil();
-  const { all, rows, counts, cities, categories } = await getGroupsListing(f);
+  const { all, rows, counts, cities, categories, tournaments } = await getGroupsListing(f);
+  const manyTournaments = tournaments.length > 1;
 
   const query = (over: Partial<GroupFilters>) => {
     const p = new URLSearchParams();
@@ -45,17 +46,21 @@ export default async function AdminGroupsPage({ searchParams }: PageProps<"/admi
       ? g.host
         ? formatDateRange(g.host.start_date, g.host.end_date)
         : "Fără dată stabilită"
-      : (g.category_name ?? "");
+      : `${g.category_name ?? ""}${manyTournaments ? ` · ${g.tournament_name}` : ""}`;
     const last = acc[acc.length - 1];
     if (last?.heading === heading) last.groups.push(g);
     else acc.push({ heading, groups: [g] });
     return acc;
   }, []);
-  const anyFilter = !!(f.categorie || f.regiune || f.oras || f.de || f.pana || f.q);
+  const anyFilter = !!(f.categorie || f.regiune || f.oras || f.de || f.pana || f.q || f.turneu);
 
   return (
     <>
-      <PageTitle sub={`${all.length} grupe · Turneul 1`}>Toate grupele</PageTitle>
+      <PageTitle sub={`${all.length} grupe · ${tournaments.join(", ")}`}>Toate grupele</PageTitle>
+
+      <Link href="/admin/turnee" className={`${buttonClass("secondary")} mb-4`}>
+        Turneul 2: formează grupele ›
+      </Link>
 
       {(autoUntil || me.isMaster) && (
         <Card className={`mb-4 ${autoUntil ? "border-emerald-300 bg-emerald-50/60" : ""}`}>
@@ -140,14 +145,26 @@ export default async function AdminGroupsPage({ searchParams }: PageProps<"/admi
             <option value="mixt">Mixte (SR5 + SR6)</option>
           </select>
         </div>
-        <select name="oras" defaultValue={f.oras} aria-label="Orașul sălii" className={inputClass}>
-          <option value="">Toate orașele (sala)</option>
-          {cities.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
+        <div className={manyTournaments ? "grid grid-cols-2 gap-2" : ""}>
+          {manyTournaments && (
+            <select name="turneu" defaultValue={f.turneu} aria-label="Turneul" className={inputClass}>
+              <option value="">Toate turneele</option>
+              {tournaments.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          )}
+          <select name="oras" defaultValue={f.oras} aria-label="Orașul sălii" className={inputClass}>
+            <option value="">Toate orașele (sala)</option>
+            {cities.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
         <div className="grid grid-cols-2 gap-2">
           <label className="text-xs text-slate-600">
             Turneu de la
@@ -200,7 +217,12 @@ export default async function AdminGroupsPage({ searchParams }: PageProps<"/admi
                   <Card className="active:bg-slate-50">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium">
-                        {byDate && <span className="text-slate-500">{g.category_code} · </span>}
+                        {byDate && (
+                          <span className="text-slate-500">
+                            {g.category_code}
+                            {manyTournaments && ` · ${g.tournament_name}`} ·{" "}
+                          </span>
+                        )}
                         {g.group_name}
                       </span>
                       <Badge tone={st.tone}>{st.label}</Badge>

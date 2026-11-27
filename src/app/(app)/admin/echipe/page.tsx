@@ -30,12 +30,14 @@ export default async function AdminTeamsPage({ searchParams }: PageProps<"/admin
           .from("group_overview")
           .select("group_id, group_name, region")
           .eq("category_id", cat.id)
+          .eq("tournament_name", "Turneul 1")
           .order("sort_order"),
       ])
     : [{ data: [] }, { data: [] }];
 
   const clubName = (id: string) => (clubs ?? []).find((c) => c.id === id)?.name ?? "";
-  const groupOf = (t: NonNullable<typeof teams>[number]) => t.group_teams[0]?.group_id ?? "";
+  const groupOf = (t: NonNullable<typeof teams>[number]) =>
+    t.group_teams.find((m) => (groups ?? []).some((g) => g.group_id === m.group_id))?.group_id ?? "";
   const sections = [
     ...(groups ?? []).map((g) => ({ id: g.group_id!, name: g.group_name!, teams: (teams ?? []).filter((t) => groupOf(t) === g.group_id) })),
     { id: "", name: "Fără grupă", teams: (teams ?? []).filter((t) => !groupOf(t)) },

@@ -55,9 +55,9 @@ export default async function EditTournamentPage({ params }: PageProps<"/grupa/[
             <label className="flex items-start gap-3 rounded-lg border border-orange-200 bg-orange-50 p-3 text-sm">
               <input type="checkbox" name="move_games" defaultChecked className="mt-0.5 h-5 w-5 shrink-0 accent-orange-600" />
               <span>
-                <strong>Mută și cele {detail.games.length} meciuri programate</strong>
+                <strong>Mută și cele {detail.games.length} meciuri la noua dată</strong>
                 <span className="block text-xs text-slate-600">
-                  Meciurile se mută cu același număr de zile, la aceleași ore. Cele din sala veche trec în sala nouă.
+                  Meciurile se mută cu același număr de zile, la aceleași ore. Sala nouă se aplică oricum tuturor meciurilor nejucate.
                 </span>
               </span>
             </label>

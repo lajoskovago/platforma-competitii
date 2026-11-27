@@ -14,9 +14,11 @@ export type GroupFilters = {
   q: string;
   /** "grupa" (category, group order) | "data" (tournament date) */
   sort: string;
+  /** tournament name, e.g. "Turneul 2" */
+  turneu: string;
 };
 
-export const GROUP_FILTER_KEYS = ["status", "categorie", "regiune", "oras", "de", "pana", "q", "sort"] as const;
+export const GROUP_FILTER_KEYS = ["status", "categorie", "regiune", "oras", "de", "pana", "q", "sort", "turneu"] as const;
 
 export function readGroupFilters(get: (k: string) => string | null | undefined): GroupFilters {
   const f = {} as GroupFilters;
@@ -32,7 +34,7 @@ const norm = (s: string | null | undefined) =>
     .trim();
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Regional groups (Turneul 1) with organiser, dates, gym and teams, filtered and sorted. */
+/** Regional groups (all tournaments) with organiser, dates, gym and teams, filtered and sorted. */
 export async function getGroupsListing(f: GroupFilters) {
   const supabase = await createSupabaseServer();
   const [{ data: overview }, { data: hosts }, { data: categories }, { data: members }] = await Promise.all([
@@ -65,6 +67,7 @@ export async function getGroupsListing(f: GroupFilters) {
   // everything except the status, so the status chips can show counts for the other filters
   const base = all.filter((g) => {
     if (f.categorie && g.category_code !== f.categorie) return false;
+    if (f.turneu && g.tournament_name !== f.turneu) return false;
     if (f.regiune === "mixt" ? g.region !== null : f.regiune && g.region !== f.regiune) return false;
     if (f.oras && norm(g.host?.gym?.city) !== norm(f.oras)) return false;
     if (de || pana) {
@@ -81,7 +84,19 @@ export async function getGroupsListing(f: GroupFilters) {
   }, {});
   const rows = base.filter((g) => !f.status || g.status === f.status);
 
-  if (f.sort === "data") {
+  const tournaments = [...new Set(all.map((g) => g.tournament_name ?? ""))].filter(Boolean).sort((a, b) =>
+    a.localeCompare(b, "ro", { numeric: true }),
+  );
+
+  if (f.sort !== "data") {
+    // category, then tournament, then group order
+    rows.sort(
+      (a, b) =>
+        (a.category_sort ?? 0) - (b.category_sort ?? 0) ||
+        (a.tournament_name ?? "").localeCompare(b.tournament_name ?? "", "ro", { numeric: true }) ||
+        (a.sort_order ?? 0) - (b.sort_order ?? 0),
+    );
+  } else {
     // earliest tournament first, groups without a date at the end
     rows.sort((a, b) => {
       const da = a.host?.start_date ?? "9999";
@@ -94,7 +109,7 @@ export async function getGroupsListing(f: GroupFilters) {
     });
   }
 
-  return { all, rows, counts, cities, categories: categories ?? [] };
+  return { all, rows, counts, cities, categories: categories ?? [], tournaments };
 }
 
 export type ListedGroup = Awaited<ReturnType<typeof getGroupsListing>>["rows"][number];

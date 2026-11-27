@@ -9,6 +9,7 @@ import { getAutoConfirmUntil, getGroupDetail, type GroupDetail } from "@/lib/que
 import { GroupAdminPanel } from "./group-admin-panel";
 import { adminConfirmProposal, adminUnconfirmGroup, respondToProposal, withdrawProposal } from "../actions";
 import { APP_HOME } from "@/lib/brand";
+import { rankGroup } from "@/lib/ranking";
 
 export default async function GroupPage({ params }: PageProps<"/grupa/[id]">) {
   const { id } = await params;
@@ -16,9 +17,14 @@ export default async function GroupPage({ params }: PageProps<"/grupa/[id]">) {
   const [detail, autoUntil] = await Promise.all([getGroupDetail(id), getAutoConfirmUntil()]);
   if (!detail) notFound();
 
-  const { overview, teams, proposals, games, standings, nominations } = detail;
+  const { overview, teams, proposals, games, nominations } = detail;
   const st = GROUP_STATUS[overview.status ?? "no_proposal"];
   const teamName = (tid: string | null) => teams.find((t) => t.id === tid)?.name ?? "";
+  const ranking = rankGroup(
+    teams.map((t) => t.id),
+    games,
+    (tid) => teamName(tid),
+  );
   const teamById = (tid: string | null) => teams.find((t) => t.id === tid);
   const canAdmin = canAdminRegion(user, overview.region);
 
@@ -177,9 +183,9 @@ export default async function GroupPage({ params }: PageProps<"/grupa/[id]">) {
       )}
 
       {/* ------------------------------------------------ Standings */}
-      {standings.some((s) => (s.played ?? 0) > 0) && (
+      {ranking.placings.some((p) => p.played > 0) && (
         <>
-          <SectionTitle>Clasament</SectionTitle>
+          <SectionTitle>{ranking.complete ? "Clasament final" : "Clasament"}</SectionTitle>
           <Card className="overflow-x-auto p-0!">
             <table className="w-full text-sm">
               <thead className="bg-slate-50 text-xs text-slate-500">
@@ -193,25 +199,26 @@ export default async function GroupPage({ params }: PageProps<"/grupa/[id]">) {
                 </tr>
               </thead>
               <tbody>
-                {[...standings]
-                  .sort(
-                    (a, b) =>
-                      (b.points ?? 0) - (a.points ?? 0) ||
-                      (b.points_for ?? 0) - (b.points_against ?? 0) - ((a.points_for ?? 0) - (a.points_against ?? 0)),
-                  )
-                  .map((s) => (
-                    <tr key={s.team_id} className="border-t border-slate-100">
-                      <td className="px-3 py-2 font-medium">{teamName(s.team_id)}</td>
-                      <td className="px-2 py-2 text-center">{s.played}</td>
-                      <td className="px-2 py-2 text-center">{s.won}</td>
-                      <td className="px-2 py-2 text-center">{s.lost}</td>
-                      <td className="px-2 py-2 text-center">{(s.points_for ?? 0) - (s.points_against ?? 0)}</td>
-                      <td className="px-3 py-2 text-center font-semibold">{s.points}</td>
-                    </tr>
-                  ))}
+                {ranking.placings.map((p) => (
+                  <tr key={p.teamId} className="border-t border-slate-100">
+                    <td className="px-3 py-2 font-medium">
+                      <span className="mr-1 text-slate-400">{p.place}.</span>
+                      {teamName(p.teamId)}
+                      {p.tiedByLots && <span className="text-xs font-normal text-amber-700"> · egalitate perfectă</span>}
+                    </td>
+                    <td className="px-2 py-2 text-center">{p.played}</td>
+                    <td className="px-2 py-2 text-center">{p.won}</td>
+                    <td className="px-2 py-2 text-center">{p.lost}</td>
+                    <td className="px-2 py-2 text-center">{p.pointsFor - p.pointsAgainst}</td>
+                    <td className="px-3 py-2 text-center font-semibold">{p.points}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
-            <p className="px-3 py-2 text-xs text-slate-400">2 pct victorie · 1 pct înfrângere · 0 pct neprezentare</p>
+            <p className="px-3 py-2 text-xs text-slate-400">
+              {ranking.byFinals ? "Locurile din finale · " : "La egalitate: meciurile directe · "}2 pct victorie · 1 pct
+              înfrângere · 0 pct neprezentare (20–0)
+            </p>
           </Card>
         </>
       )}

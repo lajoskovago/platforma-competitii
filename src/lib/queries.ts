@@ -11,7 +11,6 @@ export type Proposal = Tables["hosting_proposals"]["Row"];
 export type ProposalResponse = Tables["proposal_responses"]["Row"];
 export type Nomination = Tables["game_officials"]["Row"];
 export type GroupOverview = Database["public"]["Views"]["group_overview"]["Row"];
-export type Standing = Database["public"]["Views"]["group_standings"]["Row"];
 
 /** Contact details are only present when RLS lets the viewer see them. */
 export type Person = { id: string; full_name: string; email: string | null; phone: string | null };
@@ -120,12 +119,12 @@ export async function getMyTeamsWithGroups(teamIdSet: Set<string>) {
 export async function getGroupDetail(groupId: string) {
   const supabase = await createSupabaseServer();
 
-  const [{ data: overview }, { data: gt }, { data: proposals }, { data: games }, { data: standings }] =
+  const [{ data: overview }, { data: gt }, { data: proposals }, { data: games }] =
     await Promise.all([
       supabase.from("group_overview").select("*").eq("group_id", groupId).maybeSingle(),
       supabase
         .from("group_teams")
-        .select("team:teams(id, name, club:clubs(id, name, city, region))")
+        .select("seed, team:teams(id, name, club:clubs(id, name, city, region))")
         .eq("group_id", groupId),
       supabase
         .from("hosting_proposals")
@@ -133,12 +132,13 @@ export async function getGroupDetail(groupId: string) {
         .eq("group_id", groupId)
         .order("created_at"),
       supabase.from("games").select("*, gym:gyms(*)").eq("group_id", groupId).order("starts_at"),
-      supabase.from("group_standings").select("*").eq("group_id", groupId),
     ]);
 
   if (!overview) return null;
 
   const teamsRaw = (gt ?? []).map((r) => r.team).filter((t): t is NonNullable<typeof t> => !!t);
+  // seed order (1 = strongest) when the group was formed from the previous tournament
+  const seedOf = new Map((gt ?? []).map((r) => [r.team?.id, r.seed ?? Number.MAX_SAFE_INTEGER]));
   const teamIds = teamsRaw.map((t) => t.id);
   const clubIds = [...new Set(teamsRaw.map((t) => t.club!.id))];
 
@@ -170,7 +170,7 @@ export async function getGroupDetail(groupId: string) {
       coaches: (coaches ?? []).filter((c) => c.team_id === t.id).map((c) => people.get(c.user_id)!),
       managers: (managers ?? []).filter((m) => m.club_id === t.club!.id).map((m) => people.get(m.user_id)!),
     }))
-    .sort((a, b) => a.name.localeCompare(b.name, "ro"));
+    .sort((a, b) => seedOf.get(a.id)! - seedOf.get(b.id)! || a.name.localeCompare(b.name, "ro"));
 
   return {
     overview,
@@ -179,7 +179,6 @@ export async function getGroupDetail(groupId: string) {
     proposals: proposals ?? [],
     games: games ?? [],
     nominations,
-    standings: standings ?? [],
     personName: (id: string | null) => (id ? people.get(id)?.full_name || "" : ""),
   };
 }

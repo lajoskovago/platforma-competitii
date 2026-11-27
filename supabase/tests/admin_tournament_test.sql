@@ -55,16 +55,20 @@ select pg_temp.check(
   (select to_char(starts_at at time zone 'Europe/Bucharest', 'YYYY-MM-DD HH24:MI') from games where label='Meci 1' and group_id=(select v from ids where k='g')) = '2027-03-28 10:00',
   'game moved, same local time across DST');
 select pg_temp.check((select gym_id from games where label='Meci 1' and group_id=(select v from ids where k='g'))=(select v from ids where k='new'), 'game at old gym -> new gym');
-select pg_temp.check((select gym_id from games where label='Meci 2' and group_id=(select v from ids where k='g'))=(select v from ids where k='other'), 'game at another gym keeps it');
+select pg_temp.check((select gym_id from games where label='Meci 2' and group_id=(select v from ids where k='g'))=(select v from ids where k='new'), 'game at another gym -> new gym too');
 
--- without moving games
+-- without moving games: the dates stay, but the gym still changes (played games keep theirs)
+update games set status = 'played', home_score = 50, away_score = 40
+ where label = 'Meci 2' and group_id = (select v from ids where k='g');
 set local role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
-select admin_update_tournament((select v from ids where k='g'), (select v from ids where k='new'), '2027-04-04', null, null, false);
+select admin_update_tournament((select v from ids where k='g'), (select v from ids where k='other'), '2027-04-04', null, null, false);
 reset role;
 select pg_temp.check(
   (select to_char(starts_at at time zone 'Europe/Bucharest', 'YYYY-MM-DD') from games where label='Meci 1' and group_id=(select v from ids where k='g')) = '2027-03-28',
   'games not moved when unchecked');
+select pg_temp.check((select gym_id from games where label='Meci 1' and group_id=(select v from ids where k='g'))=(select v from ids where k='other'), 'unchecked: scheduled game still goes to the new gym');
+select pg_temp.check((select gym_id from games where label='Meci 2' and group_id=(select v from ids where k='g'))=(select v from ids where k='new'), 'played game keeps its gym');
 
 select 'ALL ADMIN TOURNAMENT TESTS PASSED' as result;
 rollback;

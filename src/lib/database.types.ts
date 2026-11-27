@@ -381,14 +381,14 @@ isOneToOne: false
                   ]
                 },"group_teams": {
                   Row: {
-                    "group_id": string,"team_id": string
+                    "group_id": string,"seed": number | null,"team_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "group_id": string,"team_id": string
+                    "group_id": string,"seed"?: number | null,"team_id": string
                   }
                   Update: {
-                    "group_id"?: string,"team_id"?: string
+                    "group_id"?: string,"seed"?: number | null,"team_id"?: string
                   }
                   Relationships: [
                     {

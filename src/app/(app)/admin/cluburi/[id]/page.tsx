@@ -18,7 +18,12 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/adm
       .select("id, name, category_id, category:categories(code, name, scope, sort_order), group_teams(group_id)")
       .eq("club_id", id),
     supabase.from("categories").select("id, code, name, scope").order("sort_order"),
-    supabase.from("group_overview").select("group_id, group_name, category_id, sort_order").order("sort_order"),
+    // the team / group editor is for Turneul 1 (later groups are formed from its results)
+    supabase
+      .from("group_overview")
+      .select("group_id, group_name, category_id, sort_order")
+      .eq("tournament_name", "Turneul 1")
+      .order("sort_order"),
     supabase.from("club_managers").select("user_id").eq("club_id", id),
     supabase.from("clubs").select("id, name, city").order("name"),
   ]);
@@ -74,7 +79,8 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/adm
       ) : (
         <Card className="divide-y divide-slate-100 p-0!">
           {sorted.map((t) => {
-            const currentGroup = t.group_teams[0]?.group_id ?? "";
+            const currentGroup =
+              t.group_teams.find((m) => (groups ?? []).some((g) => g.group_id === m.group_id))?.group_id ?? "";
             const regional = t.category?.scope === "regional";
             return (
               <details key={t.id}>
