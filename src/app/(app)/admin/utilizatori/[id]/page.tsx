@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Field, PageTitle, SectionTitle, inputClass } from "@/components/ui";
+import { TeamSelect } from "@/components/team-select";
 import { UserRoleFields } from "@/components/user-role-fields";
 import { ROLE_LABEL, requireAdmin } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
@@ -45,13 +46,7 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/utiliz
 
   const assignedTeamIds = new Set((myTeams ?? []).map((t) => t.team?.id));
   const assignedClubIds = new Set((myClubs ?? []).map((c) => c.club?.id));
-  const teamsByCategory = (teams ?? [])
-    .filter((t) => !assignedTeamIds.has(t.id))
-    .sort((a, b) => (a.category?.sort_order ?? 0) - (b.category?.sort_order ?? 0))
-    .reduce<Record<string, { id: string; name: string }[]>>((acc, t) => {
-      (acc[`${t.category?.scope === "national" ? "Național" : "Regional"} ${t.category?.name ?? ""}`] ??= []).push(t);
-      return acc;
-    }, {});
+  const freeTeams = (teams ?? []).filter((t) => !assignedTeamIds.has(t.id));
   const active = !!authUser?.user?.last_sign_in_at;
   // regional admins cannot edit other administrators (also enforced in the DB)
   const canEdit = me.isMaster || profile.role === "user";
@@ -96,20 +91,7 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/utiliz
         )}
         <ActionForm action={assignTeam} className="space-y-2 border-t border-slate-100 pt-3">
           <input type="hidden" name="user_id" value={id} />
-          <select name="team_id" required defaultValue="" className={inputClass}>
-            <option value="" disabled>
-              Alegeți echipa…
-            </option>
-            {Object.entries(teamsByCategory).map(([cat, list]) => (
-              <optgroup key={cat} label={cat}>
-                {list.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
+          <TeamSelect name="team_id" teams={freeTeams} placeholder="Alegeți echipa…" required />
           <SubmitButton variant="secondary">+ Asociază echipa</SubmitButton>
         </ActionForm>
       </Card>

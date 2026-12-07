@@ -231,6 +231,8 @@ export async function inviteUser(_: ActionState, fd: FormData): Promise<ActionSt
 
   const clubId = str(fd, "club_id");
   if (clubId) await admin.from("club_managers").insert({ club_id: clubId, user_id: data.user.id });
+  const teamId = str(fd, "team_id");
+  if (teamId) await admin.from("team_coaches").insert({ team_id: teamId, user_id: data.user.id });
 
   redirect(`/admin/utilizatori/${data.user.id}`);
 }

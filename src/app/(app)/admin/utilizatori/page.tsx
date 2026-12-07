@@ -3,6 +3,7 @@ import { ActionForm, SubmitButton } from "@/components/action-form";
 import { AutoFilterForm } from "@/components/auto-filter-form";
 import { Chips } from "@/components/game-list";
 import { Badge, Card, Field, PageTitle, SectionTitle, inputClass } from "@/components/ui";
+import { TeamSelect } from "@/components/team-select";
 import { UserRoleFields } from "@/components/user-role-fields";
 import { requireAdmin } from "@/lib/auth";
 import { TABLE_SKILLS, TABLE_SKILL_LABEL, formatDateTime, sevenDaysAgo, type TableSkill } from "@/lib/format";
@@ -29,13 +30,15 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
   const supabase = await createSupabaseServer();
   const admin = createSupabaseAdmin();
 
-  const [{ data: profiles }, { data: coaches }, { data: managers }, { data: authUsers }, { data: clubs }] = await Promise.all([
-    supabase.from("profiles").select("*").order("full_name"),
-    supabase.from("team_coaches").select("user_id, team:teams(name, category:categories(code, scope))"),
-    supabase.from("club_managers").select("user_id, club:clubs(name)"),
-    admin.auth.admin.listUsers({ perPage: 1000 }),
-    supabase.from("clubs").select("id, name").order("name"),
-  ]);
+  const [{ data: profiles }, { data: coaches }, { data: managers }, { data: authUsers }, { data: clubs }, { data: teams }] =
+    await Promise.all([
+      supabase.from("profiles").select("*").order("full_name"),
+      supabase.from("team_coaches").select("user_id, team:teams(name, category:categories(code, scope))"),
+      supabase.from("club_managers").select("user_id, club:clubs(name)"),
+      admin.auth.admin.listUsers({ perPage: 1000 }),
+      supabase.from("clubs").select("id, name").order("name"),
+      supabase.from("teams").select("id, name, category:categories(name, sort_order, scope)").order("name"),
+    ]);
 
   const lastSignIn = new Map((authUsers?.users ?? []).map((u) => [u.id, u.last_sign_in_at]));
   const needle = q.toLowerCase();
@@ -92,11 +95,11 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
                 ))}
               </select>
             </Field>
+            <Field label="Antrenor la echipa (opțional)" hint="Alte echipe se pot adăuga după creare, din pagina utilizatorului">
+              <TeamSelect name="team_id" teams={teams ?? []} placeholder="— nu —" />
+            </Field>
             <UserRoleFields isMaster={me.isMaster} />
-            <p className="text-xs text-slate-500">
-              Utilizatorul primește un email cu un link pentru a-și seta parola. Echipele (pentru antrenori) se asociază
-              după creare.
-            </p>
+            <p className="text-xs text-slate-500">Utilizatorul primește un email cu un link pentru a-și seta parola.</p>
             <SubmitButton>Trimite invitația</SubmitButton>
           </ActionForm>
         </details>
