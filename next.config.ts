@@ -5,6 +5,10 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // pdfkit reads its data files from disk at runtime: keep it out of the bundle
   serverExternalPackages: ["pdfkit"],
+  // news images (max 5 MB) are uploaded through a server action
+  experimental: {
+    serverActions: { bodySizeLimit: "6mb" },
+  },
   turbopack: {
     rules: {
       "*.css": {

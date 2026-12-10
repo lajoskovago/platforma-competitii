@@ -1,0 +1,72 @@
+import Link from "next/link";
+
+/** Segmented control made of links (the choice lives in the URL, so it can be shared). */
+export function LinkTabs({ items, active }: { items: { key: string; label: string; href: string }[]; active: string }) {
+  return (
+    <div className="no-scrollbar -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <div className="inline-flex gap-1 rounded-full bg-slate-200/70 p-1">
+        {items.map((t) => (
+          <Link
+            key={t.key}
+            href={t.href}
+            scroll={false}
+            aria-current={t.key === active ? "page" : undefined}
+            className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold transition ${
+              t.key === active ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            {t.label}
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Wrapping chips (categories, tournaments). */
+export function ChipLinks({ items, active }: { items: { key: string; label: string; href: string }[]; active: string }) {
+  return (
+    <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+      {items.map((c) => (
+        <Link
+          key={c.key}
+          href={c.href}
+          scroll={false}
+          aria-current={c.key === active ? "page" : undefined}
+          className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition ${
+            c.key === active
+              ? "border-orange-600 bg-orange-600 text-white"
+              : "border-slate-200 bg-white text-slate-700 hover:border-orange-300"
+          }`}
+        >
+          {c.label}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+/** Heading of a public section, with an optional link on the right. */
+export function SiteSection({
+  title,
+  link,
+  children,
+}: {
+  title: string;
+  link?: { href: string; label: string };
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="mt-10">
+      <div className="mb-3 flex items-end justify-between gap-3">
+        <h2 className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">{title}</h2>
+        {link && (
+          <Link href={link.href} className="shrink-0 text-sm font-semibold text-orange-700 hover:text-orange-800">
+            {link.label} →
+          </Link>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}

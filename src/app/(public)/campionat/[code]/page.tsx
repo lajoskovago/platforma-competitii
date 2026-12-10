@@ -1,19 +1,32 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PublicGameList, type PublicGame } from "@/components/public-game-list";
-import { Badge, Card } from "@/components/ui";
+import { CalendarDays, Home, MapPin } from "lucide-react";
+import { GameGrid } from "@/components/public/game-card";
+import { StandingsTable } from "@/components/public/standings";
+import { ChipLinks, LinkTabs } from "@/components/public/tabs";
 import { APP_NAME } from "@/lib/brand";
 import { formatDateRange, mapsLink } from "@/lib/format";
+import { regionText, toRankGame, type PublicGame, type PublicGroup } from "@/lib/public-site";
+import { rankGroup } from "@/lib/ranking";
 import { createSupabasePublic } from "@/lib/supabase/public";
 
 export async function generateMetadata({ params }: PageProps<"/campionat/[code]">) {
   const { code } = await params;
-  return { title: `${code.toUpperCase()} – grupe și program – ${APP_NAME}` };
+  return {
+    title: `${decodeURIComponent(code).toUpperCase()} – clasamente, rezultate și program – ${APP_NAME}`,
+  };
 }
 
-/** Public page of one regional championship: groups, teams, organiser and program (no scores). */
-export default async function ChampionshipPage({ params }: PageProps<"/campionat/[code]">) {
+const TABS = [
+  { key: "clasamente", label: "Clasamente" },
+  { key: "rezultate", label: "Rezultate" },
+  { key: "program", label: "Program" },
+] as const;
+
+/** Public page of one regional championship: standings, results and program of a tournament. */
+export default async function ChampionshipPage({ params, searchParams }: PageProps<"/campionat/[code]">) {
   const { code: raw } = await params;
+  const sp = (await searchParams) as Record<string, string | undefined>;
   const code = decodeURIComponent(raw).toUpperCase();
   const supabase = createSupabasePublic();
 
@@ -21,84 +34,177 @@ export default async function ChampionshipPage({ params }: PageProps<"/campionat
     .from("public_groups")
     .select("*")
     .eq("category_code", code)
-    .order("sort_order");
+    .order("sort_order")
+    .order("group_name");
   if (!all?.length) notFound();
-  // the latest tournament of the championship (Turneul 2 once its groups exist)
-  const latest = [...new Set(all.map((g) => g.tournament_name ?? ""))].sort((a, b) =>
-    b.localeCompare(a, "ro", { numeric: true }),
-  )[0];
-  const groups = all.filter((g) => (g.tournament_name ?? "") === latest);
+
+  const tournaments = [...new Map(all.map((g) => [g.tournament_number ?? 1, g.tournament_name ?? ""] as const)).entries()].sort(
+    (a, b) => a[0] - b[0],
+  );
+  const latest = tournaments[tournaments.length - 1][0];
+  const wanted = Number(sp.turneu);
+  const current = tournaments.some(([n]) => n === wanted) ? wanted : latest;
+  const tab = TABS.find((t) => t.key === sp.tab)?.key ?? "clasamente";
+  const groups = all.filter((g) => (g.tournament_number ?? 1) === current);
 
   const groupIds = groups.map((g) => g.group_id!);
-  const [{ data: teams }, { data: games }] = await Promise.all([
-    supabase.from("public_group_teams").select("*").in("group_id", groupIds).order("team_name"),
+  const [{ data: teams }, { data: gamesData }] = await Promise.all([
+    supabase.from("public_group_teams").select("*").in("group_id", groupIds),
     supabase.from("public_games").select("*").in("group_id", groupIds).order("starts_at"),
   ]);
+  const games = (gamesData ?? []) as PublicGame[];
+
+  const href = (over: { turneu?: number; tab?: string }) => {
+    const p = new URLSearchParams();
+    const t = over.turneu ?? current;
+    if (t !== latest) p.set("turneu", String(t));
+    const tb = over.tab ?? tab;
+    if (tb !== "clasamente") p.set("tab", tb);
+    const q = p.toString();
+    return q ? `/campionat/${code}?${q}` : `/campionat/${code}`;
+  };
+
+  const played = games.filter((g) => g.is_done).length;
 
   return (
     <>
-      <Link href="/" className="mb-2 inline-flex items-center gap-1 py-1 text-sm text-slate-500">
-        ← Programul meciurilor
+      <Link href="/regional" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800">
+        ← Campionate regionale
       </Link>
-      <h1 className="text-xl font-bold leading-tight text-slate-900">{groups[0].category_name}</h1>
-      <p className="mb-4 text-sm text-slate-500">Campionat regional · {groups[0].tournament_name}</p>
+      <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.15em] text-orange-700">Campionat regional · {code}</p>
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{all[0].category_name}</h1>
+        </div>
+        <p className="text-sm text-slate-500">
+          {groups.length} {groups.length === 1 ? "grupă" : "grupe"} · {played} / {games.length} meciuri jucate
+        </p>
+      </div>
 
-      <div className="space-y-4">
-        {groups.map((g) => {
-          const groupTeams = (teams ?? []).filter((t) => t.group_id === g.group_id);
-          const groupGames = ((games ?? []) as PublicGame[]).filter((x) => x.group_id === g.group_id);
-          return (
-            <Card key={g.group_id}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-lg font-semibold">{g.group_name}</h2>
-                <Badge>{g.region ?? "SR5 + SR6"}</Badge>
-              </div>
-              {g.notes && <p className="text-xs text-slate-500">{g.notes}</p>}
+      {tournaments.length > 1 && (
+        <div className="mt-4">
+          <ChipLinks
+            active={String(current)}
+            items={tournaments.map(([n, name]) => ({ key: String(n), label: name, href: href({ turneu: n }) }))}
+          />
+        </div>
+      )}
 
-              <div className="mt-2 rounded-lg bg-slate-50 p-3 text-sm">
-                {g.host_name ? (
-                  <>
-                    <div>
-                      🏠 Organizator: <strong>{g.host_name}</strong>
-                    </div>
-                    {g.start_date && <div className="capitalize">📅 {formatDateRange(g.start_date, g.end_date)}</div>}
-                    {g.gym_name && (
-                      <div>
-                        📍{" "}
-                        <a
-                          href={mapsLink({ name: g.gym_name, city: g.gym_city ?? "", address: g.gym_address, maps_url: g.gym_maps_url })}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="underline"
-                        >
-                          {g.gym_name}, {g.gym_city}
-                        </a>
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <span className="text-slate-500">Organizatorul turneului nu este stabilit încă.</span>
-                )}
-              </div>
+      <div className="mt-4">
+        <LinkTabs active={tab} items={TABS.map((t) => ({ key: t.key, label: t.label, href: href({ tab: t.key }) }))} />
+      </div>
 
-              <h3 className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Echipe</h3>
-              <ul className="mt-1 space-y-0.5 text-sm">
-                {groupTeams.map((t) => (
-                  <li key={t.team_id}>
-                    {t.team_name}
-                    {t.club_name && t.club_name !== t.team_name && <span className="text-slate-500"> · {t.club_name}</span>}
-                  </li>
-                ))}
-              </ul>
+      <div className="mt-6">
+        {tab === "clasamente" && (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {groups.map((g) => {
+              const gTeams = (teams ?? []).filter((t) => t.group_id === g.group_id);
+              const names = new Map(gTeams.map((t) => [t.team_id!, t.team_name!]));
+              const name = (id: string) => names.get(id) ?? "?";
+              const gGames = games.filter((x) => x.group_id === g.group_id);
+              const ranking = rankGroup([...names.keys()], gGames.map(toRankGame), name);
+              // before the first result: the seed order (then by name)
+              if (!ranking.placings.some((p) => p.played > 0)) {
+                const seed = new Map(gTeams.map((t) => [t.team_id!, t.seed ?? 99]));
+                ranking.placings.sort((a, b) => seed.get(a.teamId)! - seed.get(b.teamId)! || name(a.teamId).localeCompare(name(b.teamId), "ro"));
+              }
+              return (
+                <section key={g.group_id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <GroupHeader g={g} status={ranking.complete ? "Încheiată" : gGames.some((x) => x.is_done) ? "În desfășurare" : null} />
+                  <div className="mt-3">
+                    <StandingsTable ranking={ranking} teamName={name} />
+                  </div>
+                  {ranking.byFinals && <p className="mt-2 text-xs text-slate-400">Locurile 1–4 sunt decise de finale.</p>}
+                </section>
+              );
+            })}
+          </div>
+        )}
 
-              <h3 className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Program</h3>
-              <div className="mt-1">
-                <PublicGameList games={groupGames} empty="Programul nu este publicat încă." showGroupLink={false} />
-              </div>
-            </Card>
-          );
-        })}
+        {tab !== "clasamente" && (
+          <div className="space-y-8">
+            {groups.map((g) => {
+              const list = games.filter((x) => x.group_id === g.group_id && (tab === "rezultate" ? x.is_done : !x.is_done));
+              if (!list.length) return null;
+              return (
+                <section key={g.group_id}>
+                  <div className="mb-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <GroupHeader g={g} status={null} />
+                  </div>
+                  <GameGrid games={tab === "rezultate" ? [...list].reverse() : list} showCategory={false} empty="" />
+                </section>
+              );
+            })}
+            {(() => {
+              const none = groups.filter(
+                (g) => !games.some((x) => x.group_id === g.group_id && (tab === "rezultate" ? x.is_done : !x.is_done)),
+              );
+              if (!none.length) return null;
+              const all = none.length === groups.length;
+              const text =
+                tab === "rezultate"
+                  ? all
+                    ? "Niciun rezultat încă în acest turneu."
+                    : `Fără rezultate încă: ${none.map((g) => g.group_name).join(", ")}.`
+                  : all
+                    ? games.length
+                      ? "Toate meciurile turneului s-au jucat."
+                      : "Programul turneului nu este publicat încă."
+                    : `Fără meciuri programate: ${none.map((g) => g.group_name).join(", ")}.`;
+              return <p className="rounded-2xl border border-dashed border-slate-300 p-5 text-center text-sm text-slate-500">{text}</p>;
+            })()}
+          </div>
+        )}
       </div>
     </>
+  );
+}
+
+/** Group name, region and where / when its tournament is played. */
+function GroupHeader({ g, status }: { g: PublicGroup; status: string | null }) {
+  return (
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-bold text-slate-900">{g.group_name}</h2>
+        <span className="flex gap-1.5">
+          {status && (
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                status === "Încheiată" ? "bg-slate-900 text-white" : "bg-emerald-50 text-emerald-700"
+              }`}
+            >
+              {status}
+            </span>
+          )}
+          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">{regionText(g.region)}</span>
+        </span>
+      </div>
+      <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+        {g.host_name ? (
+          <>
+            <span className="inline-flex items-center gap-1">
+              <Home className="h-3.5 w-3.5" aria-hidden /> {g.host_name}
+            </span>
+            {g.start_date && (
+              <span className="inline-flex items-center gap-1 capitalize">
+                <CalendarDays className="h-3.5 w-3.5" aria-hidden /> {formatDateRange(g.start_date, g.end_date)}
+              </span>
+            )}
+            {g.gym_name && (
+              <a
+                href={mapsLink({ name: g.gym_name, city: g.gym_city ?? "", address: g.gym_address, maps_url: g.gym_maps_url })}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 hover:text-slate-800"
+              >
+                <MapPin className="h-3.5 w-3.5" aria-hidden /> {g.gym_name}, {g.gym_city}
+              </a>
+            )}
+          </>
+        ) : (
+          <span>Organizatorul turneului nu este stabilit încă.</span>
+        )}
+      </div>
+    </div>
   );
 }

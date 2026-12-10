@@ -173,6 +173,32 @@ isOneToOne: false
       referencedColumns: ["category_id"]
     }
                   ]
+                },"news": {
+                  Row: {
+                    "body": string,"created_at": string,"created_by": string | null,"id": string,"image_path": string | null,"published": boolean,"published_at": string,"slug": string,"summary": string | null,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"image_path"?: string | null,"published"?: boolean,"published_at"?: string,"slug": string,"summary"?: string | null,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"image_path"?: string | null,"published"?: boolean,"published_at"?: string,"slug"?: string,"summary"?: string | null,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "news_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profile_names"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "news_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"team_fees": {
                   Row: {
                     "amount": number,"category_id": string,"updated_at": string
@@ -922,11 +948,23 @@ isOneToOne: false
                   ]
                 },"public_games": {
                   Row: {
-                    "away_club_id": string | null,"away_name": string | null,"category_code": string,"category_name": string,"category_scope": Database["public"]['Enums']["category_scope"],"category_sort": number,"competition": Database["public"]['Enums']["game_competition"],"group_id": string | null,"group_name": string | null,"gym_address": string | null,"gym_city": string | null,"gym_maps_url": string | null,"gym_name": string | null,"home_club_id": string | null,"home_name": string | null,"id": string,"is_done": boolean | null,"label": string | null,"starts_at": string,"tournament_name": string | null
+                    "away_club_id": string | null,"away_label": string | null,"away_name": string | null,"away_score": number | null,"away_team_id": string | null,"category_code": string,"category_name": string,"category_scope": Database["public"]['Enums']["category_scope"],"category_sort": number,"competition": Database["public"]['Enums']["game_competition"],"group_id": string | null,"group_name": string | null,"gym_address": string | null,"gym_city": string | null,"gym_maps_url": string | null,"gym_name": string | null,"home_club_id": string | null,"home_label": string | null,"home_name": string | null,"home_score": number | null,"home_team_id": string | null,"id": string,"is_done": boolean | null,"label": string | null,"starts_at": string,"status": Database["public"]['Enums']["game_status"],"tournament_name": string | null,"tournament_number": number | null
                   }
                   ComputedFields: never
                   Relationships: [
                     {
+      foreignKeyName: "games_away_team_id_fkey"
+      columns: ["away_team_id"]
+isOneToOne: false
+      referencedRelation: "public_group_teams"
+      referencedColumns: ["team_id"]
+    },{
+      foreignKeyName: "games_away_team_id_fkey"
+      columns: ["away_team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "games_group_id_fkey"
       columns: ["group_id"]
 isOneToOne: false
@@ -944,6 +982,18 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "public_groups"
       referencedColumns: ["group_id"]
+    },{
+      foreignKeyName: "games_home_team_id_fkey"
+      columns: ["home_team_id"]
+isOneToOne: false
+      referencedRelation: "public_group_teams"
+      referencedColumns: ["team_id"]
+    },{
+      foreignKeyName: "games_home_team_id_fkey"
+      columns: ["home_team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
     },{
       foreignKeyName: "teams_club_id_fkey"
       columns: ["away_club_id"]
@@ -984,7 +1034,7 @@ isOneToOne: false
                   ]
                 },"public_group_teams": {
                   Row: {
-                    "club_city": string | null,"club_id": string,"club_name": string,"group_id": string,"team_id": string,"team_name": string
+                    "club_city": string | null,"club_id": string,"club_name": string,"group_id": string,"seed": number | null,"team_id": string,"team_name": string
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1010,7 +1060,7 @@ isOneToOne: false
                   ]
                 },"public_groups": {
                   Row: {
-                    "category_code": string,"category_name": string,"category_sort": number,"end_date": string | null,"group_id": string,"group_name": string,"gym_address": string | null,"gym_city": string | null,"gym_maps_url": string | null,"gym_name": string | null,"host_name": string | null,"notes": string | null,"region": Database["public"]['Enums']["region"] | null,"sort_order": number,"start_date": string | null,"tournament_name": string
+                    "category_code": string,"category_name": string,"category_sort": number,"end_date": string | null,"group_id": string,"group_name": string,"gym_address": string | null,"gym_city": string | null,"gym_maps_url": string | null,"gym_name": string | null,"host_name": string | null,"notes": string | null,"region": Database["public"]['Enums']["region"] | null,"sort_order": number,"start_date": string | null,"tournament_name": string,"tournament_number": number
                   }
                   ComputedFields: never
                   Relationships: [

@@ -1,0 +1,37 @@
+/** Round badge with a team's initials, in a colour derived from its name (the same team always looks the same). */
+const COLORS = [
+  "bg-orange-100 text-orange-800",
+  "bg-sky-100 text-sky-800",
+  "bg-emerald-100 text-emerald-800",
+  "bg-violet-100 text-violet-800",
+  "bg-rose-100 text-rose-800",
+  "bg-amber-100 text-amber-800",
+  "bg-teal-100 text-teal-800",
+  "bg-indigo-100 text-indigo-800",
+];
+
+const SKIP = new Set(["acs", "cs", "csm", "css", "lps", "asc", "bc", "cn", "scm", "club", "de", "baschet", "basketball", "nr."]);
+
+function initials(name: string) {
+  const words = name
+    .replace(/\(.*?\)/g, "")
+    .split(/[\s-]+/)
+    .filter((w) => w && !SKIP.has(w.toLowerCase()));
+  const picked = (words.length ? words : name.split(/\s+/)).slice(0, 2);
+  return picked.map((w) => w[0]!.toUpperCase()).join("");
+}
+
+export function TeamMark({ name, size = "md", className = "" }: { name: string; size?: "sm" | "md"; className?: string }) {
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return (
+    <span
+      aria-hidden
+      className={`${className || "inline-flex"} shrink-0 items-center justify-center rounded-full font-semibold ${COLORS[h % COLORS.length]} ${
+        size === "sm" ? "h-6 w-6 text-[10px]" : "h-8 w-8 text-xs"
+      }`}
+    >
+      {initials(name)}
+    </span>
+  );
+}

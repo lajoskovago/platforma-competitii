@@ -15,6 +15,7 @@ import {
   LayoutGrid,
   LogOut,
   Menu,
+  Newspaper,
   Shirt,
   Trophy,
   UserCog,
@@ -39,6 +40,7 @@ const ICONS = {
   shirt: Shirt,
   wallet: Wallet,
   chart: BarChart3,
+  news: Newspaper,
 } satisfies Record<string, LucideIcon>;
 
 export type NavItem = {

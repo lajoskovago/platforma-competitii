@@ -11,3 +11,11 @@ html {
 body {
   font-family: var(--font-sans);
 }
+
+/* horizontal scrollers (public site menu, category chips) without a visible scrollbar */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

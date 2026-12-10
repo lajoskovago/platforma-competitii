@@ -3,10 +3,14 @@ import { NextResponse, type NextRequest } from "next/server";
 import { publicUrl } from "@/lib/origin";
 import { supabaseUrl } from "@/lib/supabase/url";
 
-// "/" is matched exactly (public schedule); the others also match their sub-paths
+// "/" is matched exactly (public home page); the others also match their sub-paths
 const PUBLIC_PATHS = [
   "/",
   "/campionat",
+  "/regional",
+  "/campionatul-national",
+  "/program",
+  "/stiri",
   "/login",
   "/auth/confirm",
   "/am-uitat-parola",
