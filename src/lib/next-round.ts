@@ -44,7 +44,7 @@ export async function getNextRound(code: string) {
         .in("group_id", groupIds)
     : { data: [] };
   const { data: existing } = to
-    ? await supabase.from("groups").select("id, name").eq("tournament_id", to.id)
+    ? await supabase.from("groups").select("id, name, region").eq("tournament_id", to.id).order("sort_order").order("name")
     : { data: [] };
 
   const sources: SourceGroup[] = (groups ?? []).map((g) => {
@@ -68,8 +68,8 @@ export async function getNextRound(code: string) {
     units = rule.units.map((u) => {
       const src = u.sources === "any" ? sources : sources.filter((s) => s.region === u.sources);
       const plan = planUnit(u, src);
-      const names = new Set(plan.proposal.map((p) => p.name));
-      return { ...plan, created: (existing ?? []).filter((e) => names.has(e.name)) };
+      // by region, not by name: groups may be renamed or added by hand after creation
+      return { ...plan, created: (existing ?? []).filter((e) => e.region === u.region) };
     });
   } else if (rule?.kind === "same") {
     units = [
@@ -91,7 +91,7 @@ export async function getNextRound(code: string) {
         })),
         unplaced: [],
         ready: sources.length > 0 && sources.every((s) => s.ranking.complete),
-        created: (existing ?? []).filter((e) => sources.some((s) => s.name === e.name)),
+        created: existing ?? [],
       },
     ];
   }
