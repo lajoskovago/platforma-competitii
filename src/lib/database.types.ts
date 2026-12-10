@@ -295,16 +295,368 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"games": {
+                },"players": {
                   Row: {
-                    "away_external": string | null,"away_label": string | null,"away_score": number | null,"away_team_id": string | null,"category_id": string | null,"competition": Database["public"]['Enums']["game_competition"],"created_at": string,"created_by": string | null,"group_id": string | null,"gym_id": string | null,"home_external": string | null,"home_label": string | null,"home_score": number | null,"home_team_id": string | null,"id": string,"label": string | null,"region": Database["public"]['Enums']["region"] | null,"result_at": string | null,"result_by": string | null,"scoresheet": string | null,"starts_at": string,"status": Database["public"]['Enums']["game_status"],"updated_at": string,"updated_by": string | null
+                    "birth_date": string | null,"club_id": string,"created_at": string,"created_by": string | null,"first_name": string,"gender": string | null,"id": string,"jersey_number": string | null,"last_name": string,"licence": string | null,"medical_valid_until": string | null,"notes": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "away_external"?: string | null,"away_label"?: string | null,"away_score"?: number | null,"away_team_id"?: string | null,"category_id"?: string | null,"competition"?: Database["public"]['Enums']["game_competition"],"created_at"?: string,"created_by"?: string | null,"group_id"?: string | null,"gym_id"?: string | null,"home_external"?: string | null,"home_label"?: string | null,"home_score"?: number | null,"home_team_id"?: string | null,"id"?: string,"label"?: string | null,"region"?: Database["public"]['Enums']["region"] | null,"result_at"?: string | null,"result_by"?: string | null,"scoresheet"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["game_status"],"updated_at"?: string,"updated_by"?: string | null
+                    "birth_date"?: string | null,"club_id": string,"created_at"?: string,"created_by"?: string | null,"first_name": string,"gender"?: string | null,"id"?: string,"jersey_number"?: string | null,"last_name": string,"licence"?: string | null,"medical_valid_until"?: string | null,"notes"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "away_external"?: string | null,"away_label"?: string | null,"away_score"?: number | null,"away_team_id"?: string | null,"category_id"?: string | null,"competition"?: Database["public"]['Enums']["game_competition"],"created_at"?: string,"created_by"?: string | null,"group_id"?: string | null,"gym_id"?: string | null,"home_external"?: string | null,"home_label"?: string | null,"home_score"?: number | null,"home_team_id"?: string | null,"id"?: string,"label"?: string | null,"region"?: Database["public"]['Enums']["region"] | null,"result_at"?: string | null,"result_by"?: string | null,"scoresheet"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["game_status"],"updated_at"?: string,"updated_by"?: string | null
+                    "birth_date"?: string | null,"club_id"?: string,"created_at"?: string,"created_by"?: string | null,"first_name"?: string,"gender"?: string | null,"id"?: string,"jersey_number"?: string | null,"last_name"?: string,"licence"?: string | null,"medical_valid_until"?: string | null,"notes"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "players_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "players_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "public_clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "players_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "public_group_teams"
+      referencedColumns: ["club_id"]
+    },{
+      foreignKeyName: "players_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profile_names"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "players_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"player_teams": {
+                  Row: {
+                    "player_id": string,"team_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "player_id": string,"team_id": string
+                  }
+                  Update: {
+                    "player_id"?: string,"team_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "player_teams_player_id_fkey"
+      columns: ["player_id"]
+isOneToOne: false
+      referencedRelation: "players"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "player_teams_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "public_group_teams"
+      referencedColumns: ["team_id"]
+    },{
+      foreignKeyName: "player_teams_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"player_transfers": {
+                  Row: {
+                    "from_club_id": string | null,"id": string,"moved_at": string,"moved_by": string | null,"player_id": string,"to_club_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "from_club_id"?: string | null,"id"?: string,"moved_at"?: string,"moved_by"?: string | null,"player_id": string,"to_club_id"?: string | null
+                  }
+                  Update: {
+                    "from_club_id"?: string | null,"id"?: string,"moved_at"?: string,"moved_by"?: string | null,"player_id"?: string,"to_club_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "player_transfers_from_club_id_fkey"
+      columns: ["from_club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "player_transfers_from_club_id_fkey"
+      columns: ["from_club_id"]
+isOneToOne: false
+      referencedRelation: "public_clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "player_transfers_from_club_id_fkey"
+      columns: ["from_club_id"]
+isOneToOne: false
+      referencedRelation: "public_group_teams"
+      referencedColumns: ["club_id"]
+    },{
+      foreignKeyName: "player_transfers_moved_by_fkey"
+      columns: ["moved_by"]
+isOneToOne: false
+      referencedRelation: "profile_names"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "player_transfers_moved_by_fkey"
+      columns: ["moved_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "player_transfers_player_id_fkey"
+      columns: ["player_id"]
+isOneToOne: false
+      referencedRelation: "players"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "player_transfers_to_club_id_fkey"
+      columns: ["to_club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "player_transfers_to_club_id_fkey"
+      columns: ["to_club_id"]
+isOneToOne: false
+      referencedRelation: "public_clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "player_transfers_to_club_id_fkey"
+      columns: ["to_club_id"]
+isOneToOne: false
+      referencedRelation: "public_group_teams"
+      referencedColumns: ["club_id"]
+    }
+                  ]
+                },"game_rosters": {
+                  Row: {
+                    "added_at": string,"added_by": string | null,"game_id": string,"is_captain": boolean,"jersey_number": string,"player_id": string,"team_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_at"?: string,"added_by"?: string | null,"game_id": string,"is_captain"?: boolean,"jersey_number": string,"player_id": string,"team_id": string
+                  }
+                  Update: {
+                    "added_at"?: string,"added_by"?: string | null,"game_id"?: string,"is_captain"?: boolean,"jersey_number"?: string,"player_id"?: string,"team_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "game_rosters_added_by_fkey"
+      columns: ["added_by"]
+isOneToOne: false
+      referencedRelation: "profile_names"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "game_rosters_added_by_fkey"
+      columns: ["added_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "game_rosters_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: false
+      referencedRelation: "games"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "game_rosters_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: false
+      referencedRelation: "public_games"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "game_rosters_player_id_fkey"
+      columns: ["player_id"]
+isOneToOne: false
+      referencedRelation: "players"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "game_rosters_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "public_group_teams"
+      referencedColumns: ["team_id"]
+    },{
+      foreignKeyName: "game_rosters_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"game_team_staff": {
+                  Row: {
+                    "assistant_coach": string | null,"game_id": string,"head_coach": string | null,"team_id": string,"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assistant_coach"?: string | null,"game_id": string,"head_coach"?: string | null,"team_id": string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "assistant_coach"?: string | null,"game_id"?: string,"head_coach"?: string | null,"team_id"?: string,"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "game_team_staff_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: false
+      referencedRelation: "games"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "game_team_staff_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: false
+      referencedRelation: "public_games"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "game_team_staff_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "public_group_teams"
+      referencedColumns: ["team_id"]
+    },{
+      foreignKeyName: "game_team_staff_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "game_team_staff_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profile_names"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "game_team_staff_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"scoresheets": {
+                  Row: {
+                    "away_assistant": string | null,"away_coach": string | null,"away_name": string,"created_at": string,"created_by": string | null,"ended_at": string | null,"game_id": string | null,"home_assistant": string | null,"home_coach": string | null,"home_name": string,"id": string,"is_practice": boolean,"period": number,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "away_assistant"?: string | null,"away_coach"?: string | null,"away_name": string,"created_at"?: string,"created_by"?: string | null,"ended_at"?: string | null,"game_id"?: string | null,"home_assistant"?: string | null,"home_coach"?: string | null,"home_name": string,"id"?: string,"is_practice"?: boolean,"period"?: number,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "away_assistant"?: string | null,"away_coach"?: string | null,"away_name"?: string,"created_at"?: string,"created_by"?: string | null,"ended_at"?: string | null,"game_id"?: string | null,"home_assistant"?: string | null,"home_coach"?: string | null,"home_name"?: string,"id"?: string,"is_practice"?: boolean,"period"?: number,"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "scoresheets_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profile_names"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "scoresheets_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "scoresheets_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: true
+      referencedRelation: "games"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "scoresheets_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: true
+      referencedRelation: "public_games"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sheet_players": {
+                  Row: {
+                    "created_at": string,"id": string,"is_captain": boolean,"is_starter": boolean,"jersey_number": string,"name": string,"player_id": string | null,"sheet_id": string,"side": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"is_captain"?: boolean,"is_starter"?: boolean,"jersey_number": string,"name": string,"player_id"?: string | null,"sheet_id": string,"side": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"is_captain"?: boolean,"is_starter"?: boolean,"jersey_number"?: string,"name"?: string,"player_id"?: string | null,"sheet_id"?: string,"side"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sheet_players_player_id_fkey"
+      columns: ["player_id"]
+isOneToOne: false
+      referencedRelation: "players"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sheet_players_sheet_id_fkey"
+      columns: ["sheet_id"]
+isOneToOne: false
+      referencedRelation: "scoresheets"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sheet_events": {
+                  Row: {
+                    "at": string,"created_by": string | null,"foul": string | null,"free_throws": number | null,"id": string,"kind": string,"period": number,"points": number | null,"sheet_id": string,"sheet_player_id": string | null,"side": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "at"?: string,"created_by"?: string | null,"foul"?: string | null,"free_throws"?: number | null,"id": string,"kind": string,"period": number,"points"?: number | null,"sheet_id": string,"sheet_player_id"?: string | null,"side": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "at"?: string,"created_by"?: string | null,"foul"?: string | null,"free_throws"?: number | null,"id"?: string,"kind"?: string,"period"?: number,"points"?: number | null,"sheet_id"?: string,"sheet_player_id"?: string | null,"side"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sheet_events_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profile_names"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sheet_events_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sheet_events_sheet_id_fkey"
+      columns: ["sheet_id"]
+isOneToOne: false
+      referencedRelation: "scoresheets"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sheet_events_sheet_player_id_fkey"
+      columns: ["sheet_player_id"]
+isOneToOne: false
+      referencedRelation: "sheet_players"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"games": {
+                  Row: {
+                    "away_external": string | null,"away_label": string | null,"away_score": number | null,"away_team_id": string | null,"category_id": string | null,"competition": Database["public"]['Enums']["game_competition"],"created_at": string,"created_by": string | null,"group_id": string | null,"gym_id": string | null,"home_external": string | null,"home_label": string | null,"home_score": number | null,"home_team_id": string | null,"id": string,"label": string | null,"region": Database["public"]['Enums']["region"] | null,"result_at": string | null,"result_by": string | null,"scoresheet": string | null,"scoresheet_started_at": string | null,"starts_at": string,"status": Database["public"]['Enums']["game_status"],"updated_at": string,"updated_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "away_external"?: string | null,"away_label"?: string | null,"away_score"?: number | null,"away_team_id"?: string | null,"category_id"?: string | null,"competition"?: Database["public"]['Enums']["game_competition"],"created_at"?: string,"created_by"?: string | null,"group_id"?: string | null,"gym_id"?: string | null,"home_external"?: string | null,"home_label"?: string | null,"home_score"?: number | null,"home_team_id"?: string | null,"id"?: string,"label"?: string | null,"region"?: Database["public"]['Enums']["region"] | null,"result_at"?: string | null,"result_by"?: string | null,"scoresheet"?: string | null,"scoresheet_started_at"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["game_status"],"updated_at"?: string,"updated_by"?: string | null
+                  }
+                  Update: {
+                    "away_external"?: string | null,"away_label"?: string | null,"away_score"?: number | null,"away_team_id"?: string | null,"category_id"?: string | null,"competition"?: Database["public"]['Enums']["game_competition"],"created_at"?: string,"created_by"?: string | null,"group_id"?: string | null,"gym_id"?: string | null,"home_external"?: string | null,"home_label"?: string | null,"home_score"?: number | null,"home_team_id"?: string | null,"id"?: string,"label"?: string | null,"region"?: Database["public"]['Enums']["region"] | null,"result_at"?: string | null,"result_by"?: string | null,"scoresheet"?: string | null,"scoresheet_started_at"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["game_status"],"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -1069,6 +1421,39 @@ isOneToOne: false
                 }
           }
           Functions: {
+"create_practice_sheet":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"end_scoresheet":
+{ Args: { "p_sheet_id": string }; Returns: undefined
+                           },
+"sheet_quick_add":
+{ Args: { "p_first": string,"p_jersey": string,"p_last": string,"p_sheet_id": string,"p_side": string }; Returns: string
+                           },
+"roster_quick_add":
+{ Args: { "p_first": string,"p_game_id": string,"p_jersey": string,"p_last": string,"p_team_id": string }; Returns: string
+                           },
+"open_scoresheet":
+{ Args: { "p_game_id": string }; Returns: string
+                           },
+"can_keep_sheet":
+{ Args: { "p_sheet_id": string }; Returns: boolean
+                           },
+"save_game_roster":
+{ Args: { "p_assistant_coach": string,"p_game_id": string,"p_head_coach": string,"p_players": Json,"p_team_id": string }; Returns: undefined
+                           },
+"can_edit_roster":
+{ Args: { "p_game_id": string,"p_team_id": string }; Returns: boolean
+                           },
+"is_game_official":
+{ Args: { "p_game_id": string }; Returns: boolean
+                           },
+"can_manage_club_players":
+{ Args: { "p_club_id": string }; Returns: boolean
+                           },
+"my_club_ids":
+{ Args: Record<PropertyKey, never>; Returns: string[]
+                           },
             "_auto_confirm_if_active":
 { Args: { "p_proposal_id": string }; Returns: undefined
                            },

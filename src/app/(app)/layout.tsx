@@ -26,6 +26,7 @@ function navItems(user: CurrentUser): NavItem[] {
     also: user.isAdmin ? [] : ["/grupa"],
   });
   add(user.managedClubIds.length > 0, { href: "/club", label: "Clubul meu", short: "Club", icon: "club" });
+  add(hasTeams || user.managedClubIds.length > 0, { href: "/jucatori", label: "Jucători", icon: "players" });
   // admins
   add(user.isAdmin, { href: "/admin", label: "Regional", icon: "grid", also: ["/grupa"] });
   add(user.isAdmin || hasTeams, { href: "/national", label: "Național", icon: "trophy" });
@@ -35,11 +36,13 @@ function navItems(user: CurrentUser): NavItem[] {
     icon: "handshake",
   });
   add(user.isAdmin || user.isOfficial || user.canNominate, { href: "/meciuri", label: "Meciuri", icon: "calendar", also: ["/meci"] });
+  add(user.isOfficial || user.isAdmin, { href: "/foaie-test", label: "Meci de test", short: "Test", icon: "practice" });
   add(user.isOfficial, { href: "/indisponibilitate", label: "Indisponibilitatea mea", short: "Indisponibil", icon: "calendarOff" });
   add(isNominator(user), { href: "/indisponibilitati", label: "Indisponibilități", icon: "calendarX" });
   add(decontAccess(user) !== null, { href: "/decont", label: "Decont", icon: "wallet" });
   add(isNominator(user), { href: "/raport", label: "Raport", icon: "chart" });
   add(user.isAdmin, { href: "/admin/cluburi", label: "Cluburi", icon: "shirt", also: ["/admin/echipe"] });
+  add(user.isAdmin, { href: "/jucatori", label: "Jucători", icon: "players" });
   add(user.isAdmin, { href: "/admin/utilizatori", label: "Utilizatori", icon: "userCog" });
   add(user.isAdmin, { href: "/admin/stiri", label: "Știri", icon: "news" });
   add(true, { href: "/cont", label: "Contul meu", short: "Cont", icon: "account" });

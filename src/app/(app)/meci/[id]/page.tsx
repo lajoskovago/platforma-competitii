@@ -24,8 +24,10 @@ import {
 import { getGame, sideName } from "@/lib/queries";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { saveResult } from "../../grupa/actions";
+import { openGameSheet } from "../../../foaie/actions";
 import { respondNomination, saveNominations } from "../actions";
 import { APP_HOME } from "@/lib/brand";
+import { fullName, medicalStatus, sortByJersey } from "@/lib/players";
 
 export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
   const { id } = await params;
@@ -123,6 +125,17 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
           <NominationAnswer nominationId={n.id} status={n.status} />
         </Card>
       ))}
+
+      {(user.isAdmin || myNominations.some((n) => n.status !== "rejected")) && bothSidesKnown && <SheetCard g={g} />}
+
+      <RosterSection
+        g={g}
+        viewer={{
+          isAdmin: user.isAdmin,
+          isGameOfficial: myNominations.some((n) => n.status !== "rejected"),
+          teamIds: user.teamIds,
+        }}
+      />
 
       {/* Officials */}
       <SectionTitle>Arbitri</SectionTitle>
@@ -364,5 +377,132 @@ async function NominationEditor({ g }: { g: G }) {
         </ActionForm>
       </Card>
     </details>
+  );
+}
+
+/** The players each team put on the scoresheet; editable until the scorer starts the game. */
+async function RosterSection({
+  g,
+  viewer,
+}: {
+  g: G;
+  viewer: { isAdmin: boolean; isGameOfficial: boolean; teamIds: Set<string> };
+}) {
+  const sides = [g.home, g.away].filter(
+    (t): t is NonNullable<G["home"]> => !!t && (viewer.isAdmin || viewer.isGameOfficial || viewer.teamIds.has(t.id)),
+  );
+  if (!sides.length) return null;
+  const supabase = await createSupabaseServer();
+  const [{ data: rows }, { data: staff }] = await Promise.all([
+    supabase
+      .from("game_rosters")
+      .select("team_id, jersey_number, is_captain, player:players(first_name, last_name, medical_valid_until)")
+      .eq("game_id", g.id),
+    supabase.from("game_team_staff").select("team_id, head_coach, assistant_coach").eq("game_id", g.id),
+  ]);
+  const started = !!g.scoresheet_started_at;
+  const gameDay = new Date(g.starts_at);
+  const { data: sheet } = await supabase.from("scoresheets").select("id").eq("game_id", g.id).maybeSingle();
+
+  return (
+    <>
+      <SectionTitle>Jucători pe foaia de joc</SectionTitle>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {sides.map((t) => {
+          const list = sortByJersey((rows ?? []).filter((r) => r.team_id === t.id && r.player));
+          const st = (staff ?? []).find((s) => s.team_id === t.id);
+          const canEdit = viewer.isAdmin || viewer.isGameOfficial || (!started && viewer.teamIds.has(t.id));
+          const noMedical = list.filter((r) => !medicalStatus(r.player!.medical_valid_until, gameDay).ok).length;
+          return (
+            <Card key={t.id}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold">{t.name}</span>
+                <Badge tone={list.length ? "green" : "amber"}>{list.length} / 12</Badge>
+              </div>
+              {list.length === 0 ? (
+                <p className="mt-2 text-sm text-slate-500">Lista nu a fost completată.</p>
+              ) : (
+                <ol className="mt-2 space-y-0.5 text-sm">
+                  {list.map((r) => (
+                    <li key={r.jersey_number} className="flex gap-2">
+                      <span className="w-6 text-right font-mono font-semibold">{r.jersey_number}</span>
+                      <span>
+                        {fullName(r.player!)}
+                        {r.is_captain && <span className="ml-1 font-bold text-orange-700">(C)</span>}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {st?.head_coach && (
+                <p className="mt-2 text-xs text-slate-500">
+                  Antrenor: {st.head_coach}
+                  {st.assistant_coach && ` · Secund: ${st.assistant_coach}`}
+                </p>
+              )}
+              {noMedical > 0 && (
+                <p className="mt-2 text-xs text-amber-700">⚠️ {noMedical} fără viză medicală valabilă la data meciului</p>
+              )}
+              {sheet ? (
+                <p className="mt-2 text-xs text-slate-500">
+                  Foaia de joc a fost deschisă: lista oficială este pe foaie
+                  {(viewer.isAdmin || viewer.isGameOfficial) && (
+                    <>
+                      {" "}
+                      (<Link href={`/foaie/${sheet.id}/echipe`} className="underline">modifică pe foaie</Link>)
+                    </>
+                  )}
+                  .
+                </p>
+              ) : canEdit ? (
+                <div className="mt-3">
+                  <LinkButton href={`/meci/${g.id}/jucatori/${t.id}`} variant="secondary" full>
+                    {list.length ? "Modifică lista" : "Alege jucătorii"}
+                  </LinkButton>
+                </div>
+              ) : (
+                started && <p className="mt-2 text-xs text-slate-500">Meciul a început; lista se modifică doar de oficiali.</p>
+              )}
+            </Card>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+/** Referees / table officials of the game: open or continue the digital scoresheet. */
+async function SheetCard({ g }: { g: G }) {
+  const supabase = await createSupabaseServer();
+  const { data: sheet } = await supabase.from("scoresheets").select("id, status").eq("game_id", g.id).maybeSingle();
+  return (
+    <Card className="mt-4 border-orange-300">
+      <div className="text-xs font-semibold uppercase text-orange-700">Foaia de joc digitală</div>
+      {sheet ? (
+        <>
+          <p className="mt-1 text-sm text-slate-600">
+            {sheet.status === "ended" ? "Meciul a fost încheiat pe foaia digitală." : "Foaia este deschisă. O puteți continua de pe orice telefon."}
+          </p>
+          <div className="mt-3">
+            <LinkButton href={`/foaie/${sheet.id}`} full>
+              {sheet.status === "ended" ? "Vezi foaia de joc" : "Continuă foaia de joc"}
+            </LinkButton>
+          </div>
+        </>
+      ) : (
+        <ActionForm
+          action={openGameSheet}
+          className="mt-2 space-y-2"
+          confirm="Deschideți foaia de joc? Jucătorii aleși de antrenori sunt trecuți pe foaie, iar antrenorii nu mai pot modifica lista."
+        >
+          <input type="hidden" name="game_id" value={g.id} />
+          <p className="text-sm text-slate-600">
+            Deschideți foaia cu puțin înainte de meci. Jucătorii aleși de antrenori sunt trecuți automat; ceilalți se pot
+            adăuga pe foaie (doar nume și număr).
+          </p>
+          <SubmitButton>Deschide foaia de joc</SubmitButton>
+        </ActionForm>
+      )}
+    </Card>
   );
 }

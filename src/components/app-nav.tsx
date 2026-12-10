@@ -11,7 +11,9 @@ import {
   CalendarX2,
   CircleUser,
   ClipboardCheck,
+  ClipboardList,
   Handshake,
+  IdCard,
   LayoutGrid,
   LogOut,
   Menu,
@@ -41,6 +43,8 @@ const ICONS = {
   wallet: Wallet,
   chart: BarChart3,
   news: Newspaper,
+  players: IdCard,
+  practice: ClipboardList,
 } satisfies Record<string, LucideIcon>;
 
 export type NavItem = {
