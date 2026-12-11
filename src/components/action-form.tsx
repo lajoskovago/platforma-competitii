@@ -55,16 +55,18 @@ export function SubmitButton({
   full = true,
   name,
   value,
+  disabled = false,
 }: {
   children: ReactNode;
   variant?: ButtonVariant;
   full?: boolean;
   name?: string;
   value?: string;
+  disabled?: boolean;
 }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" name={name} value={value} disabled={pending} className={buttonClass(variant, full)}>
+    <button type="submit" name={name} value={value} disabled={pending || disabled} className={`${buttonClass(variant, full)} disabled:opacity-50`}>
       {pending ? "Se salvează…" : children}
     </button>
   );

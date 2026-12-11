@@ -126,6 +126,9 @@ export function Scorer({ initial, back }: { initial: SheetData; back: string }) 
             ← Ieșire
           </Link>
           <SyncBadge online={s.online} pending={s.pendingCount} />
+          <Link href={`/foaie/${sheet.id}/semnaturi`} className="min-h-9 rounded-lg bg-white/10 px-2.5 py-2 text-xs font-semibold">
+            ✍️ Semnături
+          </Link>
           <button onClick={() => setModal({ type: "period" })} className="min-h-9 rounded-lg bg-white/10 px-3 font-semibold">
             {periodLabel(sheet.period)} ▾
           </button>
@@ -162,7 +165,10 @@ export function Scorer({ initial, back }: { initial: SheetData; back: string }) 
       {sheet.status === "ended" && (
         <p className="mx-2 mt-2 rounded-lg bg-emerald-100 px-3 py-2 text-sm text-emerald-800">
           Meci încheiat{sheet.is_practice ? "" : ": rezultatul a fost salvat"}. Corecturile se fac din Acțiuni, apoi apăsați
-          „Salvează rezultatul”.
+          „Salvează rezultatul”.{" "}
+          <Link href={`/foaie/${sheet.id}/semnaturi`} className="font-semibold underline">
+            Semnături ›
+          </Link>
         </p>
       )}
       {s.error && (

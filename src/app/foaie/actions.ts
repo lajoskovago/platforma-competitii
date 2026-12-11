@@ -57,3 +57,26 @@ export async function rosterQuickAdd(_: ActionState, fd: FormData): Promise<Acti
   refresh();
   return { ok: `${last} ${first} (#${nr}) a fost adăugat pe listă.` };
 }
+
+/** Sign the sheet in one of the roles the user may sign now (drawn signature as a PNG data URL). */
+export async function signSheet(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireUser();
+  const image = str(fd, "image");
+  if (!image.startsWith("data:image/png;base64,")) return { error: "Desenați semnătura înainte de a salva." };
+  if (image.length > 290_000) return { error: "Semnătura este prea mare. Ștergeți și semnați din nou." };
+  const supabase = await createSupabaseServer();
+  const { error } = await supabase.rpc("sign_sheet", { p_sheet_id: str(fd, "sheet_id"), p_role: str(fd, "role"), p_image: image });
+  if (error) return dbError(error);
+  refresh();
+  return { ok: "Semnătura a fost salvată." };
+}
+
+/** Withdraw one's own signature. */
+export async function unsignSheet(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireUser();
+  const supabase = await createSupabaseServer();
+  const { error } = await supabase.rpc("unsign_sheet", { p_sheet_id: str(fd, "sheet_id"), p_role: str(fd, "role") });
+  if (error) return dbError(error);
+  refresh();
+  return { ok: "Semnătura a fost retrasă." };
+}

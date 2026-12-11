@@ -542,6 +542,9 @@ async function SheetCard({ g, keeper }: { g: G; keeper: boolean }) {
             <a href={`/foaie/${sheet.id}/pdf`} className={buttonClass("secondary", true)}>
               Descarcă foaia (PDF)
             </a>
+            <LinkButton href={`/foaie/${sheet.id}/semnaturi`} variant="secondary" full>
+              ✍️ Semnături
+            </LinkButton>
           </div>
         </>
       ) : (

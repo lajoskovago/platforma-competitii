@@ -139,6 +139,9 @@ export function LiveSheet({ initial, back, canKeep }: { initial: SheetData; back
         <a href={`/foaie/${sheet.id}/pdf`} className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white">
           Descarcă foaia de joc (PDF)
         </a>
+        <Link href={`/foaie/${sheet.id}/semnaturi`} className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-white px-4 text-sm font-semibold ring-1 ring-slate-300">
+          ✍️ Semnături
+        </Link>
         {canKeep && (
           <Link href={`/foaie/${sheet.id}`} className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-white px-4 text-sm font-semibold ring-1 ring-slate-300">
             Înapoi la foaia de scorer

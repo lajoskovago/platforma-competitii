@@ -1,0 +1,96 @@
+-- Scoresheet signatures: who may sign when, and changes after signing remove them. Rolled back.
+begin;
+create or replace function pg_temp.as_user(uid text) returns void language sql as $$
+  select set_config('request.jwt.claims', json_build_object('sub', uid, 'role','authenticated')::text, true);
+$$;
+create or replace function pg_temp.expect_fail(sql text, label text) returns void language plpgsql as $$
+begin
+  begin execute sql; exception when others then return; end;
+  raise exception 'FAIL (should have been refused): %', label;
+end $$;
+create or replace function pg_temp.check(cond boolean, label text) returns void language plpgsql as $$
+begin if not coalesce(cond, false) then raise exception 'FAIL: %', label; end if; end $$;
+
+insert into auth.users (id, email, instance_id, aud, role) values
+ ('00000000-0000-0000-0000-0000000005a1','coach.home@sig.ro','00000000-0000-0000-0000-000000000000','authenticated','authenticated'),
+ ('00000000-0000-0000-0000-0000000005a2','coach.away@sig.ro','00000000-0000-0000-0000-000000000000','authenticated','authenticated'),
+ ('00000000-0000-0000-0000-0000000005a3','scorer@sig.ro','00000000-0000-0000-0000-000000000000','authenticated','authenticated'),
+ ('00000000-0000-0000-0000-0000000005a4','ref1@sig.ro','00000000-0000-0000-0000-000000000000','authenticated','authenticated'),
+ ('00000000-0000-0000-0000-0000000005a5','other@sig.ro','00000000-0000-0000-0000-000000000000','authenticated','authenticated');
+update profiles set full_name = 'Antrenor Gazde' where id = '00000000-0000-0000-0000-0000000005a1';
+update profiles set full_name = 'Scorer Test', is_table_official = true, region = 'SR6' where id = '00000000-0000-0000-0000-0000000005a3';
+update profiles set full_name = 'Arbitru Unu', is_referee = true, region = 'SR6' where id = '00000000-0000-0000-0000-0000000005a4';
+update profiles set is_referee = true, region = 'SR6' where id = '00000000-0000-0000-0000-0000000005a5';
+
+create temp table g as
+  select gen_random_uuid() as id,
+         (select id from teams where name = 'U-BT Gri' and category_id = (select id from categories where code = 'U10M')) as ubt,
+         (select id from teams where name = 'BeSport Basketball' and category_id = (select id from categories where code = 'U10M')) as bes;
+grant select on g to authenticated;
+insert into team_coaches (team_id, user_id) select ubt, '00000000-0000-0000-0000-0000000005a1' from g;
+insert into team_coaches (team_id, user_id) select bes, '00000000-0000-0000-0000-0000000005a2' from g;
+insert into games (id, competition, category_id, region, home_team_id, away_team_id, starts_at)
+  select id, 'friendly', (select id from categories where code = 'U10M'), 'SR6', ubt, bes, now() from g;
+insert into game_officials (game_id, position, user_id, status) select id, 'scorer', '00000000-0000-0000-0000-0000000005a3', 'accepted' from g;
+insert into game_officials (game_id, position, user_id, status) select id, 'referee_1', '00000000-0000-0000-0000-0000000005a4', 'pending' from g;
+
+set local role authenticated;
+create temp table img as select 'data:image/png;base64,iVBORw0KGgo=' as v;
+grant select on img to authenticated;
+
+select pg_temp.as_user('00000000-0000-0000-0000-0000000005a3');
+create temp table sh as select public.open_scoresheet((select id from g), 10) as id;
+grant select on sh to authenticated;
+select public.sheet_quick_add((select id from sh), 'home', 'Ana', 'Gazda', '7');
+select public.sheet_quick_add((select id from sh), 'away', 'Ion', 'Oaspete', '4');
+
+-- live: each coach signs only their own team; officials cannot sign yet
+select pg_temp.as_user('00000000-0000-0000-0000-0000000005a1');
+select pg_temp.check(public.sheet_sign_roles((select id from sh)) = array['coach_home'], 'home coach roles');
+select public.sign_sheet((select id from sh), 'coach_home', (select v from img));
+select pg_temp.expect_fail($q$select public.sign_sheet((select id from sh), 'coach_away', (select v from img))$q$, 'home coach signs for away');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000005a2');
+select public.sign_sheet((select id from sh), 'coach_away', (select v from img));
+select pg_temp.as_user('00000000-0000-0000-0000-0000000005a3');
+select pg_temp.expect_fail($q$select public.sign_sheet((select id from sh), 'scorer', (select v from img))$q$, 'scorer signs before the end');
+select pg_temp.check((select name from sheet_signatures where sheet_id = (select id from sh) and role = 'coach_home') = 'Antrenor Gazde', 'name from profile');
+select pg_temp.expect_fail($q$insert into sheet_signatures (sheet_id, role, name, image) select id, 'scorer', 'x', (select v from img) from sh$q$, 'direct insert');
+
+-- marking a player in (scoring) keeps the coach signatures; a list change removes that team's one
+insert into sheet_events (id, sheet_id, period, side, sheet_player_id, kind, points)
+  select gen_random_uuid(), (select id from sh), 1, 'home', (select id from sheet_players where sheet_id = (select id from sh) and side = 'home'), 'score', 2;
+select pg_temp.check((select count(*) from sheet_signatures where sheet_id = (select id from sh)) = 2, 'scoring keeps coach signatures');
+update sheet_players set jersey_number = '9' where sheet_id = (select id from sh) and side = 'away';
+select pg_temp.check(not exists (select 1 from sheet_signatures where sheet_id = (select id from sh) and role = 'coach_away'), 'away list change removes away coach');
+select pg_temp.check(exists (select 1 from sheet_signatures where sheet_id = (select id from sh) and role = 'coach_home'), 'home coach kept');
+
+-- ended: officials sign for their own position (pending nomination counts), coaches no longer
+select public.end_scoresheet((select id from sh));
+select pg_temp.check(public.sheet_sign_roles((select id from sh)) = array['scorer'], 'scorer role after end');
+select public.sign_sheet((select id from sh), 'scorer', (select v from img));
+select pg_temp.expect_fail($q$select public.sign_sheet((select id from sh), 'referee_1', (select v from img))$q$, 'scorer signs as referee');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000005a4');
+select public.sign_sheet((select id from sh), 'referee_1', (select v from img));
+select pg_temp.as_user('00000000-0000-0000-0000-0000000005a1');
+select pg_temp.check(public.sheet_sign_roles((select id from sh)) = '{}', 'coach cannot sign after the end');
+select pg_temp.check((select count(*) from sheet_signatures where sheet_id = (select id from sh)) = 3, 'coach sees signatures');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000005a5');
+select pg_temp.check((select count(*) from sheet_signatures where sheet_id = (select id from sh)) = 0, 'outsider sees nothing');
+select pg_temp.check(public.sheet_sign_roles((select id from sh)) = '{}', 'outsider signs nothing');
+
+-- a correction after the end removes the officials' signatures, keeps the coach's
+select pg_temp.as_user('00000000-0000-0000-0000-0000000005a3');
+delete from sheet_events where sheet_id = (select id from sh);
+select pg_temp.check((select array_agg(role) from sheet_signatures where sheet_id = (select id from sh)) = array['coach_home'], 'correction removes officials');
+
+-- withdraw one's own signature only
+select public.sign_sheet((select id from sh), 'scorer', (select v from img));
+select pg_temp.as_user('00000000-0000-0000-0000-0000000005a4');
+select public.unsign_sheet((select id from sh), 'scorer');
+select pg_temp.check(exists (select 1 from sheet_signatures where sheet_id = (select id from sh) and role = 'scorer'), 'cannot withdraw another signature');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000005a3');
+select public.unsign_sheet((select id from sh), 'scorer');
+select pg_temp.check(not exists (select 1 from sheet_signatures where sheet_id = (select id from sh) and role = 'scorer'), 'withdraw own');
+
+select 'sheet signatures ok';
+rollback;

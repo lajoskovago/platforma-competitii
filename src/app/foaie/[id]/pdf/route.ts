@@ -73,6 +73,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/foaie/[id]/pdf">) {
     }));
   }
 
+  const { data: signatures } = await admin.from("sheet_signatures").select("role, name, image, signed_at").eq("sheet_id", id);
   const now = isoToBucharest(new Date().toISOString());
   const pdf = await renderScoresheetPdf({
     sheet,
@@ -80,6 +81,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/foaie/[id]/pdf">) {
     events: events ?? [],
     info,
     officials,
+    signatures: signatures ?? [],
     generatedAt: `${formatDate(now.date)} ${now.time}`,
   });
   const name = `foaie-de-joc-${slug(sheet.home_name)}-${slug(sheet.away_name)}${info.date ? `-${slug(info.date)}` : ""}.pdf`;
