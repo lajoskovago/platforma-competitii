@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Field, inputClass } from "@/components/ui";
+import type { ActionState } from "@/lib/action-state";
 import type { Tone } from "@/lib/format";
-import { saveRoster } from "../../../roster-actions";
 
 export type RosterPlayer = {
   id: string;
@@ -13,14 +13,22 @@ export type RosterPlayer = {
   birthYear: string;
   defaultNumber: string;
   medical: { tone: Tone; label: string; ok: boolean };
+  /** FRB licence check, for national games and teams */
+  frb?: { tone: Tone; label: string; ok: boolean };
   inTeam: boolean;
 };
 
 const MAX = 12;
 
+/**
+ * Pick up to 12 players with numbers, captain and (for platform games) the starting five,
+ * plus the coaches. Used for platform games and for a team's own lists (games not on the platform).
+ */
 export function RosterEditor({
-  gameId,
-  teamId,
+  action,
+  hidden,
+  withStarters = true,
+  submitLabel = "Salvează lista",
   players,
   picked: initialPicked,
   numbers: initialNumbers,
@@ -29,8 +37,10 @@ export function RosterEditor({
   headCoach,
   assistantCoach,
 }: {
-  gameId: string;
-  teamId: string;
+  action: (state: ActionState, fd: FormData) => Promise<ActionState>;
+  hidden: Record<string, string>;
+  withStarters?: boolean;
+  submitLabel?: string;
   players: RosterPlayer[];
   picked: string[];
   numbers: Record<string, string>;
@@ -111,6 +121,11 @@ export function RosterEditor({
                 <Badge tone={p.medical.tone}>{p.medical.label}</Badge>
               </span>
             )}
+            {p.frb && !p.frb.ok && (
+              <span className="mt-0.5 block">
+                <Badge tone={p.frb.tone}>{p.frb.label}</Badge>
+              </span>
+            )}
           </span>
         </button>
         {on && <input type="hidden" name="pick" value={p.id} />}
@@ -136,19 +151,21 @@ export function RosterEditor({
             >
               C
             </button>
-            <button
-              type="button"
-              aria-pressed={starters.has(p.id)}
-              aria-label={`Start: ${p.name}`}
-              onClick={() => toggleStarter(p.id)}
-              disabled={!starters.has(p.id) && starters.size >= 5}
-              className={`flex min-h-11 w-11 items-center justify-center rounded-lg border text-xs font-bold disabled:opacity-30 ${
-                starters.has(p.id) ? "border-sky-600 bg-sky-600 text-white" : "border-slate-300 text-slate-500"
-              }`}
-            >
-              5
-            </button>
-            {starters.has(p.id) && <input type="hidden" name="starter" value={p.id} />}
+            {withStarters && (
+              <button
+                type="button"
+                aria-pressed={starters.has(p.id)}
+                aria-label={`Start: ${p.name}`}
+                onClick={() => toggleStarter(p.id)}
+                disabled={!starters.has(p.id) && starters.size >= 5}
+                className={`flex min-h-11 w-11 items-center justify-center rounded-lg border text-xs font-bold disabled:opacity-30 ${
+                  starters.has(p.id) ? "border-sky-600 bg-sky-600 text-white" : "border-slate-300 text-slate-500"
+                }`}
+              >
+                5
+              </button>
+            )}
+            {withStarters && starters.has(p.id) && <input type="hidden" name="starter" value={p.id} />}
           </>
         )}
       </div>
@@ -156,9 +173,10 @@ export function RosterEditor({
   };
 
   return (
-    <ActionForm action={saveRoster}>
-      <input type="hidden" name="game_id" value={gameId} />
-      <input type="hidden" name="team_id" value={teamId} />
+    <ActionForm action={action}>
+      {Object.entries(hidden).map(([k, v]) => (
+        <input key={k} type="hidden" name={k} value={v} />
+      ))}
       <input type="hidden" name="captain" value={captain} />
 
       <div className="sticky top-0 z-10 -mx-4 flex items-center justify-between bg-white/95 px-4 py-2 backdrop-blur">
@@ -166,7 +184,7 @@ export function RosterEditor({
           {picked.size} / {MAX} jucători aleși
         </span>
         <span className={`text-xs ${starters.size === 5 ? "text-emerald-700" : "text-slate-500"}`}>
-          5 de start: {starters.size}/5 · C = căpitan
+          {withStarters ? `5 de start: ${starters.size}/5 · C = căpitan` : "C = căpitan"}
         </span>
       </div>
 
@@ -193,7 +211,7 @@ export function RosterEditor({
       </div>
 
       <div className="sticky bottom-20 z-10 -mx-4 bg-white/95 px-4 py-2 backdrop-blur">
-        <SubmitButton>Salvează lista</SubmitButton>
+        <SubmitButton>{submitLabel}</SubmitButton>
       </div>
     </ActionForm>
   );

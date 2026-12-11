@@ -1,5 +1,6 @@
 "use server";
 
+import { notifyUsers } from "@/lib/notify";
 import { createSupabaseAdmin } from "@/lib/supabase/server";
 import { authEmailError, str, type ActionState } from "@/lib/action-state";
 
@@ -63,7 +64,7 @@ export async function signUpClubMember(_: ActionState, fd: FormData): Promise<Ac
   if (newClub) {
     const { data: club, error: cErr } = await admin
       .from("clubs")
-      .insert({ name: newClubName, city: newClubCity, region: newClubRegion as "SR5" | "SR6" })
+      .insert({ name: newClubName, city: newClubCity, region: newClubRegion as "SR5" | "SR6", needs_review: true })
       .select("id")
       .single();
     if (cErr || !club) {
@@ -80,6 +81,20 @@ export async function signUpClubMember(_: ActionState, fd: FormData): Promise<Ac
   if (pErr || aErr) {
     console.error("[signup-club] association failed", pErr ?? aErr);
     return { error: "Înregistrarea nu a reușit. Încercați din nou mai târziu." };
+  }
+
+  if (newClub) {
+    // the admins of the club's region (and the master admins) check it: real club or a duplicate
+    const { data: admins } = await admin
+      .from("profiles")
+      .select("id")
+      .or(`role.eq.master_admin,and(role.eq.regional_admin,region.eq.${newClubRegion})`);
+    await notifyUsers(
+      (admins ?? []).map((a) => a.id),
+      `Club nou înregistrat: ${newClubName}`,
+      `${fullName} (${email}, ${phone}) a înregistrat clubul „${newClubName}” (${newClubCity}, ${newClubRegion}). ` +
+        "Verificați-l în platformă, la Cluburi: confirmați-l sau uniți-l cu clubul existent, dacă este un duplicat.",
+    );
   }
 
   return {

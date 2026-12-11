@@ -109,14 +109,14 @@ isOneToOne: false
                   ]
                 },"clubs": {
                   Row: {
-                    "city": string | null,"created_at": string,"id": string,"name": string,"region": Database["public"]['Enums']["region"] | null
+                    "city": string | null,"created_at": string,"id": string,"name": string,"needs_review": boolean,"region": Database["public"]['Enums']["region"] | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "city"?: string | null,"created_at"?: string,"id"?: string,"name": string,"region"?: Database["public"]['Enums']["region"] | null
+                    "city"?: string | null,"created_at"?: string,"id"?: string,"name": string,"needs_review"?: boolean,"region"?: Database["public"]['Enums']["region"] | null
                   }
                   Update: {
-                    "city"?: string | null,"created_at"?: string,"id"?: string,"name"?: string,"region"?: Database["public"]['Enums']["region"] | null
+                    "city"?: string | null,"created_at"?: string,"id"?: string,"name"?: string,"needs_review"?: boolean,"region"?: Database["public"]['Enums']["region"] | null
                   }
                   Relationships: [
                     
@@ -295,16 +295,16 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"players": {
+                },"team_lists": { Row: { "id": string, "team_id": string, "opponent": string, "competition": string | null, "game_date": string, "game_time": string | null, "place": string | null, "head_coach": string | null, "assistant_coach": string | null, "created_by": string | null, "created_at": string, "updated_at": string }; Insert: { "id"?: string, "team_id": string, "opponent": string, "competition"?: string | null, "game_date": string, "game_time"?: string | null, "place"?: string | null, "head_coach"?: string | null, "assistant_coach"?: string | null, "created_by"?: string | null, "created_at"?: string, "updated_at"?: string }; Update: { "id"?: string, "team_id"?: string, "opponent"?: string, "competition"?: string | null, "game_date"?: string, "game_time"?: string | null, "place"?: string | null, "head_coach"?: string | null, "assistant_coach"?: string | null, "created_by"?: string | null, "created_at"?: string, "updated_at"?: string }; Relationships: [{ foreignKeyName: "team_lists_team_id_fkey"; columns: ["team_id"]; isOneToOne: false; referencedRelation: "teams"; referencedColumns: ["id"] }] },"team_list_players": { Row: { "list_id": string, "player_id": string, "jersey_number": string, "is_captain": boolean }; Insert: { "list_id": string, "player_id": string, "jersey_number": string, "is_captain"?: boolean }; Update: { "list_id"?: string, "player_id"?: string, "jersey_number"?: string, "is_captain"?: boolean }; Relationships: [{ foreignKeyName: "team_list_players_list_id_fkey"; columns: ["list_id"]; isOneToOne: false; referencedRelation: "team_lists"; referencedColumns: ["id"] }, { foreignKeyName: "team_list_players_player_id_fkey"; columns: ["player_id"]; isOneToOne: false; referencedRelation: "players"; referencedColumns: ["id"] }] },"players": {
                   Row: {
-                    "birth_date": string | null,"club_id": string,"created_at": string,"created_by": string | null,"first_name": string,"gender": string | null,"id": string,"jersey_number": string | null,"last_name": string,"licence": string | null,"medical_valid_until": string | null,"notes": string | null,"updated_at": string
+                    "birth_date": string | null,"club_id": string,"created_at": string,"created_by": string | null,"first_name": string,"frb_licence": string | null,"frb_licence_file": string | null,"frb_licence_uploaded_at": string | null,"frb_licence_valid_until": string | null,"gender": string | null,"id": string,"jersey_number": string | null,"last_name": string,"licence": string | null,"medical_valid_until": string | null,"notes": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "birth_date"?: string | null,"club_id": string,"created_at"?: string,"created_by"?: string | null,"first_name": string,"gender"?: string | null,"id"?: string,"jersey_number"?: string | null,"last_name": string,"licence"?: string | null,"medical_valid_until"?: string | null,"notes"?: string | null,"updated_at"?: string
+                    "birth_date"?: string | null,"club_id": string,"created_at"?: string,"created_by"?: string | null,"first_name": string,"frb_licence"?: string | null,"frb_licence_file"?: string | null,"frb_licence_uploaded_at"?: string | null,"frb_licence_valid_until"?: string | null,"gender"?: string | null,"id"?: string,"jersey_number"?: string | null,"last_name": string,"licence"?: string | null,"medical_valid_until"?: string | null,"notes"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "birth_date"?: string | null,"club_id"?: string,"created_at"?: string,"created_by"?: string | null,"first_name"?: string,"gender"?: string | null,"id"?: string,"jersey_number"?: string | null,"last_name"?: string,"licence"?: string | null,"medical_valid_until"?: string | null,"notes"?: string | null,"updated_at"?: string
+                    "birth_date"?: string | null,"club_id"?: string,"created_at"?: string,"created_by"?: string | null,"first_name"?: string,"frb_licence"?: string | null,"frb_licence_file"?: string | null,"frb_licence_uploaded_at"?: string | null,"frb_licence_valid_until"?: string | null,"gender"?: string | null,"id"?: string,"jersey_number"?: string | null,"last_name"?: string,"licence"?: string | null,"medical_valid_until"?: string | null,"notes"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1441,6 +1441,18 @@ isOneToOne: false
                            },
 "can_keep_sheet":
 { Args: { "p_sheet_id": string }; Returns: boolean
+                           },
+"save_team_list_players":
+{ Args: { "p_list_id": string,"p_players": Json }; Returns: undefined
+                           },
+"can_edit_team_list":
+{ Args: { "p_team_id": string }; Returns: boolean
+                           },
+"merge_clubs":
+{ Args: { "p_from": string,"p_into": string }; Returns: undefined
+                           },
+"can_view_player_licence":
+{ Args: { "p_player_id": string }; Returns: boolean
                            },
 "save_game_roster":
 { Args: { "p_assistant_coach": string,"p_game_id": string,"p_head_coach": string,"p_players": Json,"p_team_id": string }; Returns: undefined

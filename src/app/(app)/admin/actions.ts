@@ -39,6 +39,27 @@ export async function updateClub(_: ActionState, fd: FormData): Promise<ActionSt
   return { ok: "Salvat." };
 }
 
+/** A club registered at sign-up is real (not a duplicate): clear the review mark. */
+export async function confirmClub(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const supabase = await createSupabaseServer();
+  const { error } = await supabase.from("clubs").update({ needs_review: false }).eq("id", str(fd, "club_id"));
+  if (error) return dbError(error);
+  refresh();
+  return { ok: "Clubul a fost confirmat." };
+}
+
+/** A duplicate club: its teams, players and managers move to the existing club, then it is deleted. */
+export async function mergeClub(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const into = str(fd, "into_club_id");
+  if (!into) return { error: "Alegeți clubul existent." };
+  const supabase = await createSupabaseServer();
+  const { error } = await supabase.rpc("merge_clubs", { p_from: str(fd, "club_id"), p_into: into });
+  if (error) return dbError(error);
+  redirect(`/admin/cluburi/${into}?unit=1`);
+}
+
 /** Deletes a club without teams (e.g. a duplicate created at sign-up). */
 export async function deleteClub(_: ActionState, fd: FormData): Promise<ActionState> {
   await requireAdmin();

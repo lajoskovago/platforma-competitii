@@ -1,12 +1,13 @@
 import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { PhotoFileInput } from "@/components/photo-file-input";
 import { Badge, Card, Field, PageTitle, SectionTitle, inputClass } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
 import { assignableTeams, clubTeams, teamLabel } from "@/lib/player-access";
-import { formatDay, fullName, medicalStatus } from "@/lib/players";
+import { formatDay, frbLicenceStatus, fullName, medicalStatus } from "@/lib/players";
 import { createSupabaseServer } from "@/lib/supabase/server";
-import { deletePlayer, savePlayerTeams, transferPlayer, updatePlayer } from "../actions";
+import { deletePlayer, deletePlayerLicenceFile, savePlayerLicence, savePlayerTeams, transferPlayer, updatePlayer } from "../actions";
 import { PlayerFields, TeamChecks } from "../player-form";
 
 export default async function PlayerPage({ params }: PageProps<"/jucatori/[id]">) {
@@ -36,6 +37,7 @@ export default async function PlayerPage({ params }: PageProps<"/jucatori/[id]">
   ]);
 
   const med = medicalStatus(p.medical_valid_until);
+  const frb = frbLicenceStatus(p);
   const mine = new Set(p.player_teams.map((t) => t.team_id));
   const assignable = assignableTeams(user, p.club_id, teams);
   const teamNames = teams.filter((t) => mine.has(t.id)).map(teamLabel);
@@ -45,7 +47,7 @@ export default async function PlayerPage({ params }: PageProps<"/jucatori/[id]">
 
   return (
     <>
-      <PageTitle back={`/jucatori?club=${p.club_id}`} sub={`${p.club.name} · ${p.licence ? `Licența ${p.licence}` : "fără licență încă"}`}>
+      <PageTitle back={`/jucatori?club=${p.club_id}`} sub={`${p.club.name} · ${p.licence ? `Licența ${p.licence}` : "fără licență încă"}${p.frb_licence ? ` · Legitimație FRB ${p.frb_licence}` : ""}`}>
         {fullName(p)}
       </PageTitle>
 
@@ -62,6 +64,7 @@ export default async function PlayerPage({ params }: PageProps<"/jucatori/[id]">
             <Badge tone="amber">Date incomplete: completați data nașterii pentru licență</Badge>
           )}
           <Badge tone={med.tone}>{med.label}</Badge>
+          <Badge tone={frb.tone}>{frb.label}</Badge>
         </div>
         <p className="mt-2 text-sm text-slate-600">{teamNames.length ? `Echipe: ${teamNames.join(", ")}` : "Nu este repartizat la nicio echipă."}</p>
       </Card>
@@ -75,6 +78,43 @@ export default async function PlayerPage({ params }: PageProps<"/jucatori/[id]">
               <PlayerFields p={p} />
               <SubmitButton>Salvează</SubmitButton>
             </ActionForm>
+          </Card>
+
+          <SectionTitle>Legitimație FRB</SectionTitle>
+          <Card>
+            <ActionForm action={savePlayerLicence}>
+              <input type="hidden" name="player_id" value={p.id} />
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Număr legitimație">
+                  <input name="frb_licence" maxLength={30} defaultValue={p.frb_licence ?? ""} autoComplete="off" className={inputClass} />
+                </Field>
+                <Field label="Valabilă până la" hint="Viza pe sezon">
+                  <input name="frb_licence_valid_until" type="date" defaultValue={p.frb_licence_valid_until ?? ""} className={inputClass} />
+                </Field>
+              </div>
+              <Field
+                label={p.frb_licence_file ? "Înlocuiește documentul (opțional)" : "Documentul legitimației"}
+                hint="PDF sau poză (JPG, PNG, WebP). Pozele se micșorează automat; PDF cel mult 5 MB"
+              >
+                <PhotoFileInput
+                  name="file"
+                  accept="application/pdf,image/jpeg,image/png,image/webp"
+                  className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-slate-100 file:px-4 file:font-semibold"
+                />
+              </Field>
+              <SubmitButton variant="secondary">Salvează legitimația</SubmitButton>
+            </ActionForm>
+            {p.frb_licence_file && (
+              <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 text-sm">
+                <a href={`/jucatori/${p.id}/legitimatie`} target="_blank" className="font-semibold text-orange-700 underline">
+                  📄 Vezi legitimația
+                </a>
+                <ActionForm action={deletePlayerLicenceFile} className="" confirm="Ștergeți documentul legitimației?">
+                  <input type="hidden" name="player_id" value={p.id} />
+                  <button className="min-h-9 rounded px-2 text-xs text-red-700 hover:bg-red-50">Șterge documentul</button>
+                </ActionForm>
+              </div>
+            )}
           </Card>
 
           {assignable.length > 0 && (

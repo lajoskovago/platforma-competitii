@@ -403,7 +403,9 @@ async function RosterSection({
   const [{ data: rows }, { data: staff }] = await Promise.all([
     supabase
       .from("game_rosters")
-      .select("team_id, jersey_number, is_captain, is_starter, player:players(first_name, last_name, medical_valid_until)")
+      .select(
+        "team_id, player_id, jersey_number, is_captain, is_starter, player:players(first_name, last_name, medical_valid_until, frb_licence_file)",
+      )
       .eq("game_id", g.id),
     supabase.from("game_team_staff").select("team_id, head_coach, assistant_coach").eq("game_id", g.id),
   ]);
@@ -437,6 +439,16 @@ async function RosterSection({
                         {fullName(r.player!)}
                         {r.is_captain && <span className="ml-1 font-bold text-orange-700">(C)</span>}
                         {r.is_starter && <span className="ml-1 rounded bg-sky-100 px-1 text-[10px] text-sky-800">start</span>}
+                        {r.player!.frb_licence_file && (
+                          <a
+                            href={`/jucatori/${r.player_id}/legitimatie`}
+                            target="_blank"
+                            aria-label={`Legitimația FRB: ${fullName(r.player!)}`}
+                            className="ml-1 text-xs text-orange-700 underline"
+                          >
+                            legitimație
+                          </a>
+                        )}
                       </span>
                     </li>
                   ))}
@@ -450,6 +462,11 @@ async function RosterSection({
               )}
               {noMedical > 0 && (
                 <p className="mt-2 text-xs text-amber-700">⚠️ {noMedical} fără viză medicală valabilă la data meciului</p>
+              )}
+              {list.length > 0 && (
+                <a href={`/meci/${g.id}/jucatori/${t.id}/pdf`} className="mt-2 inline-block text-sm font-semibold text-orange-700 underline">
+                  Descarcă lista (PDF)
+                </a>
               )}
               {sheet ? (
                 <p className="mt-2 text-xs text-slate-500">

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { notFound, redirect } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Chips, GameList } from "@/components/game-list";
@@ -18,9 +19,12 @@ const META: Record<StandaloneCompetition, { title: string; path: string; empty: 
 export async function StandaloneList({
   competition,
   searchParams,
+  intro,
 }: {
   competition: StandaloneCompetition;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
+  /** shown under the title, e.g. the user's own national teams */
+  intro?: ReactNode;
 }) {
   const meta = META[competition];
   const { categorie = "", cand = "upcoming" } = (await searchParams) as Record<string, string | undefined>;
@@ -56,6 +60,7 @@ export async function StandaloneList({
       >
         {meta.title}
       </PageTitle>
+      {intro}
 
       {form.canAdd && (
         <div className="mb-4">

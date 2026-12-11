@@ -31,7 +31,7 @@ export default async function ClubSignUpPage() {
 
   return (
     <main className="mx-auto w-full max-w-sm flex-1 px-4 py-10">
-      <PageTitle sub="Pentru antrenori și administratorii cluburilor din SR5 și SR6. După înregistrare primiți un email pentru a vă seta parola.">
+      <PageTitle sub="Pentru antrenori și administratorii cluburilor din SR5 și SR6, inclusiv cluburile care joacă doar în Campionatele Naționale. După înregistrare primiți un email pentru a vă seta parola.">
         Înregistrare antrenori și cluburi
       </PageTitle>
       <Card>
@@ -55,7 +55,9 @@ export default async function ClubSignUpPage() {
         </ActionForm>
       </Card>
       <p className="mt-4 text-center text-sm text-slate-600">
-        Echipa lipsește din listă? Echipele din Campionatul Național le adaugă administratorul clubului, din „Clubul meu”.
+        Clubul joacă doar în Campionatele Naționale și nu este în listă? Alegeți „Clubul meu nu este în listă”: clubul se
+        creează, iar dvs. adăugați apoi echipele naționale din „Clubul meu”. Echipa lipsește din listă? Echipele din
+        Campionatele Naționale le adaugă administratorul clubului, din „Clubul meu”.
       </p>
       <Link href="/login" className="mt-2 block py-2 text-center text-sm text-slate-600 underline">
         Am deja cont – intră în cont

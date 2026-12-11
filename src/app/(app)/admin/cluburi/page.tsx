@@ -3,7 +3,7 @@ import { ActionForm, SubmitButton } from "@/components/action-form";
 import { AutoFilterForm } from "@/components/auto-filter-form";
 import { Badge, Card, Empty, Field, PageTitle, SectionTitle, inputClass } from "@/components/ui";
 import { createSupabaseServer } from "@/lib/supabase/server";
-import { createClub } from "../actions";
+import { confirmClub, createClub } from "../actions";
 
 const norm = (s: string | null | undefined) =>
   (s ?? "")
@@ -17,7 +17,7 @@ export default async function ClubsPage({ searchParams }: PageProps<"/admin/club
   const { q = "", regiune = "" } = (await searchParams) as Record<string, string | undefined>;
   const supabase = await createSupabaseServer();
   const [{ data: clubs }, { data: teams }, { data: managers }] = await Promise.all([
-    supabase.from("clubs").select("id, name, city, region").order("name"),
+    supabase.from("clubs").select("id, name, city, region, needs_review").order("name"),
     supabase.from("teams").select("club_id"),
     supabase.from("club_managers").select("club_id"),
   ]);
@@ -29,10 +29,41 @@ export default async function ClubsPage({ searchParams }: PageProps<"/admin/club
   );
   const teamCount = (id: string) => (teams ?? []).filter((t) => t.club_id === id).length;
   const adminCount = (id: string) => (managers ?? []).filter((m) => m.club_id === id).length;
+  const toReview = (clubs ?? []).filter((c) => c.needs_review);
 
   return (
     <>
       <PageTitle sub={`${clubs?.length ?? 0} cluburi`}>Cluburi</PageTitle>
+
+      {toReview.length > 0 && (
+        <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3">
+          <p className="text-sm font-semibold text-amber-900">
+            {toReview.length === 1 ? "Un club nou înregistrat așteaptă" : `${toReview.length} cluburi noi înregistrate așteaptă`}{" "}
+            verificarea
+          </p>
+          <p className="mt-0.5 text-xs text-amber-800">
+            Confirmați clubul dacă este nou. Dacă există deja în listă sub alt nume, deschideți-l și uniți-l cu clubul existent.
+          </p>
+          <ul className="mt-2 space-y-2">
+            {toReview.map((c) => (
+              <li key={c.id} className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2">
+                <Link href={`/admin/cluburi/${c.id}`} className="min-w-0">
+                  <span className="block truncate font-medium">{c.name}</span>
+                  <span className="block text-xs text-slate-500">
+                    {[c.city, c.region].filter(Boolean).join(" · ")} · {teamCount(c.id)} echipe
+                  </span>
+                </Link>
+                <ActionForm action={confirmClub} className="shrink-0">
+                  <input type="hidden" name="club_id" value={c.id} />
+                  <SubmitButton variant="secondary" full={false}>
+                    Confirmă
+                  </SubmitButton>
+                </ActionForm>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <AutoFilterForm className="mb-3 space-y-2 rounded-xl border border-slate-200 bg-white p-3" showClear={!!(q || regiune)}>
         <div className="grid grid-cols-[1fr_auto] gap-2">

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { dbError, str, type ActionState } from "@/lib/action-state";
 import { JERSEY_RE } from "@/lib/players";
-import { createSupabaseServer } from "@/lib/supabase/server";
+import { createSupabaseAdmin, createSupabaseServer } from "@/lib/supabase/server";
 
 /** Fields shared by "add" and "edit"; returns an error message or the row values. */
 function playerFields(fd: FormData) {
@@ -117,4 +117,72 @@ export async function transferPlayer(_: ActionState, fd: FormData): Promise<Acti
   if (error) return dbError(error);
   refresh();
   return { ok: "Transferul a fost înregistrat. Jucătorul trebuie repartizat la echipele noului club." };
+}
+
+const LICENCE_TYPES: Record<string, string> = {
+  "application/pdf": "pdf",
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+const MAX_LICENCE = 5 * 1024 * 1024;
+
+/**
+ * FRB licence: number, visa "valid until" date and, optionally, a new document (PDF or image).
+ * Only the club's people and admins; the file goes to a private bucket through the server.
+ */
+export async function savePlayerLicence(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireUser();
+  const playerId = str(fd, "player_id");
+  const number = str(fd, "frb_licence");
+  const validUntil = str(fd, "frb_licence_valid_until");
+  if (number.length > 30) return { error: "Numărul legitimației este prea lung." };
+  if (validUntil && !/^\d{4}-\d{2}-\d{2}$/.test(validUntil)) return { error: "Data de valabilitate nu este validă." };
+  const file = fd.get("file");
+  const hasFile = file instanceof File && file.size > 0;
+  if (hasFile) {
+    if (!LICENCE_TYPES[file.type]) return { error: "Legitimația trebuie să fie PDF sau imagine (JPG, PNG, WebP)." };
+    if (file.size > MAX_LICENCE) return { error: "Fișierul are peste 5 MB. Alegeți unul mai mic (sau o poză mai mică)." };
+  }
+
+  const supabase = await createSupabaseServer();
+  const { data: p } = await supabase.from("players").select("id, club_id, frb_licence_file").eq("id", playerId).maybeSingle();
+  if (!p) return { error: "Jucătorul nu există." };
+  const { data: allowed } = await supabase.rpc("can_manage_club_players", { p_club_id: p.club_id });
+  if (!allowed) return { error: "Nu puteți modifica legitimația acestui jucător." };
+
+  const update: { frb_licence: string | null; frb_licence_valid_until: string | null; frb_licence_file?: string; frb_licence_uploaded_at?: string } = {
+    frb_licence: number || null,
+    frb_licence_valid_until: validUntil || null,
+  };
+  const admin = createSupabaseAdmin();
+  if (hasFile) {
+    const path = `${p.club_id}/${p.id}/${crypto.randomUUID()}.${LICENCE_TYPES[file.type]}`;
+    const { error: upErr } = await admin.storage.from("player-licences").upload(path, file, { contentType: file.type });
+    if (upErr) return { error: `Fișierul nu a putut fi încărcat: ${upErr.message}` };
+    update.frb_licence_file = path;
+    update.frb_licence_uploaded_at = new Date().toISOString();
+  }
+  const { error } = await supabase.from("players").update(update).eq("id", playerId);
+  if (error) {
+    if (update.frb_licence_file) await admin.storage.from("player-licences").remove([update.frb_licence_file]);
+    return dbError(error);
+  }
+  if (hasFile && p.frb_licence_file) await admin.storage.from("player-licences").remove([p.frb_licence_file]);
+  refresh();
+  return { ok: hasFile ? "Legitimația a fost încărcată." : "Datele legitimației au fost salvate." };
+}
+
+export async function deletePlayerLicenceFile(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireUser();
+  const supabase = await createSupabaseServer();
+  const { data: p } = await supabase.from("players").select("id, club_id, frb_licence_file").eq("id", str(fd, "player_id")).maybeSingle();
+  if (!p?.frb_licence_file) return { error: "Nu există niciun fișier încărcat." };
+  const { data: allowed } = await supabase.rpc("can_manage_club_players", { p_club_id: p.club_id });
+  if (!allowed) return { error: "Nu puteți modifica legitimația acestui jucător." };
+  const { error } = await supabase.from("players").update({ frb_licence_file: null, frb_licence_uploaded_at: null }).eq("id", p.id);
+  if (error) return dbError(error);
+  await createSupabaseAdmin().storage.from("player-licences").remove([p.frb_licence_file]);
+  refresh();
+  return { ok: "Fișierul legitimației a fost șters." };
 }

@@ -10,6 +10,9 @@ import { stopImpersonation } from "./impersonare/actions";
 /** The pages this user can open, most used first (the phone tab bar shows the first 4–5). */
 function navItems(user: CurrentUser): NavItem[] {
   const hasTeams = user.teamIds.size > 0;
+  const nationalTeams = user.nationalTeamIds.size;
+  const regionalTeams = user.teamIds.size - nationalTeams;
+  const managesClub = user.managedClubIds.length > 0;
   const items: NavItem[] = [];
   const add = (cond: boolean, item: NavItem) => {
     if (cond && !items.some((i) => i.href === item.href)) items.push(item);
@@ -17,19 +20,26 @@ function navItems(user: CurrentUser): NavItem[] {
 
   // referees / table officials
   add(user.isOfficial, { href: "/nominalizari", label: "Nominalizările mele", short: "Nominalizări", icon: "clipboard" });
-  // coaches / club admins
-  add(hasTeams || (!user.isOfficial && !user.isAdmin), {
+  // coaches / club admins: regional teams and national teams in separate sections
+  add(regionalTeams > 0 || (!hasTeams && !managesClub && !user.isOfficial && !user.isAdmin), {
     href: "/echipe",
-    label: "Echipele mele",
-    short: "Echipe",
+    label: nationalTeams ? "Echipe regionale" : "Echipele mele",
+    short: nationalTeams ? "Regional" : "Echipe",
     icon: "users",
     also: user.isAdmin ? [] : ["/grupa"],
+  });
+  add(nationalTeams > 0 || (managesClub && !user.isAdmin), {
+    href: "/national",
+    label: "Național",
+    icon: "trophy",
+    // team pages (lists) belong here when the user has no regional teams
+    also: regionalTeams ? [] : ["/echipe"],
   });
   add(user.managedClubIds.length > 0, { href: "/club", label: "Clubul meu", short: "Club", icon: "club" });
   add(hasTeams || user.managedClubIds.length > 0, { href: "/jucatori", label: "Jucători", icon: "players" });
   // admins
   add(user.isAdmin, { href: "/admin", label: "Regional", icon: "grid", also: ["/grupa"] });
-  add(user.isAdmin || hasTeams, { href: "/national", label: "Național", icon: "trophy" });
+  add(user.isAdmin, { href: "/national", label: "Național", icon: "trophy" });
   add(user.isAdmin || hasTeams || user.isOfficial || user.canNominate, {
     href: "/amicale",
     label: "Amicale",

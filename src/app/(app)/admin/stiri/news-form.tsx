@@ -1,4 +1,5 @@
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { PhotoFileInput } from "@/components/photo-file-input";
 import { Card, Field, inputClass } from "@/components/ui";
 import { isoToBucharest } from "@/lib/format";
 import { newsImageUrl, type News } from "@/lib/public-site";
@@ -22,10 +23,9 @@ export function NewsForm({ item }: { item?: News }) {
           <Field label="Textul știrii" hint="Un rând liber între paragrafe. Linkurile (https://…) devin clicabile.">
             <textarea name="body" required rows={12} defaultValue={item?.body} className={inputClass} />
           </Field>
-          <Field label="Imagine (opțional)" hint="JPG, PNG sau WebP, max. 5 MB; ideal în format lat (16:9)">
-            <input
+          <Field label="Imagine (opțional)" hint="JPG, PNG sau WebP; se micșorează automat. Ideal în format lat (16:9)">
+            <PhotoFileInput
               name="image"
-              type="file"
               accept="image/jpeg,image/png,image/webp"
               className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-orange-50 file:px-3 file:py-2 file:font-semibold file:text-orange-700"
             />

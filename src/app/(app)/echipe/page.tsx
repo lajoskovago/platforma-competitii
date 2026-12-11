@@ -11,6 +11,11 @@ export default async function HomePage() {
     if (user.isOfficial) redirect("/nominalizari");
     if (user.isAdmin) redirect("/admin");
   }
+  // national-only coaches and clubs have their own section; a new club starts by adding its teams
+  if (user.teamIds.size === user.nationalTeamIds.size && !user.isAdmin) {
+    if (user.nationalTeamIds.size) redirect("/national");
+    if (user.managedClubIds.length) redirect("/club");
+  }
   const teams = await getMyTeamsWithGroups(user.teamIds);
   const toAnswer = teams.reduce((n, t) => n + t.groups.reduce((m, g) => m + g.needsAnswer, 0), 0);
 
@@ -91,6 +96,13 @@ export default async function HomePage() {
                   );
                 })
               )}
+              <Link
+                href={`/echipe/${team.id}/liste`}
+                className="mt-3 flex min-h-11 items-center justify-between rounded-lg border border-slate-200 px-3 text-sm font-medium text-orange-700 active:bg-slate-50"
+              >
+                📋 Liste de joc (meciuri din afara platformei)
+                <span className="text-slate-400">›</span>
+              </Link>
             </Card>
           ))}
         </div>

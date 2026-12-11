@@ -3,12 +3,12 @@ import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Card, Empty, Field, PageTitle, SectionTitle, inputClass } from "@/components/ui";
 import { createSupabaseServer } from "@/lib/supabase/server";
-import { createTeam, deleteClub, deleteTeam, updateClub, updateTeam } from "../../actions";
+import { confirmClub, createTeam, deleteClub, deleteTeam, mergeClub, updateClub, updateTeam } from "../../actions";
 
 /** Admins: edit a club (name, city, region) and its teams. */
 export default async function ClubPage({ params, searchParams }: PageProps<"/admin/cluburi/[id]">) {
   const { id } = await params;
-  const { mutata } = (await searchParams) as { mutata?: string };
+  const { mutata, unit } = (await searchParams) as { mutata?: string; unit?: string };
   const supabase = await createSupabaseServer();
   const [{ data: club }, { data: teams }, { data: categories }, { data: groups }, { data: managers }, { data: clubs }] =
     await Promise.all([
@@ -44,6 +44,23 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/adm
         {club.name}
       </PageTitle>
 
+      {unit && (
+        <p role="status" className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+          ✅ Clubul duplicat a fost unit cu acest club: echipele, jucătorii și administratorii lui sunt acum aici.
+        </p>
+      )}
+      {club.needs_review && (
+        <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <p className="font-semibold">Club nou, înregistrat de un utilizator</p>
+          <p className="mt-0.5 text-xs">
+            Dacă este un club nou, confirmați-l. Dacă există deja sub alt nume, uniți-l cu clubul existent (mai jos).
+          </p>
+          <ActionForm action={confirmClub} className="mt-2">
+            <input type="hidden" name="club_id" value={club.id} />
+            <SubmitButton variant="secondary">Confirmă clubul</SubmitButton>
+          </ActionForm>
+        </div>
+      )}
       {mutata && (
         <p role="status" className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
           ✅ Echipa „{mutata}” a fost mutată la acest club, cu grupa și meciurile ei.
@@ -200,6 +217,32 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/adm
           </ul>
         )}
         <p className="mt-2 text-xs text-slate-500">Administratorii se adaugă din pagina utilizatorului (Utilizatori).</p>
+      </Card>
+
+      <SectionTitle>Unește cu alt club (duplicat)</SectionTitle>
+      <Card>
+        <ActionForm
+          action={mergeClub}
+          confirm={`Uniți ${club.name} cu clubul ales? Echipele, jucătorii și administratorii trec la clubul ales, iar ${club.name} se șterge.`}
+        >
+          <input type="hidden" name="club_id" value={club.id} />
+          <Field label="Clubul existent" hint="Echipele, jucătorii (cu licențele lor) și administratorii trec la acest club">
+            <select name="into_club_id" required defaultValue="" className={inputClass}>
+              <option value="" disabled>
+                Alegeți clubul…
+              </option>
+              {(clubs ?? [])
+                .filter((c) => c.id !== club.id)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                    {c.city ? ` (${c.city})` : ""}
+                  </option>
+                ))}
+            </select>
+          </Field>
+          <SubmitButton variant="danger">Unește și șterge acest club</SubmitButton>
+        </ActionForm>
       </Card>
 
       <SectionTitle>Ștergere club</SectionTitle>

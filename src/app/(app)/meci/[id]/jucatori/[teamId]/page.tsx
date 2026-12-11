@@ -5,10 +5,11 @@ import { Card, Field, PageTitle, SectionTitle, inputClass } from "@/components/u
 import { rosterQuickAdd } from "../../../../../foaie/actions";
 import { requireUser } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
-import { fullName, medicalStatus } from "@/lib/players";
 import { getNames, sideName } from "@/lib/queries";
 import { createSupabaseServer } from "@/lib/supabase/server";
-import { RosterEditor, type RosterPlayer } from "./roster-editor";
+import { saveRoster } from "../../../roster-actions";
+import { pickablePlayers } from "../../../../echipe/[id]/liste/load";
+import { RosterEditor } from "./roster-editor";
 
 export default async function RosterPage({ params }: PageProps<"/meci/[id]/jucatori/[teamId]">) {
   const { id, teamId } = await params;
@@ -17,7 +18,7 @@ export default async function RosterPage({ params }: PageProps<"/meci/[id]/jucat
   const { data: g } = await supabase
     .from("games")
     .select(
-      "id, starts_at, scoresheet_started_at, home_team_id, away_team_id, home_label, away_label, home_external, away_external, home:teams!games_home_team_id_fkey(id, name, club_id), away:teams!games_away_team_id_fkey(id, name, club_id)",
+      "id, starts_at, competition, scoresheet_started_at, home_team_id, away_team_id, home_label, away_label, home_external, away_external, home:teams!games_home_team_id_fkey(id, name, club_id), away:teams!games_away_team_id_fkey(id, name, club_id)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -26,14 +27,8 @@ export default async function RosterPage({ params }: PageProps<"/meci/[id]/jucat
   if (!team) notFound();
 
   const { data: sheet } = await supabase.from("scoresheets").select("id").eq("game_id", id).maybeSingle();
-  const [{ data: canEdit }, { data: players }, { data: roster }, { data: staff }, { data: coaches }] = await Promise.all([
+  const [{ data: canEdit }, { data: roster }, { data: staff }, { data: coaches }] = await Promise.all([
     supabase.rpc("can_edit_roster", { p_game_id: id, p_team_id: teamId }),
-    supabase
-      .from("players")
-      .select("id, licence, first_name, last_name, birth_date, jersey_number, medical_valid_until, player_teams(team_id)")
-      .eq("club_id", team.club_id)
-      .order("last_name")
-      .order("first_name"),
     supabase.from("game_rosters").select("player_id, jersey_number, is_captain, is_starter").eq("game_id", id).eq("team_id", teamId),
     supabase.from("game_team_staff").select("head_coach, assistant_coach").eq("game_id", id).eq("team_id", teamId).maybeSingle(),
     supabase.from("team_coaches").select("user_id").eq("team_id", teamId),
@@ -78,17 +73,7 @@ export default async function RosterPage({ params }: PageProps<"/meci/[id]/jucat
 
   const gameDay = new Date(g.starts_at);
   const onRoster = new Map((roster ?? []).map((r) => [r.player_id, r]));
-  const list: RosterPlayer[] = (players ?? [])
-    .map((p) => ({
-      id: p.id,
-      name: fullName(p),
-      licence: p.licence ?? "fără licență",
-      birthYear: p.birth_date?.slice(0, 4) ?? "an necunoscut",
-      defaultNumber: p.jersey_number ?? "",
-      medical: medicalStatus(p.medical_valid_until, gameDay),
-      inTeam: p.player_teams.some((t) => t.team_id === teamId) || onRoster.has(p.id),
-    }))
-    .sort((a, b) => Number(b.inTeam) - Number(a.inTeam));
+  const list = await pickablePlayers(team.club_id, teamId, new Set(onRoster.keys()), gameDay, g.competition === "national");
 
   let headCoach = staff?.head_coach ?? "";
   if (!staff && coaches?.length) {
@@ -113,8 +98,8 @@ export default async function RosterPage({ params }: PageProps<"/meci/[id]/jucat
       ) : (
         <RosterEditor
           key={[...onRoster.keys()].join()}
-          gameId={id}
-          teamId={teamId}
+          action={saveRoster}
+          hidden={{ game_id: id, team_id: teamId }}
           players={list}
           picked={[...onRoster.keys()]}
           numbers={Object.fromEntries((roster ?? []).map((r) => [r.player_id, r.jersey_number]))}

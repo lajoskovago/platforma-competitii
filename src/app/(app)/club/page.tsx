@@ -60,6 +60,9 @@ export default async function ClubPage() {
                         Grupa ›
                       </Link>
                     )}
+                    <Link href={`/echipe/${t.id}/liste`} className="py-1 text-sm text-orange-700">
+                      Liste ›
+                    </Link>
                     {t.category?.scope === "national" && (
                       <ActionForm action={deleteNationalTeam} className="" confirm={`Ștergeți echipa ${t.name}?`}>
                         <input type="hidden" name="team_id" value={t.id} />

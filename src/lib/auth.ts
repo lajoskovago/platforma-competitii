@@ -31,6 +31,8 @@ export type CurrentUser = {
   managedClubIds: string[];
   /** teams this user coaches or manages through a club */
   teamIds: Set<string>;
+  /** the subset of teamIds playing in the national championship */
+  nationalTeamIds: Set<string>;
 };
 
 /** The logged-in user with profile and assignments, or null. Cached per request. */
@@ -48,6 +50,11 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     supabase.from("club_managers").select("club_id").eq("user_id", auth.user.id),
     supabase.rpc("my_team_ids"),
   ]);
+
+  const ids = (teamIds as unknown as string[] | null) ?? [];
+  const { data: national } = ids.length
+    ? await supabase.from("teams").select("id, category:categories!inner(scope)").in("id", ids).eq("category.scope", "national")
+    : { data: [] };
 
   const role: Role = profile?.role ?? "user";
   const isReferee = !!profile?.is_referee;
@@ -69,7 +76,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     city: profile?.city ?? null,
     tableSkills: profile?.table_skills ?? [],
     managedClubIds: (clubs ?? []).map((c) => c.club_id),
-    teamIds: new Set((teamIds as unknown as string[] | null) ?? []),
+    teamIds: new Set(ids),
+    nationalTeamIds: new Set((national ?? []).map((t) => t.id)),
   };
 });
 
