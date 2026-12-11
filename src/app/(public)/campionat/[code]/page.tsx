@@ -6,7 +6,7 @@ import { StandingsTable } from "@/components/public/standings";
 import { ChipLinks, LinkTabs } from "@/components/public/tabs";
 import { APP_NAME } from "@/lib/brand";
 import { formatDateRange, mapsLink } from "@/lib/format";
-import { regionText, toRankGame, type PublicGame, type PublicGroup } from "@/lib/public-site";
+import { toRankGame, type PublicGame, type PublicGroup } from "@/lib/public-site";
 import { rankGroup } from "@/lib/ranking";
 import { createSupabasePublic } from "@/lib/supabase/public";
 
@@ -73,8 +73,8 @@ export default async function ChampionshipPage({ params, searchParams }: PagePro
       </Link>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.15em] text-orange-700">Campionat regional · {code}</p>
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{all[0].category_name}</h1>
+          <p className="text-xs font-semibold uppercase tracking-[0.15em] text-brand-700">Campionat regional · {code}</p>
+          <h1 className="font-display text-4xl leading-none font-extrabold tracking-wide text-brand-900 uppercase sm:text-5xl">{all[0].category_name}</h1>
         </div>
         <p className="text-sm text-slate-500">
           {groups.length} {groups.length === 1 ? "grupă" : "grupe"} · {played} / {games.length} meciuri jucate
@@ -176,7 +176,6 @@ function GroupHeader({ g, status }: { g: PublicGroup; status: string | null }) {
               {status}
             </span>
           )}
-          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">{regionText(g.region)}</span>
         </span>
       </div>
       <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">

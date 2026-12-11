@@ -40,7 +40,7 @@ export function StandingsTable({ ranking, teamName }: { ranking: GroupRanking; t
                 <td className="py-2.5">
                   <span
                     className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
-                      leader ? "bg-orange-500 text-white" : "bg-slate-100 text-slate-600"
+                      leader ? "bg-brand-500 text-white" : "bg-slate-100 text-slate-600"
                     }`}
                   >
                     {started ? p.place : "–"}

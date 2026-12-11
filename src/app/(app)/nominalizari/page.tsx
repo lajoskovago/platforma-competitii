@@ -199,7 +199,7 @@ function GameCard({
       </div>
       {n.status === "rejected" && n.reason && <div className="mt-1 text-xs text-red-700">Motiv: {n.reason}</div>}
       {children}
-      <Link href={`/meci/${g.id}`} className="mt-2 inline-block py-1 text-sm text-orange-700">
+      <Link href={`/meci/${g.id}`} className="mt-2 inline-block py-1 text-sm text-brand-700">
         Detalii meci ›
       </Link>
     </Card>

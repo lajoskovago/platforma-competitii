@@ -16,7 +16,7 @@ export default function Loading() {
         ))}
       </div>
       <div className="mt-6 flex items-center justify-center gap-2 text-sm text-slate-500">
-        <span className="h-4 w-4 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
         Se încarcă…
       </div>
     </div>

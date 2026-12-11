@@ -36,7 +36,7 @@ export default async function ProgramPage({ params }: PageProps<"/grupa/[id]/pro
       </PageTitle>
 
       {games.length === 0 && teams.length >= 3 && teams.length <= 5 && (
-        <Card className="mb-4 border-orange-200">
+        <Card className="mb-4 border-brand-200">
           <h2 className="font-semibold">Generează programul automat</h2>
           <p className="mb-3 text-sm text-slate-500">
             Meciurile se creează cu ora de start la interval fix. Le puteți modifica apoi individual.

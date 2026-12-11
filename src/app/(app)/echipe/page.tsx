@@ -54,7 +54,7 @@ export default async function HomePage() {
             <Card key={team.id}>
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-wide text-orange-700">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-brand-700">
                     {team.category?.name}
                   </div>
                   <div className="text-lg font-semibold leading-snug">{team.name}</div>
@@ -98,7 +98,7 @@ export default async function HomePage() {
               )}
               <Link
                 href={`/echipe/${team.id}/liste`}
-                className="mt-3 flex min-h-11 items-center justify-between rounded-lg border border-slate-200 px-3 text-sm font-medium text-orange-700 active:bg-slate-50"
+                className="mt-3 flex min-h-11 items-center justify-between rounded-lg border border-slate-200 px-3 text-sm font-medium text-brand-700 active:bg-slate-50"
               >
                 📋 Liste de joc (meciuri din afara platformei)
                 <span className="text-slate-400">›</span>

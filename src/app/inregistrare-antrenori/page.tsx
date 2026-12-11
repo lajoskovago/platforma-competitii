@@ -31,7 +31,7 @@ export default async function ClubSignUpPage() {
 
   return (
     <main className="mx-auto w-full max-w-sm flex-1 px-4 py-10">
-      <PageTitle sub="Pentru antrenori și administratorii cluburilor din SR5 și SR6, inclusiv cluburile care joacă doar în Campionatele Naționale. După înregistrare primiți un email pentru a vă seta parola.">
+      <PageTitle sub="Pentru antrenori și administratorii cluburilor, inclusiv cluburile care joacă doar în Campionatele Naționale. După înregistrare primiți un email pentru a vă seta parola.">
         Înregistrare antrenori și cluburi
       </PageTitle>
       <Card>

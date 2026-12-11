@@ -135,7 +135,7 @@ export default async function GroupPage({ params }: PageProps<"/grupa/[id]">) {
       <SectionTitle
         action={
           (isHost || (canAdmin && confirmed)) && games.length > 0 ? (
-            <Link href={`/grupa/${id}/program`} className="text-sm font-medium text-orange-700">
+            <Link href={`/grupa/${id}/program`} className="text-sm font-medium text-brand-700">
               Editează
             </Link>
           ) : null
@@ -246,7 +246,7 @@ export default async function GroupPage({ params }: PageProps<"/grupa/[id]">) {
                   )}
                 </span>
                 {p.phone && (
-                  <a href={`tel:${p.phone}`} className="py-1 text-orange-700 underline">
+                  <a href={`tel:${p.phone}`} className="py-1 text-brand-700 underline">
                     {p.phone}
                   </a>
                 )}

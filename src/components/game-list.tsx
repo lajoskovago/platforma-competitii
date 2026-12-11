@@ -65,7 +65,7 @@ export function Chips({
           key={i.key}
           href={href(i.key)}
           className={`whitespace-nowrap rounded-full border px-3 py-1.5 text-sm ${
-            active === i.key ? "border-orange-600 bg-orange-600 text-white" : "border-slate-300 bg-white"
+            active === i.key ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 bg-white"
           }`}
         >
           {i.label}

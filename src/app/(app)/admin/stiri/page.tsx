@@ -18,7 +18,7 @@ export default async function AdminNewsPage() {
         sub={
           <>
             Apar pe prima pagină a{" "}
-            <Link href="/stiri" className="text-orange-700 underline">
+            <Link href="/stiri" className="text-brand-700 underline">
               site-ului public
             </Link>
             .

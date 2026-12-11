@@ -6,7 +6,7 @@ export function CheckAll({ prefix, label }: { prefix: string; label: string }) {
     <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
       <input
         type="checkbox"
-        className="h-4 w-4 accent-orange-600"
+        className="h-4 w-4 accent-brand-600"
         onChange={(e) => {
           const form = e.currentTarget.form;
           if (!form) return;

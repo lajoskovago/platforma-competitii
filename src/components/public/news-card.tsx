@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-logo";
 import { longDay, newsImageUrl, type News } from "@/lib/public-site";
 
 /**
@@ -24,19 +25,17 @@ export function NewsCard({ item, featured = false, compact = false }: { item: Ne
           <img src={image} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
         ) : (
           <div
-            className={`flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-orange-700 ${
-              compact ? "text-3xl" : "text-5xl"
-            }`}
+            className="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700"
           >
-            🏀
+            <BrandMark size={compact ? 40 : 72} ring />
           </div>
         )}
       </div>
       <div className={`flex min-w-0 flex-1 flex-col ${compact ? "p-3" : "p-4"}`}>
-        <time className="text-xs font-medium uppercase tracking-wide text-orange-700" dateTime={item.published_at}>
+        <time className="text-xs font-medium uppercase tracking-wide text-brand-700" dateTime={item.published_at}>
           {longDay(item.published_at)}
         </time>
-        <h3 className={`mt-1 font-bold leading-snug text-slate-900 group-hover:text-orange-700 ${featured ? "text-xl sm:text-2xl" : "text-base"} ${compact ? "line-clamp-2 text-sm" : ""}`}>
+        <h3 className={`mt-1 font-bold leading-snug text-slate-900 group-hover:text-brand-700 ${featured ? "text-xl sm:text-2xl" : "text-base"} ${compact ? "line-clamp-2 text-sm" : ""}`}>
           {item.title}
         </h3>
         {item.summary && <p className={`mt-2 text-sm text-slate-600 ${compact ? "line-clamp-2" : "line-clamp-3"}`}>{item.summary}</p>}

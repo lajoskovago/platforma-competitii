@@ -127,7 +127,7 @@ export function TeamEditor({ initial, club }: { initial: SheetData; club: Record
               </button>
               <button
                 onClick={() => void setCaptain(p)}
-                className={`min-h-11 w-11 rounded-lg text-sm font-bold ${p.is_captain ? "bg-orange-600 text-white" : "bg-slate-100 text-slate-500"}`}
+                className={`min-h-11 w-11 rounded-lg text-sm font-bold ${p.is_captain ? "bg-brand-600 text-white" : "bg-slate-100 text-slate-500"}`}
                 title="Căpitan"
               >
                 C
@@ -229,7 +229,7 @@ function AddNew({ teamName, isPractice, onAdd }: { teamName: string; isPractice:
   const [last, setLast] = useState("");
   const [first, setFirst] = useState("");
   return (
-    <div className="mt-4 rounded-xl border border-orange-200 bg-orange-50 p-3">
+    <div className="mt-4 rounded-xl border border-brand-200 bg-brand-50 p-3">
       <p className="text-sm font-semibold">Jucător nou · {teamName}</p>
       <div className="mt-2 grid grid-cols-[5rem_1fr] gap-2">
         <input value={nr} onChange={(e) => setNr(e.target.value.replace(/\D/g, "").slice(0, 2))} inputMode="numeric" placeholder="Nr." className={`${input} text-center`} />
@@ -246,7 +246,7 @@ function AddNew({ teamName, isPractice, onAdd }: { teamName: string; isPractice:
             setFirst("");
           }
         }}
-        className="mt-2 min-h-11 w-full rounded-lg bg-orange-600 text-sm font-semibold text-white disabled:opacity-40"
+        className="mt-2 min-h-11 w-full rounded-lg bg-brand-600 text-sm font-semibold text-white disabled:opacity-40"
       >
         + Adaugă pe foaie
       </button>

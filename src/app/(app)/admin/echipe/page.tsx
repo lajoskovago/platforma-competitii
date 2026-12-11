@@ -52,7 +52,7 @@ export default async function AdminTeamsPage({ searchParams }: PageProps<"/admin
           <Link
             key={c.id}
             href={`/admin/echipe?categorie=${c.id}`}
-            className={`whitespace-nowrap rounded-full border px-3 py-1.5 text-sm ${c.id === cat?.id ? "border-orange-600 bg-orange-600 text-white" : "border-slate-300 bg-white"}`}
+            className={`whitespace-nowrap rounded-full border px-3 py-1.5 text-sm ${c.id === cat?.id ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 bg-white"}`}
           >
             {c.scope === "national" ? `Național ${c.code}` : c.code}
           </Link>
@@ -81,7 +81,7 @@ export default async function AdminTeamsPage({ searchParams }: PageProps<"/admin
                           <span className="font-medium">{t.name}</span>
                           <span className="block text-xs text-slate-500">{clubName(t.club_id)}</span>
                         </span>
-                        <span className="text-xs text-orange-700">Editează</span>
+                        <span className="text-xs text-brand-700">Editează</span>
                       </summary>
                       <div className="space-y-3 bg-slate-50 px-4 py-3">
                         <ActionForm action={updateTeam} className="space-y-3">
@@ -205,7 +205,7 @@ export default async function AdminTeamsPage({ searchParams }: PageProps<"/admin
               <span>
                 {c.name} <span className="text-slate-400">{[c.city, c.region].filter(Boolean).join(" · ")}</span>
               </span>
-              <span className="text-xs text-orange-700">Editează</span>
+              <span className="text-xs text-brand-700">Editează</span>
             </summary>
             <ActionForm action={updateClub} className="space-y-3 bg-slate-50 px-4 py-3">
               <input type="hidden" name="club_id" value={c.id} />

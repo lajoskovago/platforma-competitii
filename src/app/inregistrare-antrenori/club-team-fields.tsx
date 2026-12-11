@@ -42,7 +42,7 @@ export function ClubTeamFields({ clubs, teams }: { clubs: Club[]; teams: Team[] 
         <div className="space-y-3 rounded-lg border border-dashed border-slate-300 p-3">
           <p className="text-xs text-slate-500">
             Clubul va fi creat, iar dvs. deveniți administratorul lui. Este potrivit și pentru cluburile care joacă doar în
-            Campionatele Naționale: regiunea este cea a clubului (SR5 sau SR6). După autentificare adăugați echipele
+            Campionatele Naționale: alegeți regiunea în care este clubul. După autentificare adăugați echipele
             clubului din pagina „Clubul meu”. Administratorii regiunii verifică fiecare club nou.
           </p>
           <Field label="Numele clubului">

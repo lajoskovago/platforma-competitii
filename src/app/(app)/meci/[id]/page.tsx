@@ -117,8 +117,8 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
 
       {/* My nominations */}
       {myNominations.map((n) => (
-        <Card key={n.id} className="mt-4 border-orange-300">
-          <div className="text-xs font-semibold uppercase text-orange-700">Nominalizarea mea</div>
+        <Card key={n.id} className="mt-4 border-brand-300">
+          <div className="text-xs font-semibold uppercase text-brand-700">Nominalizarea mea</div>
           <div className="mt-1 font-semibold">{POSITION_LABEL[n.position as OfficialPosition]}</div>
           <div className="mt-1">
             <Badge tone={NOMINATION_STATUS[n.status].tone}>{NOMINATION_STATUS[n.status].label}</Badge>
@@ -310,7 +310,7 @@ async function NominationEditor({ g }: { g: G }) {
   const all: OfficialPosition[] = [...REFEREE_POSITIONS, ...TABLE_POSITIONS];
   return (
     <details className="mt-4">
-      <summary className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-orange-600 text-sm font-semibold text-white">
+      <summary className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-brand-600 text-sm font-semibold text-white">
         Nominalizează arbitri și oficiali
       </summary>
       <Card className="mt-2 space-y-4">
@@ -441,14 +441,14 @@ async function RosterSection({
                       <span className="w-6 text-right font-mono font-semibold">{r.jersey_number}</span>
                       <span>
                         {fullName(r.player!)}
-                        {r.is_captain && <span className="ml-1 font-bold text-orange-700">(C)</span>}
+                        {r.is_captain && <span className="ml-1 font-bold text-brand-700">(C)</span>}
                         {r.is_starter && <span className="ml-1 rounded bg-sky-100 px-1 text-[10px] text-sky-800">start</span>}
                         {r.player!.frb_licence_file && (
                           <a
                             href={`/jucatori/${r.player_id}/legitimatie`}
                             target="_blank"
                             aria-label={`Legitimația FRB: ${fullName(r.player!)}`}
-                            className="ml-1 text-xs text-orange-700 underline"
+                            className="ml-1 text-xs text-brand-700 underline"
                           >
                             legitimație
                           </a>
@@ -468,7 +468,7 @@ async function RosterSection({
                 <p className="mt-2 text-xs text-amber-700">⚠️ {noMedical} fără viză medicală valabilă la data meciului</p>
               )}
               {list.length > 0 && (
-                <a href={`/meci/${g.id}/jucatori/${t.id}/pdf`} className="mt-2 inline-block text-sm font-semibold text-orange-700 underline">
+                <a href={`/meci/${g.id}/jucatori/${t.id}/pdf`} className="mt-2 inline-block text-sm font-semibold text-brand-700 underline">
                   Descarcă lista (PDF)
                 </a>
               )}
@@ -514,8 +514,8 @@ async function SheetCard({ g, keeper }: { g: G; keeper: boolean }) {
   if (!sheet && !keeper) return null;
   const sides = [g.home, g.away].filter((t): t is NonNullable<G["home"]> => !!t);
   return (
-    <Card className="mt-4 border-orange-300">
-      <div className="text-xs font-semibold uppercase text-orange-700">Foaia de joc digitală</div>
+    <Card className="mt-4 border-brand-300">
+      <div className="text-xs font-semibold uppercase text-brand-700">Foaia de joc digitală</div>
       {sheet ? (
         <>
           <p className="mt-1 text-sm text-slate-600">
@@ -553,7 +553,7 @@ async function SheetCard({ g, keeper }: { g: G; keeper: boolean }) {
                     {t.name}: <strong>{list.length}</strong> jucători ·{" "}
                     <span className={st === 5 ? "text-emerald-700" : "text-amber-700"}>start {st}/5</span>
                   </span>
-                  <Link href={`/meci/${g.id}/jucatori/${t.id}`} className="shrink-0 py-1 text-orange-700 underline">
+                  <Link href={`/meci/${g.id}/jucatori/${t.id}`} className="shrink-0 py-1 text-brand-700 underline">
                     Lista
                   </Link>
                 </div>

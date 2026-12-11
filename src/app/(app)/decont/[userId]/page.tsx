@@ -143,7 +143,7 @@ export default async function DecontPersonPage({ params }: PageProps<"/decont/[u
 
 function Box({ label, value, hint, strong }: { label: string; value: number; hint?: string; strong?: boolean }) {
   return (
-    <div className={`rounded-xl border p-3 ${strong ? "border-orange-300 bg-orange-50" : "border-slate-200 bg-white"}`}>
+    <div className={`rounded-xl border p-3 ${strong ? "border-brand-300 bg-brand-50" : "border-slate-200 bg-white"}`}>
       <div className="text-xs text-slate-600">{label}</div>
       <div className={`mt-0.5 text-lg font-bold tabular-nums ${value < 0 ? "text-red-700" : ""}`}>{lei(value)}</div>
       {hint && <div className="text-[11px] text-slate-500">{hint}</div>}

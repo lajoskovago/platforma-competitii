@@ -48,7 +48,7 @@ export default async function TeamListsPage({ params }: PageProps<"/echipe/[id]/
           <ListFields />
           {!!lists?.length && (
             <label className="flex min-h-11 items-center gap-2 text-sm">
-              <input type="checkbox" name="copy" defaultChecked className="size-4 accent-orange-600" />
+              <input type="checkbox" name="copy" defaultChecked className="size-4 accent-brand-600" />
               Copiază jucătorii, numerele și antrenorii din ultima listă
             </label>
           )}

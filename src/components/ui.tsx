@@ -10,7 +10,7 @@ export function PageTitle({ children, back, sub }: { children: ReactNode; back?:
           ← Înapoi
         </Link>
       )}
-      <h1 className="text-xl font-bold leading-tight text-slate-900">{children}</h1>
+      <h1 className="font-display text-2xl leading-tight font-extrabold tracking-wide text-brand-900 uppercase">{children}</h1>
       {sub && <div className="mt-1 text-sm text-slate-500">{sub}</div>}
     </div>
   );
@@ -46,7 +46,7 @@ export function Badge({ tone = "gray", children }: { tone?: Tone; children: Reac
 }
 
 const btn = {
-  primary: "bg-orange-600 text-white hover:bg-orange-700 disabled:bg-orange-300",
+  primary: "bg-brand-600 text-white hover:bg-brand-700 disabled:bg-brand-300",
   secondary: "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 disabled:opacity-50",
   danger: "border border-red-300 bg-white text-red-700 hover:bg-red-50 disabled:opacity-50",
   success: "bg-emerald-600 text-white hover:bg-emerald-700 disabled:bg-emerald-300",
@@ -76,7 +76,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 }
 
 export const inputClass =
-  "block w-full min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-200";
+  "block w-full min-h-11 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200";
 
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="rounded-lg border border-dashed border-slate-300 p-4 text-center text-sm text-slate-500">{children}</p>;

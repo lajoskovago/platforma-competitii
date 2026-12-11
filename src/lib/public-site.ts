@@ -52,10 +52,6 @@ export function slugify(text: string) {
 }
 
 /** Region label of a group: "SR5", "SR6" or "SR5 + SR6". */
-export function regionText(region: string | null | undefined) {
-  return region ?? "SR5 + SR6";
-}
-
 const shortDate = new Intl.DateTimeFormat("ro-RO", { timeZone: "Europe/Bucharest", weekday: "short", day: "numeric", month: "short" });
 const longDate = new Intl.DateTimeFormat("ro-RO", { timeZone: "Europe/Bucharest", day: "numeric", month: "long", year: "numeric" });
 

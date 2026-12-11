@@ -58,7 +58,7 @@ export default async function PracticeSheetsPage() {
                     {names.get(s.created_by ?? "") ?? "—"} · {formatDateTime(s.created_at)}
                   </span>
                 </Link>
-                <Link href={`/foaie/${s.id}`} className="min-h-10 rounded-lg bg-orange-600 px-3 py-2 text-sm font-semibold text-white">
+                <Link href={`/foaie/${s.id}`} className="min-h-10 rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white">
                   Deschide
                 </Link>
                 <a href={`/foaie/${s.id}/pdf`} className="min-h-10 rounded-lg px-2 py-2 text-sm text-slate-700 underline">

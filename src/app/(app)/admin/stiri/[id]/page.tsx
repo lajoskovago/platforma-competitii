@@ -18,7 +18,7 @@ export default async function EditNewsPage({ params }: PageProps<"/admin/stiri/[
       <PageTitle
         back="/admin/stiri"
         sub={
-          <Link href={`/stiri/${item.slug}`} className="text-orange-700 underline">
+          <Link href={`/stiri/${item.slug}`} className="text-brand-700 underline">
             Vezi pe site
           </Link>
         }

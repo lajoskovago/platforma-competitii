@@ -6,7 +6,7 @@ import { createSupabasePublic } from "@/lib/supabase/public";
 
 export const metadata = {
   title: `Campionate regionale – ${APP_NAME}`,
-  description: "Grupele, clasamentele și rezultatele campionatelor regionale de baschet SR5 și SR6.",
+  description: "Grupele, clasamentele și rezultatele campionatelor regionale de baschet.",
 };
 
 /** All regional championships, each with its current tournament and progress. */
@@ -47,8 +47,8 @@ export default async function RegionalPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Campionate regionale</h1>
-      <p className="mt-1 text-sm text-slate-500">Regiunile 5 și 6 · alegeți categoria pentru grupe, clasamente și rezultate.</p>
+      <h1 className="font-display text-4xl leading-none font-extrabold tracking-wide text-brand-900 uppercase sm:text-5xl">Campionate regionale</h1>
+      <p className="mt-1 text-sm text-slate-500">Alegeți categoria pentru grupe, clasamente și rezultate.</p>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {championships.map((c) => {
@@ -57,14 +57,14 @@ export default async function RegionalPage() {
             <Link
               key={c.code}
               href={`/campionat/${c.code}`}
-              className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-300 hover:shadow-md"
+              className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md"
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="text-3xl font-extrabold tracking-tight text-slate-900">{c.code}</div>
                   <div className="text-sm text-slate-500">{c.name}</div>
                 </div>
-                <span className="rounded-full bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-700">{c.tournament}</span>
+                <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700">{c.tournament}</span>
               </div>
               <div className="mt-4 flex items-center justify-between text-xs text-slate-500">
                 <span>
@@ -75,7 +75,7 @@ export default async function RegionalPage() {
                 </span>
               </div>
               <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                <div className="h-full rounded-full bg-orange-500" style={{ width: `${pct}%` }} />
+                <div className="h-full rounded-full bg-brand-500" style={{ width: `${pct}%` }} />
               </div>
               <div className="mt-3 flex items-center justify-between text-sm">
                 <span className="text-slate-600">
@@ -89,7 +89,7 @@ export default async function RegionalPage() {
                     " "
                   )}
                 </span>
-                <span className="font-semibold text-orange-700 transition group-hover:translate-x-0.5">Vezi →</span>
+                <span className="font-semibold text-brand-700 transition group-hover:translate-x-0.5">Vezi →</span>
               </div>
             </Link>
           );

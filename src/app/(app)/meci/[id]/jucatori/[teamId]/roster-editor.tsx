@@ -93,7 +93,7 @@ export function RosterEditor({
     const on = picked.has(p.id);
     const dup = on && (count.get(numbers[p.id]) ?? 0) > 1;
     return (
-      <div key={p.id} className={`flex items-center gap-3 px-3 py-2 ${on ? "bg-orange-50" : ""}`}>
+      <div key={p.id} className={`flex items-center gap-3 px-3 py-2 ${on ? "bg-brand-50" : ""}`}>
         {/* state-driven toggle + hidden input: React resets the form after a server action,
             which would untick real checkboxes while the rows stay selected */}
         <button
@@ -106,7 +106,7 @@ export function RosterEditor({
         >
           <span
             className={`flex size-5 shrink-0 items-center justify-center rounded border text-xs font-bold text-white ${
-              on ? "border-orange-600 bg-orange-600" : "border-slate-400 bg-white"
+              on ? "border-brand-600 bg-brand-600" : "border-slate-400 bg-white"
             }`}
           >
             {on && "✓"}
@@ -146,7 +146,7 @@ export function RosterEditor({
               aria-label={`Căpitan: ${p.name}`}
               onClick={() => setCaptain(p.id)}
               className={`flex min-h-11 w-11 items-center justify-center rounded-lg border text-sm font-bold ${
-                captain === p.id ? "border-orange-600 bg-orange-600 text-white" : "border-slate-300 text-slate-500"
+                captain === p.id ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 text-slate-500"
               }`}
             >
               C
@@ -180,7 +180,7 @@ export function RosterEditor({
       <input type="hidden" name="captain" value={captain} />
 
       <div className="sticky top-0 z-10 -mx-4 flex items-center justify-between bg-white/95 px-4 py-2 backdrop-blur">
-        <span className={`text-sm font-semibold ${full ? "text-orange-700" : "text-slate-700"}`}>
+        <span className={`text-sm font-semibold ${full ? "text-brand-700" : "text-slate-700"}`}>
           {picked.size} / {MAX} jucători aleși
         </span>
         <span className={`text-xs ${starters.size === 5 ? "text-emerald-700" : "text-slate-500"}`}>
@@ -194,7 +194,7 @@ export function RosterEditor({
 
       {others.length > 0 && (
         <details open={others.some((p) => picked.has(p.id))}>
-          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-orange-700">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-brand-700">
             Alți jucători ai clubului ({others.length})
           </summary>
           <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">{others.map(row)}</div>

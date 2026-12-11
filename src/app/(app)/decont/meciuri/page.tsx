@@ -69,7 +69,7 @@ function GameCard({ g, canEdit }: { g: DecontGame; canEdit: boolean }) {
           </div>
         </div>
         {canEdit && (
-          <Link href={`/decont/meci/${g.id}`} className="shrink-0 py-1 text-sm text-orange-700">
+          <Link href={`/decont/meci/${g.id}`} className="shrink-0 py-1 text-sm text-brand-700">
             Modifică ›
           </Link>
         )}
@@ -122,7 +122,7 @@ function TeamLine({ g, side, canEdit }: { g: DecontGame; side: "home" | "away"; 
       )}
       {!paidOn && canEdit && amount > 0 && (
         <details className="mt-1">
-          <summary className="cursor-pointer py-1 text-xs font-medium text-orange-700">Marchează plătit</summary>
+          <summary className="cursor-pointer py-1 text-xs font-medium text-brand-700">Marchează plătit</summary>
           <ActionForm action={setTeamPaid} className="mt-1 space-y-2">
             <input type="hidden" name="game_id" value={g.id} />
             <input type="hidden" name="side" value={side} />

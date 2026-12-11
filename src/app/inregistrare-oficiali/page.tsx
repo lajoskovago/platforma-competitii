@@ -10,7 +10,7 @@ export const metadata = { title: `Înregistrare arbitri și oficiali – ${APP_N
 export default function OfficialSignUpPage() {
   return (
     <main className="mx-auto w-full max-w-sm flex-1 px-4 py-10">
-      <PageTitle sub="Pentru arbitri și oficiali de masă din SR5 și SR6. După înregistrare primiți un email pentru a vă seta parola.">
+      <PageTitle sub="Pentru arbitri și oficiali de masă. După înregistrare primiți un email pentru a vă seta parola.">
         Înregistrare arbitri și oficiali
       </PageTitle>
       <Card>
@@ -36,10 +36,10 @@ export default function OfficialSignUpPage() {
           <fieldset className="space-y-2">
             <legend className="mb-1 text-sm font-medium text-slate-700">Rol</legend>
             <label className="flex min-h-11 items-center gap-3 rounded-lg border border-slate-200 px-3">
-              <input type="checkbox" name="is_referee" className="h-5 w-5 accent-orange-600" /> Arbitru
+              <input type="checkbox" name="is_referee" className="h-5 w-5 accent-brand-600" /> Arbitru
             </label>
             <label className="flex min-h-11 items-center gap-3 rounded-lg border border-slate-200 px-3">
-              <input type="checkbox" name="is_table_official" className="h-5 w-5 accent-orange-600" /> Oficial de masă
+              <input type="checkbox" name="is_table_official" className="h-5 w-5 accent-brand-600" /> Oficial de masă
             </label>
           </fieldset>
           <OfficialFields cityRequired />

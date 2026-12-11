@@ -2,6 +2,27 @@
 
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-barlow), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Brand: navy/blue base, yellow and red accents (Romanian tricolour, close to FRB). */
+@theme {
+  --color-brand-50: #eef3fc;
+  --color-brand-100: #dce6fa;
+  --color-brand-200: #b9cdf4;
+  --color-brand-300: #8aabec;
+  --color-brand-400: #4f7fdf;
+  --color-brand-500: #2563d6;
+  --color-brand-600: #1452cc;
+  --color-brand-700: #0f3fa3;
+  --color-brand-800: #0c3280;
+  --color-brand-900: #0a2a66;
+  --color-brand-950: #061a40;
+  --color-accent-300: #ffd866;
+  --color-accent-400: #ffc21a;
+  --color-accent-500: #f0ae00;
+  --color-live-600: #d21f2a;
+  --color-live-700: #b0141f;
 }
 
 html {

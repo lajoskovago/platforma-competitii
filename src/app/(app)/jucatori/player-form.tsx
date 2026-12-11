@@ -70,10 +70,10 @@ export function TeamChecks({ teams, checked }: { teams: TeamOption[]; checked?: 
         {teams.map((t) => (
           <label
             key={t.id}
-            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 px-3 text-sm has-checked:border-orange-500 has-checked:bg-orange-50"
+            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 px-3 text-sm has-checked:border-brand-500 has-checked:bg-brand-50"
           >
             <input type="hidden" name="offered" value={t.id} />
-            <input type="checkbox" name="team_id" value={t.id} defaultChecked={checked?.has(t.id)} className="size-4 accent-orange-600" />
+            <input type="checkbox" name="team_id" value={t.id} defaultChecked={checked?.has(t.id)} className="size-4 accent-brand-600" />
             {t.label}
           </label>
         ))}

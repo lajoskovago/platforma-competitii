@@ -17,7 +17,7 @@ export async function MyNationalTeams({ user }: { user: CurrentUser }) {
       <div className="mb-4">
         <Empty>
           Clubul nu are încă echipe în Campionatul Național.{" "}
-          <Link href="/club" className="font-semibold text-orange-700 underline">
+          <Link href="/club" className="font-semibold text-brand-700 underline">
             Adăugați-le din „Clubul meu”
           </Link>
           .
@@ -69,7 +69,7 @@ export async function MyNationalTeams({ user }: { user: CurrentUser }) {
               )}
               <Link
                 href={`/echipe/${t.id}/liste`}
-                className="mt-3 flex min-h-11 items-center justify-between rounded-lg border border-slate-200 px-3 text-sm font-medium text-orange-700 active:bg-slate-50"
+                className="mt-3 flex min-h-11 items-center justify-between rounded-lg border border-slate-200 px-3 text-sm font-medium text-brand-700 active:bg-slate-50"
               >
                 📋 Liste de joc (meciuri din afara platformei)
                 <span className="text-slate-400">›</span>

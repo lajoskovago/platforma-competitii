@@ -101,7 +101,7 @@ export function LiveSheet({ initial, back, canKeep }: { initial: SheetData; back
                         <td className="px-3 py-1.5 font-mono font-bold">{p.jersey_number}</td>
                         <td className="py-1.5">
                           {p.name}
-                          {p.is_captain && <span className="text-orange-700"> (C)</span>}
+                          {p.is_captain && <span className="text-brand-700"> (C)</span>}
                           {p.is_starter && <span className="ml-1 rounded bg-sky-100 px-1 text-[10px] text-sky-800">start</span>}
                           {l.out && <span className="block text-[11px] font-semibold text-red-700">{l.out}</span>}
                         </td>
@@ -136,7 +136,7 @@ export function LiveSheet({ initial, back, canKeep }: { initial: SheetData; back
       </div>
 
       <div className="mx-auto flex max-w-3xl flex-wrap gap-2 px-3">
-        <a href={`/foaie/${sheet.id}/pdf`} className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-orange-600 px-4 text-sm font-semibold text-white">
+        <a href={`/foaie/${sheet.id}/pdf`} className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white">
           Descarcă foaia de joc (PDF)
         </a>
         {canKeep && (

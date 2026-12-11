@@ -215,7 +215,7 @@ export function Scorer({ initial, back }: { initial: SheetData; back: string }) 
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold leading-tight">
                         {shortPlayerName(p.name)}
-                        {p.is_captain && <span className="text-orange-700"> (C)</span>}
+                        {p.is_captain && <span className="text-brand-700"> (C)</span>}
                       </span>
                       <span className="mt-0.5 flex items-center gap-1">
                         <span className="w-7 shrink-0 text-xs font-bold tabular-nums text-slate-700">{l.points}p</span>
@@ -279,7 +279,7 @@ export function Scorer({ initial, back }: { initial: SheetData; back: string }) 
           onClick={onEnd}
           disabled={busy}
           className={`min-h-12 rounded-lg text-xs font-bold text-white disabled:opacity-50 ${
-            sheet.period >= 4 && !tie ? "bg-emerald-600" : "bg-orange-600"
+            sheet.period >= 4 && !tie ? "bg-emerald-600" : "bg-brand-600"
           }`}
         >
           {busy ? "…" : endLabel}
@@ -369,7 +369,7 @@ export function Scorer({ initial, back }: { initial: SheetData; back: string }) 
                         setModal(null);
                         if (n !== sheet.period) await s.updateSheet({ period: n });
                       }}
-                      className={`min-h-12 rounded-xl font-bold ${n === sheet.period ? "bg-orange-600 text-white" : "bg-slate-100"}`}
+                      className={`min-h-12 rounded-xl font-bold ${n === sheet.period ? "bg-brand-600 text-white" : "bg-slate-100"}`}
                     >
                       {periodShort(n)}
                     </button>

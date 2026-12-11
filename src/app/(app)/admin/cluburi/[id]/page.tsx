@@ -109,7 +109,7 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/adm
                       {regional && (currentGroup ? ` · ${groupName(currentGroup)}` : " · fără grupă")}
                     </span>
                   </span>
-                  <span className="shrink-0 text-xs text-orange-700">Editează</span>
+                  <span className="shrink-0 text-xs text-brand-700">Editează</span>
                 </summary>
                 <div className="space-y-3 bg-slate-50 px-4 py-3">
                   <ActionForm action={updateTeam}>

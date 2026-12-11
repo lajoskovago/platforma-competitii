@@ -35,8 +35,8 @@ export function ChipLinks({ items, active }: { items: { key: string; label: stri
           aria-current={c.key === active ? "page" : undefined}
           className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition ${
             c.key === active
-              ? "border-orange-600 bg-orange-600 text-white"
-              : "border-slate-200 bg-white text-slate-700 hover:border-orange-300"
+              ? "border-brand-600 bg-brand-600 text-white"
+              : "border-slate-200 bg-white text-slate-700 hover:border-brand-300"
           }`}
         >
           {c.label}
@@ -59,9 +59,9 @@ export function SiteSection({
   return (
     <section className="mt-10">
       <div className="mb-3 flex items-end justify-between gap-3">
-        <h2 className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">{title}</h2>
+        <h2 className="font-display text-2xl leading-none font-extrabold tracking-wide text-brand-900 uppercase sm:text-3xl">{title}</h2>
         {link && (
-          <Link href={link.href} className="shrink-0 text-sm font-semibold text-orange-700 hover:text-orange-800">
+          <Link href={link.href} className="shrink-0 text-sm font-semibold text-brand-700 hover:text-brand-800">
             {link.label} →
           </Link>
         )}

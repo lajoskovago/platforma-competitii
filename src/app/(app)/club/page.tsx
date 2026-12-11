@@ -59,11 +59,11 @@ export default async function ClubPage() {
                       <span className="font-medium">{t.name}</span>
                     </div>
                     {t.group_teams[0] && (
-                      <Link href={`/grupa/${t.group_teams[0].group_id}`} className="py-1 text-sm text-orange-700">
+                      <Link href={`/grupa/${t.group_teams[0].group_id}`} className="py-1 text-sm text-brand-700">
                         Grupa ›
                       </Link>
                     )}
-                    <Link href={`/echipe/${t.id}/liste`} className="py-1 text-sm text-orange-700">
+                    <Link href={`/echipe/${t.id}/liste`} className="py-1 text-sm text-brand-700">
                       Liste ›
                     </Link>
                     {t.category?.scope === "national" && (

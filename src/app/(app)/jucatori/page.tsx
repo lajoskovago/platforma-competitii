@@ -53,7 +53,7 @@ export default async function PlayersPage({ searchParams }: PageProps<"/jucatori
       key={key}
       href={href(key)}
       className={`inline-flex min-h-9 shrink-0 items-center rounded-full border px-3 text-sm ${
-        teamFilter === key ? "border-orange-600 bg-orange-600 text-white" : "border-slate-300 bg-white text-slate-700"
+        teamFilter === key ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 bg-white text-slate-700"
       }`}
     >
       {label} <span className="ml-1 opacity-70">{n}</span>
@@ -84,7 +84,7 @@ export default async function PlayersPage({ searchParams }: PageProps<"/jucatori
       </div>
 
       <details className="mt-4" open={all.length === 0}>
-        <summary className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-orange-600 text-sm font-semibold text-white">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-brand-600 text-sm font-semibold text-white">
           + Adaugă un jucător
         </summary>
         <Card className="mt-2">

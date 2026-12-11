@@ -79,7 +79,7 @@ export default async function ClubsPage({ searchParams }: PageProps<"/admin/club
 
       <div className="mb-3 flex items-center justify-between gap-2 text-sm">
         <span className="text-slate-500">{list.length} rezultate</span>
-        <Link href="/admin/echipe" className="text-orange-700 underline">
+        <Link href="/admin/echipe" className="text-brand-700 underline">
           Vezi echipele pe categorii și grupe
         </Link>
       </div>

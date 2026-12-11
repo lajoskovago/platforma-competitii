@@ -84,8 +84,8 @@ export default async function OrganisePage({ params, searchParams }: PageProps<"
           </Field>
 
           {!editing && (
-            <label className="flex items-start gap-3 rounded-lg border border-orange-200 bg-orange-50 p-3 text-sm">
-              <input type="checkbox" name="conditions" required className="mt-0.5 h-5 w-5 shrink-0 accent-orange-600" />
+            <label className="flex items-start gap-3 rounded-lg border border-brand-200 bg-brand-50 p-3 text-sm">
+              <input type="checkbox" name="conditions" required className="mt-0.5 h-5 w-5 shrink-0 accent-brand-600" />
               <span>{CONDITIONS_TEXT}</span>
             </label>
           )}

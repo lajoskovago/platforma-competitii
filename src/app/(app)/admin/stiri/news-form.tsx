@@ -27,7 +27,7 @@ export function NewsForm({ item }: { item?: News }) {
             <PhotoFileInput
               name="image"
               accept="image/jpeg,image/png,image/webp"
-              className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-orange-50 file:px-3 file:py-2 file:font-semibold file:text-orange-700"
+              className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:font-semibold file:text-brand-700"
             />
           </Field>
           {image && (
@@ -35,7 +35,7 @@ export function NewsForm({ item }: { item?: News }) {
               {/* eslint-disable-next-line @next/next/no-img-element -- preview of the stored image */}
               <img src={image} alt="" className="h-16 w-28 rounded-lg object-cover" />
               <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" name="remove_image" className="h-5 w-5 accent-orange-600" />
+                <input type="checkbox" name="remove_image" className="h-5 w-5 accent-brand-600" />
                 Șterge imaginea
               </label>
             </div>
@@ -45,7 +45,7 @@ export function NewsForm({ item }: { item?: News }) {
               <input name="date" type="date" defaultValue={date} className={inputClass} />
             </Field>
             <label className="flex min-h-11 items-center gap-3 self-end rounded-lg border border-slate-200 px-3 text-sm sm:mb-5">
-              <input type="checkbox" name="published" defaultChecked={item?.published ?? true} className="h-5 w-5 accent-orange-600" />
+              <input type="checkbox" name="published" defaultChecked={item?.published ?? true} className="h-5 w-5 accent-brand-600" />
               Publicată pe site
             </label>
           </div>

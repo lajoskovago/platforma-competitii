@@ -30,7 +30,7 @@ export function OfficialFields({
                   type="checkbox"
                   name={`skill_${k}`}
                   defaultChecked={skills.includes(k)}
-                  className="h-5 w-5 accent-orange-600"
+                  className="h-5 w-5 accent-brand-600"
                 />
                 {TABLE_SKILL_LABEL[k]}
               </label>

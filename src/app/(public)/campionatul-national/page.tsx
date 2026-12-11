@@ -7,10 +7,10 @@ import { createSupabasePublic } from "@/lib/supabase/public";
 
 export const metadata = {
   title: `Campionatul Național – ${APP_NAME}`,
-  description: "Programul și rezultatele echipelor din Regiunile 5 și 6 în Campionatul Național de baschet.",
+  description: "Programul și rezultatele echipelor de pe platformă în Campionatul Național de baschet.",
 };
 
-/** National championship games of the SR5 / SR6 teams: next games and results, by category. */
+/** National championship games of the platform's teams: next games and results, by category. */
 export default async function NationalPage({ searchParams }: PageProps<"/campionatul-national">) {
   const sp = (await searchParams) as Record<string, string | undefined>;
   const supabase = createSupabasePublic();
@@ -29,9 +29,9 @@ export default async function NationalPage({ searchParams }: PageProps<"/campion
 
   return (
     <>
-      <p className="text-xs font-semibold uppercase tracking-[0.15em] text-sky-700">Campionatul Național</p>
-      <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{title ?? "Echipele din SR5 și SR6"}</h1>
-      <p className="mt-1 text-sm text-slate-500">Meciurile echipelor din Regiunile 5 și 6 în competițiile naționale.</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.15em] text-live-600">Campionatul Național</p>
+      <h1 className="font-display text-4xl leading-none font-extrabold tracking-wide text-brand-900 uppercase sm:text-5xl">{title ?? "Toate categoriile"}</h1>
+      <p className="mt-1 text-sm text-slate-500">Meciurile echipelor de pe platformă în competițiile naționale.</p>
 
       {categories.length > 0 && (
         <div className="mt-5">

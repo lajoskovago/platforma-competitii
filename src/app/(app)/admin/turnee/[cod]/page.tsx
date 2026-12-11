@@ -52,7 +52,7 @@ function Unit({ code, unit, canEdit }: { code: string; unit: UnitPlan; canEdit: 
           <ul className="mt-2 space-y-1 text-sm">
             {unit.created.map((g) => (
               <li key={g.id}>
-                <Link href={`/grupa/${g.id}`} className="text-orange-700 underline">
+                <Link href={`/grupa/${g.id}`} className="text-brand-700 underline">
                   {g.name}
                 </Link>
               </li>
@@ -171,7 +171,7 @@ function SourceCard({ s }: { s: SourceGroup }) {
   return (
     <Card>
       <div className="mb-1 flex items-center justify-between gap-2">
-        <Link href={`/grupa/${s.id}`} className="font-medium text-orange-700 underline">
+        <Link href={`/grupa/${s.id}`} className="font-medium text-brand-700 underline">
           {s.name}
         </Link>
         {s.ranking.complete ? <Badge tone="green">încheiată</Badge> : <Badge tone="amber">în desfășurare</Badge>}

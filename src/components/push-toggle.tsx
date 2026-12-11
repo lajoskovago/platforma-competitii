@@ -133,7 +133,7 @@ export function PushToggle({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <div className={`rounded-xl border p-4 ${state === "on" ? "border-emerald-200 bg-emerald-50" : "border-orange-200 bg-orange-50"}`}>
+    <div className={`rounded-xl border p-4 ${state === "on" ? "border-emerald-200 bg-emerald-50" : "border-brand-200 bg-brand-50"}`}>
       <div className="font-semibold">🔔 Notificări pe telefon</div>
       {state === "on" && (
         <>

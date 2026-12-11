@@ -38,7 +38,7 @@ export function UserRoleFields({
       <fieldset className="space-y-2">
         <legend className="mb-1 text-sm font-medium text-slate-700">Arbitraj</legend>
         <label className="flex min-h-11 items-center gap-3 rounded-lg border border-slate-200 px-3 text-sm">
-          <input type="checkbox" name="is_referee" defaultChecked={defaults?.is_referee} className="h-5 w-5 accent-orange-600" />
+          <input type="checkbox" name="is_referee" defaultChecked={defaults?.is_referee} className="h-5 w-5 accent-brand-600" />
           Arbitru
         </label>
         <label className="flex min-h-11 items-center gap-3 rounded-lg border border-slate-200 px-3 text-sm">
@@ -46,17 +46,17 @@ export function UserRoleFields({
             type="checkbox"
             name="is_table_official"
             defaultChecked={defaults?.is_table_official}
-            className="h-5 w-5 accent-orange-600"
+            className="h-5 w-5 accent-brand-600"
           />
           Oficial de masă
         </label>
         {isMaster && (
-          <label className="flex min-h-11 items-start gap-3 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-sm">
+          <label className="flex min-h-11 items-start gap-3 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm">
             <input
               type="checkbox"
               name="can_nominate"
               defaultChecked={defaults?.can_nominate}
-              className="mt-0.5 h-5 w-5 shrink-0 accent-orange-600"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-brand-600"
             />
             <span>
               <strong>Poate face nominalizări</strong>

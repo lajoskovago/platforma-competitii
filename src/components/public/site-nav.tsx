@@ -30,7 +30,7 @@ export function SiteNav({ variant }: { variant: "desktop" | "mobile" }) {
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={`rounded-full px-3 py-1.5 text-sm font-medium transition ${
-                active ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                active ? "bg-accent-400 text-brand-900" : "text-brand-100 hover:bg-white/10 hover:text-white"
               }`}
             >
               {item.label}
@@ -50,7 +50,7 @@ export function SiteNav({ variant }: { variant: "desktop" | "mobile" }) {
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-medium transition ${
-              active ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700"
+              active ? "bg-accent-400 font-semibold text-brand-900" : "bg-white/10 text-brand-50"
             }`}
           >
             {item.short ?? item.label}

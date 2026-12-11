@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-logo";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Card, PageTitle } from "@/components/ui";
 import { confirmEmailLink } from "./actions";
@@ -17,7 +18,7 @@ export default async function ConfirmPage({ searchParams }: PageProps<"/auth/con
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-10">
       <div className="mb-6 text-center">
-        <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-orange-600 text-2xl">🏀</div>
+        <BrandMark size={56} className="mx-auto mb-3" />
         <PageTitle>{isInvite ? "Bine ați venit!" : "Resetare parolă"}</PageTitle>
       </div>
       <Card>

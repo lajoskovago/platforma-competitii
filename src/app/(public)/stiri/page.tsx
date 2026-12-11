@@ -16,7 +16,7 @@ export default async function NewsPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Știri</h1>
+      <h1 className="font-display text-4xl leading-none font-extrabold tracking-wide text-brand-900 uppercase sm:text-5xl">Știri</h1>
       <p className="mt-1 text-sm text-slate-500">Noutăți din campionatele Regiunilor 5 și 6.</p>
       {news.length === 0 ? (
         <p className="mt-6 rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">

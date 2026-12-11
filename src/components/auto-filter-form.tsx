@@ -71,7 +71,7 @@ export function AutoFilterForm({
     >
       {children}
       <div className="flex min-h-6 items-center justify-between gap-2 text-xs">
-        <span aria-live="polite" className="text-orange-700">
+        <span aria-live="polite" className="text-brand-700">
           {pending ? "Se filtrează…" : ""}
         </span>
         {showClear && (

@@ -46,7 +46,7 @@ export default async function RosterPage({ params }: PageProps<"/meci/[id]/jucat
             Foaia de joc a fost deschisă: jucătorii se modifică acum pe foaie, de arbitri și oficialii de masă.
           </p>
           {canEdit && (
-            <Link href={`/foaie/${sheet.id}/echipe`} className="mt-2 inline-block text-sm font-semibold text-orange-700 underline">
+            <Link href={`/foaie/${sheet.id}/echipe`} className="mt-2 inline-block text-sm font-semibold text-brand-700 underline">
               Echipele pe foaia de joc ›
             </Link>
           )}

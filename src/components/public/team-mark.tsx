@@ -1,6 +1,6 @@
 /** Round badge with a team's initials, in a colour derived from its name (the same team always looks the same). */
 const COLORS = [
-  "bg-orange-100 text-orange-800",
+  "bg-brand-100 text-brand-800",
   "bg-sky-100 text-sky-800",
   "bg-emerald-100 text-emerald-800",
   "bg-violet-100 text-violet-800",

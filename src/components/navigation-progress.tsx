@@ -66,7 +66,7 @@ export function NavigationProgress() {
       style={{ opacity: visible ? 1 : 0, transition: "opacity 250ms" }}
     >
       <div
-        className="h-full bg-orange-500 shadow-[0_0_8px_rgba(234,88,12,0.7)]"
+        className="h-full bg-brand-500 shadow-[0_0_8px_rgba(234,88,12,0.7)]"
         style={{ width: `${visible ? progress : 100}%`, transition: "width 200ms ease-out" }}
       />
     </div>

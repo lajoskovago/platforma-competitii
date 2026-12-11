@@ -44,7 +44,7 @@ export default async function RatesPage({ searchParams }: PageProps<"/decont/tar
                   key={c.id}
                   href={`/decont/tarife?cat=${c.id}`}
                   className={`rounded-full border px-3 py-1 text-sm ${
-                    c.id === current?.id ? "border-orange-600 bg-orange-600 text-white" : "border-slate-300 bg-white"
+                    c.id === current?.id ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 bg-white"
                   }`}
                 >
                   {c.code}
@@ -102,7 +102,7 @@ export default async function RatesPage({ searchParams }: PageProps<"/decont/tar
               <div className="mt-2 grid grid-cols-3 gap-2">
                 {sameScope.map((c) => (
                   <label key={c.id} className="flex min-h-10 items-center gap-2 rounded-lg border border-slate-200 px-2 text-sm">
-                    <input type="checkbox" name="category_id" value={c.id} className="h-4 w-4 accent-orange-600" />
+                    <input type="checkbox" name="category_id" value={c.id} className="h-4 w-4 accent-brand-600" />
                     {c.code}
                   </label>
                 ))}

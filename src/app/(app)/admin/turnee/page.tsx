@@ -26,7 +26,7 @@ export default async function NextTournamentsPage() {
             const n = t2Groups(c.id);
             return (
               <Link key={c.id} href={`/admin/turnee/${c.code}`} className="block">
-                <Card className="hover:border-orange-300">
+                <Card className="hover:border-brand-300">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium">{c.name}</span>
                     {n > 0 ? <Badge tone="green">{n} grupe create</Badge> : <Badge>de format</Badge>}

@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/stiri/[slug]">) {
 function linkify(text: string): ReactNode[] {
   return text.split(/(https?:\/\/[^\s]+)/g).map((part, i) =>
     /^https?:\/\//.test(part) ? (
-      <a key={i} href={part} target="_blank" rel="noreferrer" className="break-words text-orange-700 underline">
+      <a key={i} href={part} target="_blank" rel="noreferrer" className="break-words text-brand-700 underline">
         {part}
       </a>
     ) : (
@@ -46,7 +46,7 @@ export default async function NewsArticlePage({ params }: PageProps<"/stiri/[slu
       <Link href="/stiri" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-800">
         ← Toate știrile
       </Link>
-      <time className="mt-4 block text-xs font-semibold uppercase tracking-wide text-orange-700" dateTime={item.published_at}>
+      <time className="mt-4 block text-xs font-semibold uppercase tracking-wide text-brand-700" dateTime={item.published_at}>
         {longDay(item.published_at)}
       </time>
       <h1 className="mt-1 text-3xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-4xl">{item.title}</h1>

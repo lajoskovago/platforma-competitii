@@ -48,7 +48,7 @@ export default async function DecontGamePage({ params }: PageProps<"/decont/meci
                 />
               </Field>
               <label className="flex items-center gap-2 text-sm text-slate-700">
-                <input type="checkbox" name={`self_${f.nominationId}`} defaultChecked={f.selfInvoiced} className="h-4 w-4 accent-orange-600" />
+                <input type="checkbox" name={`self_${f.nominationId}`} defaultChecked={f.selfInvoiced} className="h-4 w-4 accent-brand-600" />
                 Facturează singur (nu intră în decont, apare în raport)
               </label>
             </div>

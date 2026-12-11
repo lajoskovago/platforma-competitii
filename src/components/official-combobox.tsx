@@ -144,7 +144,7 @@ export function OfficialCombobox({
                 choose(o);
               }}
               onMouseEnter={() => setActive(i)}
-              className={`cursor-pointer px-3 py-2 text-sm ${i === active ? "bg-orange-50" : ""}`}
+              className={`cursor-pointer px-3 py-2 text-sm ${i === active ? "bg-brand-50" : ""}`}
             >
               <span className={o.warnings.length ? "text-slate-500" : "font-medium"}>{o.name}</span>
               {o.city && <span className="ml-1 text-xs text-slate-500">· {o.city}</span>}

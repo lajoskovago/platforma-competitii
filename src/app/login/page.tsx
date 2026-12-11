@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-logo";
 import { redirect } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Card, Field, inputClass } from "@/components/ui";
@@ -13,10 +14,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 py-10">
       <div className="mb-6 text-center">
-        <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-orange-600 text-2xl">
-          🏀
-        </div>
-        <h1 className="text-xl font-bold">{APP_NAME}</h1>
+        <BrandMark size={64} className="mx-auto mb-3" />
+        <h1 className="font-display text-3xl font-extrabold tracking-wide text-brand-900 uppercase">{APP_NAME}</h1>
         <p className="text-sm text-slate-500">{APP_TAGLINE}</p>
       </div>
       {eroare === "link" && (
@@ -40,10 +39,10 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       </Link>
       <div className="mt-6 space-y-1 border-t border-slate-200 pt-4 text-center text-sm">
         <p className="text-slate-500">Nu aveți cont?</p>
-        <Link href="/inregistrare-antrenori" className="block py-2 text-orange-700 underline">
+        <Link href="/inregistrare-antrenori" className="block py-2 text-brand-700 underline">
           Antrenor sau administrator de club – înregistrare
         </Link>
-        <Link href="/inregistrare-oficiali" className="block py-2 text-orange-700 underline">
+        <Link href="/inregistrare-oficiali" className="block py-2 text-brand-700 underline">
           Arbitru sau oficial de masă – înregistrare
         </Link>
       </div>

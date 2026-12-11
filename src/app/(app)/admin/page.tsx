@@ -76,7 +76,7 @@ export default async function AdminGroupsPage({ searchParams }: PageProps<"/admi
           </div>
           {me.isMaster && (
             <details className="mt-2">
-              <summary className="cursor-pointer py-1 text-sm font-medium text-orange-700">Modifică</summary>
+              <summary className="cursor-pointer py-1 text-sm font-medium text-brand-700">Modifică</summary>
               <ActionForm action={setAutoConfirm} className="mt-2 space-y-2">
                 <label className="block text-sm">
                   Ultima zi cu confirmare automată
@@ -105,7 +105,7 @@ export default async function AdminGroupsPage({ searchParams }: PageProps<"/admi
             key={x.key}
             href={href({ status: x.key })}
             className={`whitespace-nowrap rounded-full border px-3 py-1.5 text-sm ${
-              f.status === x.key ? "border-orange-600 bg-orange-600 text-white" : "border-slate-300 bg-white"
+              f.status === x.key ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 bg-white"
             }`}
           >
             {x.label}

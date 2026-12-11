@@ -35,7 +35,7 @@ export function GameCard({ g, showCategory = true, showDate = true }: { g: Publi
           {showCategory && (
             <span
               className={`mr-1.5 inline-flex rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${
-                national ? "bg-sky-100 text-sky-800" : "bg-orange-100 text-orange-800"
+                national ? "bg-sky-100 text-sky-800" : "bg-brand-100 text-brand-800"
               }`}
             >
               {national ? "Național" : "Regional"}

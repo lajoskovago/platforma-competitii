@@ -9,7 +9,7 @@ import { createSupabasePublic } from "@/lib/supabase/public";
 
 export const metadata = {
   title: `Program și rezultate – ${APP_NAME}`,
-  description: "Programul și rezultatele meciurilor de baschet din Regiunile 5 și 6.",
+  description: "Programul și rezultatele meciurilor de baschet juvenil.",
 };
 
 const FILTERS = ["tip", "cat", "club", "oras"] as const;
@@ -64,7 +64,7 @@ export default async function ProgramPage({ searchParams }: PageProps<"/program"
 
   return (
     <>
-      <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Program și rezultate</h1>
+      <h1 className="font-display text-4xl leading-none font-extrabold tracking-wide text-brand-900 uppercase sm:text-5xl">Program și rezultate</h1>
       <p className="mt-1 text-sm text-slate-500">Toate meciurile din campionatele regionale și din Campionatul Național.</p>
 
       <div className="mt-5">

@@ -52,8 +52,8 @@ export default async function EditTournamentPage({ params }: PageProps<"/grupa/[
           </Field>
 
           {detail.games.length > 0 && (
-            <label className="flex items-start gap-3 rounded-lg border border-orange-200 bg-orange-50 p-3 text-sm">
-              <input type="checkbox" name="move_games" defaultChecked className="mt-0.5 h-5 w-5 shrink-0 accent-orange-600" />
+            <label className="flex items-start gap-3 rounded-lg border border-brand-200 bg-brand-50 p-3 text-sm">
+              <input type="checkbox" name="move_games" defaultChecked className="mt-0.5 h-5 w-5 shrink-0 accent-brand-600" />
               <span>
                 <strong>Mută și cele {detail.games.length} meciuri la noua dată</strong>
                 <span className="block text-xs text-slate-600">

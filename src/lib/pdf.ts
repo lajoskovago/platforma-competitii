@@ -75,7 +75,7 @@ export function renderTablePdf(opts: {
       for (const section of opts.sections) {
         if (section.heading) {
           ensureSpace(36);
-          doc.font("bold").fontSize(10).fillColor("#c2410c").text(section.heading, left, doc.y + 4);
+          doc.font("bold").fontSize(10).fillColor("#0f3fa3").text(section.heading, left, doc.y + 4);
           doc.moveDown(0.2);
         }
         for (const cells of section.rows) {

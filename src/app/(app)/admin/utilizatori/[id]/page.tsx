@@ -76,7 +76,7 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/utiliz
           team ? (
             <div key={team.id} className="flex items-center justify-between gap-2">
               <span className="text-sm">
-                <span className="text-xs font-semibold text-orange-700">
+                <span className="text-xs font-semibold text-brand-700">
                   {team.category?.scope === "national" ? "Național " : ""}
                   {team.category?.code}
                 </span>{" "}

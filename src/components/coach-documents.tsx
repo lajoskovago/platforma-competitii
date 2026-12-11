@@ -12,7 +12,7 @@ function FileLinks({ userId, files, canDelete }: { userId: string; files: CoachD
     <ul className="space-y-1">
       {files.map((f, i) => (
         <li key={f.id} className="flex min-h-10 items-center justify-between gap-2 text-sm">
-          <a href={docFileUrl(userId, f.id)} target="_blank" className="font-medium text-orange-700 underline">
+          <a href={docFileUrl(userId, f.id)} target="_blank" className="font-medium text-brand-700 underline">
             📄 {fileLabel(f, i)}
           </a>
           {canDelete && (
@@ -92,12 +92,12 @@ export function CoachDocumentsView({ userId, docs, name }: { userId: string; doc
       {(docs.licence.files.length > 0 || docs.card.files.length > 0) && (
         <div className="flex flex-wrap gap-x-3 gap-y-1">
           {docs.licence.files.map((f, i) => (
-            <a key={f.id} href={docFileUrl(userId, f.id)} target="_blank" className="text-orange-700 underline">
+            <a key={f.id} href={docFileUrl(userId, f.id)} target="_blank" className="text-brand-700 underline">
               Licență {i + 1}
             </a>
           ))}
           {docs.card.files.map((f, i) => (
-            <a key={f.id} href={docFileUrl(userId, f.id)} target="_blank" className="text-orange-700 underline">
+            <a key={f.id} href={docFileUrl(userId, f.id)} target="_blank" className="text-brand-700 underline">
               Carnet {i + 1}
             </a>
           ))}

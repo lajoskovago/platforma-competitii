@@ -113,7 +113,7 @@ export function AppNav({
               href={item.href}
               aria-current={isActive ? "page" : undefined}
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition ${
-                isActive ? "bg-orange-600 font-semibold text-white" : "text-slate-700 hover:bg-slate-100"
+                isActive ? "bg-brand-600 font-semibold text-white" : "text-slate-700 hover:bg-slate-100"
               }`}
             >
               <Icon className="h-4 w-4" aria-hidden />
@@ -143,10 +143,10 @@ export function AppNav({
               onClick={() => setMoreOpen(true)}
               aria-expanded={moreOpen}
               className={`relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] ${
-                activeInMore ? "font-semibold text-orange-600" : "text-slate-500"
+                activeInMore ? "font-semibold text-brand-600" : "text-slate-500"
               }`}
             >
-              {activeInMore && <span className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-orange-600" />}
+              {activeInMore && <span className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-brand-600" />}
               <Menu className="h-5 w-5" aria-hidden />
               Mai mult
             </button>
@@ -189,7 +189,7 @@ export function AppNav({
                     aria-current={isActive ? "page" : undefined}
                     className={`flex min-h-20 flex-col items-center justify-center gap-1 rounded-xl border p-2 text-center text-xs ${
                       isActive
-                        ? "border-orange-500 bg-orange-50 font-semibold text-orange-700"
+                        ? "border-brand-500 bg-brand-50 font-semibold text-brand-700"
                         : "border-slate-200 text-slate-700 active:bg-slate-50"
                     }`}
                   >
@@ -218,10 +218,10 @@ function Tab({ item, active }: { item: NavItem; active: boolean }) {
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={`relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] ${
-        active ? "font-semibold text-orange-600" : "text-slate-500"
+        active ? "font-semibold text-brand-600" : "text-slate-500"
       }`}
     >
-      {active && <span className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-orange-600" />}
+      {active && <span className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-brand-600" />}
       <Icon className="h-5 w-5" aria-hidden />
       <span className="w-full truncate text-center">{item.short ?? item.label}</span>
     </Link>

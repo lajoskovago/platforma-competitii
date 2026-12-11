@@ -106,7 +106,7 @@ export default async function PlayerPage({ params }: PageProps<"/jucatori/[id]">
             </ActionForm>
             {p.frb_licence_file && (
               <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-3 text-sm">
-                <a href={`/jucatori/${p.id}/legitimatie`} target="_blank" className="font-semibold text-orange-700 underline">
+                <a href={`/jucatori/${p.id}/legitimatie`} target="_blank" className="font-semibold text-brand-700 underline">
                   📄 Vezi legitimația
                 </a>
                 <ActionForm action={deletePlayerLicenceFile} className="" confirm="Ștergeți documentul legitimației?">

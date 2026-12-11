@@ -74,7 +74,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
 
       <Card>
         <details>
-          <summary className="cursor-pointer py-1 font-semibold text-orange-700">+ Invită un utilizator</summary>
+          <summary className="cursor-pointer py-1 font-semibold text-brand-700">+ Invită un utilizator</summary>
           <ActionForm action={inviteUser} className="mt-3 space-y-3">
             <Field label="Email">
               <input name="email" type="email" required className={inputClass} />
@@ -107,7 +107,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
 
       <p className="mt-3 text-sm text-slate-600">
         Arbitrii și oficialii se pot înregistra singuri la{" "}
-        <Link href="/inregistrare-oficiali" className="text-orange-700 underline">
+        <Link href="/inregistrare-oficiali" className="text-brand-700 underline">
           /inregistrare-oficiali
         </Link>
         .
