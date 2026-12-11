@@ -30,10 +30,13 @@ create temp table g as
          (select id from teams where name = 'U-BT Gri' and category_id = (select id from categories where code = 'U10M')) as ubt,
          (select id from teams where name = 'BeSport Basketball' and category_id = (select id from categories where code = 'U10M')) as bes;
 grant select on g to authenticated;
+-- the officials' region follows the host: the home team's club for games outside groups
+update clubs set region = 'SR6' where id = (select club_id from teams where id = (select ubt from g));
+update clubs set region = 'SR5' where id = (select club_id from teams where id = (select bes from g));
 insert into games (id, competition, category_id, region, home_team_id, away_team_id, starts_at)
   select sr6, 'friendly', (select id from categories where code = 'U10M'), 'SR6', ubt, bes, now() from g;
 insert into games (id, competition, category_id, region, home_team_id, away_team_id, starts_at)
-  select sr5, 'friendly', (select id from categories where code = 'U10M'), 'SR5', ubt, bes, now() from g;
+  select sr5, 'friendly', (select id from categories where code = 'U10M'), 'SR5', bes, ubt, now() from g;
 
 set local role authenticated;
 
@@ -70,6 +73,26 @@ select pg_temp.check((select array_agg(role) from sheet_signatures where sheet_i
 select pg_temp.as_user('00000000-0000-0000-0000-0000000006b3');
 select pg_temp.expect_fail($q$select public.set_sheet_official_name((select id from sh), 'scorer', 'X')$q$, 'SR5 referee types names');
 select pg_temp.check(public.sheet_sign_roles((select id from sh)) = '{}', 'SR5 referee signs nothing');
+
+-- a group of SR5 played at an SR6 club: the host club's region decides
+reset role;
+create temp table mx as select gen_random_uuid() as grp, gen_random_uuid() as game;
+grant select on mx to authenticated;
+insert into groups (id, tournament_id, name, region)
+  select grp, (select id from tournaments limit 1), 'Grupa mixta', 'SR5' from mx;
+insert into gyms (name, city) values ('Sala test mixta', 'Targu Mures') on conflict do nothing;
+insert into hosting_proposals (group_id, team_id, gym_id, start_date, conditions_text, status)
+  select grp, (select ubt from g), (select id from gyms where name = 'Sala test mixta'), current_date, 'x', 'confirmed' from mx;
+insert into group_teams (group_id, team_id) select grp, (select ubt from g) from mx;
+insert into group_teams (group_id, team_id) select grp, (select bes from g) from mx;
+insert into games (id, group_id, home_team_id, away_team_id, starts_at)
+  select game, grp, (select bes from g), (select ubt from g), now() from mx;
+set local role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000006b1');
+select pg_temp.check(public.game_officials_region((select game from mx)) = 'SR6', 'mixed game: host region');
+select pg_temp.check(public.is_game_official((select game from mx)), 'SR6 referee keeps SR5 group game hosted in SR6');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000006b3');
+select pg_temp.check(not public.is_game_official((select game from mx)), 'SR5 referee not SR5 group game hosted in SR6');
 
 -- a region with nominations: names cannot be typed on its sheets
 reset role;

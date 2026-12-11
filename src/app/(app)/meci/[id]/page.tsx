@@ -43,9 +43,11 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
   const standalone = g.competition !== "regional";
   const comp = COMPETITION_LABEL[g.competition];
   // regions without nominations (SR6): every referee / table official of the region keeps the game
-  const nominationsUsed = await regionUsesNominations(g.gameRegion);
+  // mixed SR5/SR6 championships: the region of the host club decides (same rule as the database)
+  const { data: officialsRegion } = await (await createSupabaseServer()).rpc("game_officials_region", { p_game_id: g.id });
+  const nominationsUsed = await regionUsesNominations(officialsRegion ?? g.gameRegion);
   const canNominate = nominationsUsed && canNominateRegion(user, g.gameRegion);
-  const regionOfficial = !nominationsUsed && user.isOfficial && user.region === g.gameRegion;
+  const regionOfficial = !nominationsUsed && user.isOfficial && user.region === officialsRegion;
   const canEditNational =
     standalone &&
     (canAdminRegion(user, g.region) ||

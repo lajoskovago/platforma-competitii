@@ -1461,6 +1461,7 @@ isOneToOne: false
                            "sign_sheet": { Args: { "p_sheet_id": string, "p_role": string, "p_image": string }; Returns: undefined },
                            "unsign_sheet": { Args: { "p_sheet_id": string, "p_role": string }; Returns: undefined },
                            "region_uses_nominations": { Args: { "p_region": Database["public"]["Enums"]["region"] }; Returns: boolean },
+                           "game_officials_region": { Args: { "p_game_id": string }; Returns: Database["public"]["Enums"]["region"] },
                            "game_without_nominations": { Args: { "p_game_id": string }; Returns: boolean },
                            "sheet_typed_officials": { Args: { "p_sheet_id": string }; Returns: boolean },
                            "set_sheet_official_name": { Args: { "p_sheet_id": string, "p_role": string, "p_name": string }; Returns: undefined },
