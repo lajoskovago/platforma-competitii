@@ -157,49 +157,56 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/adm
       )}
 
       <SectionTitle>Echipă nouă</SectionTitle>
-      <Card>
-        <ActionForm action={createTeam} resetOnSuccess>
-          <input type="hidden" name="club_id" value={club.id} />
-          <Field label="Categoria">
-            <select name="category_id" required defaultValue="" className={inputClass}>
-              <option value="" disabled>
-                Alegeți categoria…
-              </option>
-              {(["regional", "national"] as const).map((scope) => (
-                <optgroup key={scope} label={scope === "regional" ? "Campionate regionale" : "Campionatul Național"}>
-                  {(categories ?? [])
-                    .filter((c) => c.scope === scope)
-                    .map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.code} – {c.name}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
-          </Field>
-          <Field label="Nume echipă" hint="ex. numele clubului, sau cu un sufix (Alb, 2, U14…)">
-            <input name="name" required defaultValue={club.name} className={inputClass} />
-          </Field>
-          <Field label="Grupă (doar pentru categoriile regionale, opțional)">
-            <select name="group_id" defaultValue="" className={inputClass}>
-              <option value="">— fără grupă —</option>
-              {(categories ?? [])
-                .filter((c) => c.scope === "regional")
-                .map((c) => (
-                  <optgroup key={c.id} label={c.code}>
-                    {groupsOf(c.id).map((g) => (
-                      <option key={g.group_id} value={g.group_id!}>
-                        {c.code} · {g.group_name}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-            </select>
-          </Field>
-          <SubmitButton>Adaugă echipa</SubmitButton>
-        </ActionForm>
-      </Card>
+      <div className="space-y-2">
+        {(["national", "regional"] as const).map((scope) => (
+          <Card key={scope}>
+            <details>
+              <summary className="cursor-pointer py-1 font-medium">
+                {scope === "national" ? "+ Echipă în Campionatul Național" : "+ Echipă în campionatul regional"}
+              </summary>
+              <ActionForm action={createTeam} resetOnSuccess className="mt-3">
+                <input type="hidden" name="club_id" value={club.id} />
+                <Field label={scope === "national" ? "Categoria (Campionatul Național)" : "Categoria (regional)"}>
+                  <select name="category_id" required defaultValue="" className={inputClass}>
+                    <option value="" disabled>
+                      Alegeți categoria…
+                    </option>
+                    {(categories ?? [])
+                      .filter((c) => c.scope === scope)
+                      .map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {scope === "national" ? "Național" : "Regional"} {c.code} – {c.name}
+                        </option>
+                      ))}
+                  </select>
+                </Field>
+                <Field label="Nume echipă" hint="ex. numele clubului, sau cu un sufix (Alb, 2, U14…)">
+                  <input name="name" required defaultValue={club.name} className={inputClass} />
+                </Field>
+                {scope === "regional" && (
+                  <Field label="Grupă (Turneul 1, opțional)">
+                    <select name="group_id" defaultValue="" className={inputClass}>
+                      <option value="">— fără grupă —</option>
+                      {(categories ?? [])
+                        .filter((c) => c.scope === "regional")
+                        .map((c) => (
+                          <optgroup key={c.id} label={c.code}>
+                            {groupsOf(c.id).map((g) => (
+                              <option key={g.group_id} value={g.group_id!}>
+                                {c.code} · {g.group_name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                    </select>
+                  </Field>
+                )}
+                <SubmitButton>{scope === "national" ? "Adaugă echipa națională" : "Adaugă echipa"}</SubmitButton>
+              </ActionForm>
+            </details>
+          </Card>
+        ))}
+      </div>
 
       <SectionTitle>Administratori club</SectionTitle>
       <Card className="text-sm">

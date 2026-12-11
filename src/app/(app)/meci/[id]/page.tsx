@@ -29,7 +29,7 @@ import { saveResult } from "../../grupa/actions";
 import { openGameSheet } from "../../../foaie/actions";
 import { respondNomination, saveNominations } from "../actions";
 import { APP_HOME } from "@/lib/brand";
-import { fullName, medicalStatus, sortByJersey } from "@/lib/players";
+import { formatDay, frbLicenceStatus, fullName, medicalStatus, sortByJersey } from "@/lib/players";
 
 export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
   const { id } = await params;
@@ -129,6 +129,7 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
       ))}
 
       {bothSidesKnown &&
+        g.competition !== "national" &&
         (user.isAdmin || myNominations.some((n) => n.status !== "rejected") ? (
           <SheetCard g={g} keeper />
         ) : (
@@ -408,7 +409,7 @@ async function RosterSection({
     supabase
       .from("game_rosters")
       .select(
-        "team_id, player_id, jersey_number, is_captain, is_starter, player:players(first_name, last_name, medical_valid_until, frb_licence_file)",
+        "team_id, player_id, jersey_number, is_captain, is_starter, player:players(first_name, last_name, medical_valid_until, frb_licence, frb_licence_file, frb_licence_valid_until)",
       )
       .eq("game_id", g.id),
     supabase.from("game_team_staff").select("team_id, head_coach, assistant_coach").eq("game_id", g.id),
@@ -426,6 +427,9 @@ async function RosterSection({
           const st = (staff ?? []).find((s) => s.team_id === t.id);
           const canEdit = viewer.isAdmin || viewer.isGameOfficial || (!started && viewer.teamIds.has(t.id));
           const noMedical = list.filter((r) => !medicalStatus(r.player!.medical_valid_until, gameDay).ok).length;
+          // national games: the FRB licence is what the table checks
+          const national = g.competition === "national";
+          const noFrb = national ? list.filter((r) => !frbLicenceStatus(r.player!, gameDay).ok).length : 0;
           return (
             <Card key={t.id}>
               <div className="flex items-center justify-between gap-2">
@@ -453,6 +457,7 @@ async function RosterSection({
                             legitimație
                           </a>
                         )}
+                        {national && <FrbMark p={r.player!} on={gameDay} />}
                       </span>
                     </li>
                   ))}
@@ -463,6 +468,9 @@ async function RosterSection({
                   Antrenor: {st.head_coach}
                   {st.assistant_coach && ` · Secund: ${st.assistant_coach}`}
                 </p>
+              )}
+              {noFrb > 0 && (
+                <p className="mt-2 text-xs text-red-700">⚠️ {noFrb} fără legitimație FRB valabilă la data meciului</p>
               )}
               {noMedical > 0 && (
                 <p className="mt-2 text-xs text-amber-700">⚠️ {noMedical} fără viză medicală valabilă la data meciului</p>
@@ -607,4 +615,24 @@ async function CoachDocsSection({ g }: { g: G }) {
       </div>
     </>
   );
+}
+
+/** Licence number and whether the FRB licence is valid on the game day (national games). */
+function FrbMark({
+  p,
+  on,
+}: {
+  p: { frb_licence: string | null; frb_licence_file: string | null; frb_licence_valid_until: string | null };
+  on: Date;
+}) {
+  const st = frbLicenceStatus(p, on);
+  const cls = st.ok ? "bg-emerald-50 text-emerald-800" : st.tone === "red" ? "bg-red-50 text-red-800" : "bg-amber-50 text-amber-800";
+  const text = st.ok
+    ? `${p.frb_licence ? `${p.frb_licence} · ` : ""}valabilă până la ${formatDay(p.frb_licence_valid_until!)}`
+    : !p.frb_licence_file
+      ? "fără legitimație"
+      : !p.frb_licence_valid_until
+        ? "legitimație fără dată"
+        : `legitimație expirată ${formatDay(p.frb_licence_valid_until)}`;
+  return <span className={`ml-1 rounded px-1 text-[10px] font-medium ${cls}`} title={st.label}>{text}</span>;
 }

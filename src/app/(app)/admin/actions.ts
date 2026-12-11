@@ -88,7 +88,8 @@ export async function createTeam(_: ActionState, fd: FormData): Promise<ActionSt
     .single();
   if (error) return dbError(error);
 
-  if (groupId) {
+  const { data: cat } = await supabase.from("categories").select("scope").eq("id", categoryId).maybeSingle();
+  if (groupId && cat?.scope === "regional") {
     const { data: grp } = await supabase.from("group_overview").select("category_id").eq("group_id", groupId).maybeSingle();
     if (grp?.category_id !== categoryId) {
       refresh();
@@ -98,7 +99,9 @@ export async function createTeam(_: ActionState, fd: FormData): Promise<ActionSt
     if (gErr) return dbError(gErr);
   }
   refresh();
-  return { ok: `Echipa „${name}” a fost adăugată.` };
+  return {
+    ok: cat?.scope === "national" ? `Echipa „${name}” a fost adăugată în Campionatul Național.` : `Echipa „${name}” a fost adăugată.`,
+  };
 }
 
 export async function updateTeam(_: ActionState, fd: FormData): Promise<ActionState> {

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Card, Empty, PageTitle, SectionTitle } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
+import { formatDateTime, upcomingCutoff } from "@/lib/format";
 import { formatDay } from "@/lib/players";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { createTeamList } from "../../liste-actions";
@@ -24,6 +25,16 @@ export default async function TeamListsPage({ params }: PageProps<"/echipe/[id]/
     );
   }
   const supabase = await createSupabaseServer();
+  // the team's games that are on the platform: their list is made on the game (officials see it there)
+  const since = new Date(upcomingCutoff()).toISOString();
+  const { data: games } = await supabase
+    .from("games")
+    .select("id, starts_at, label, home_team_id, away_team_id, home_external, away_external, home_label, away_label, home:teams!games_home_team_id_fkey(name), away:teams!games_away_team_id_fkey(name), game_rosters(team_id)")
+    .or(`home_team_id.eq.${id},away_team_id.eq.${id}`)
+    .eq("status", "scheduled")
+    .gte("starts_at", since)
+    .order("starts_at")
+    .limit(10);
   const { data: lists } = await supabase
     .from("team_lists")
     .select("id, opponent, competition, game_date, game_time, place, team_list_players(player_id)")
@@ -41,7 +52,44 @@ export default async function TeamListsPage({ params }: PageProps<"/echipe/[id]/
         jucători și descărcați lista în PDF. Pentru meciurile din platformă, lista se face din pagina meciului.
       </p>
 
-      <SectionTitle>Listă nouă</SectionTitle>
+      {!!games?.length && (
+        <>
+          <SectionTitle>Meciuri din platformă</SectionTitle>
+          <p className="mb-2 text-sm text-slate-600">
+            Pentru aceste meciuri faceți lista din meci: arbitrii și oficialii de masă nominalizați o văd, împreună cu
+            legitimațiile jucătorilor.
+          </p>
+          <div className="mb-2 space-y-2">
+            {games.map((gm) => {
+              const home = gm.home_team_id === id;
+              const opponent = home
+                ? (gm.away?.name ?? gm.away_external ?? gm.away_label ?? "—")
+                : (gm.home?.name ?? gm.home_external ?? gm.home_label ?? "—");
+              const picked = gm.game_rosters.filter((r) => r.team_id === id).length;
+              return (
+                <Link
+                  key={gm.id}
+                  href={`/meci/${gm.id}/jucatori/${id}`}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-brand-200 bg-brand-50 p-3 active:bg-brand-100"
+                >
+                  <span className="min-w-0">
+                    <span className="block font-semibold">vs {opponent}</span>
+                    <span className="block truncate text-sm text-slate-600">
+                      {formatDateTime(gm.starts_at)}
+                      {gm.label ? ` · ${gm.label}` : ""}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-sm font-semibold text-brand-700">
+                    {picked ? `${picked} / 12 ›` : "Alege jucătorii ›"}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      <SectionTitle>Listă nouă (meci care nu e în platformă)</SectionTitle>
       <Card>
         <ActionForm action={createTeamList}>
           <input type="hidden" name="team_id" value={id} />
