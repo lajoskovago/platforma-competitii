@@ -8,6 +8,7 @@ import {
   derive,
   describeEvent,
   periodLabel,
+  periodMinutes,
   periodShort,
   sortEvents,
   sortPlayers,
@@ -103,6 +104,7 @@ function Editor({ e, s, close }: { e: SheetEvent; s: ReturnType<typeof useSheet>
   const [foul, setFoul] = useState(e.foul ?? "P");
   const [ft, setFt] = useState(e.free_throws ?? 0);
   const [period, setPeriod] = useState(e.period);
+  const [minute, setMinute] = useState(e.minute ?? 1);
   const [busy, setBusy] = useState(false);
 
   const withPlayer = e.kind === "score" || e.kind === "foul";
@@ -113,6 +115,7 @@ function Editor({ e, s, close }: { e: SheetEvent; s: ReturnType<typeof useSheet>
     setBusy(true);
     const patch: Partial<SheetEvent> = { side, period, sheet_player_id: withPlayer ? playerId : null };
     if (e.kind === "score") patch.points = points;
+    if (e.kind === "timeout") patch.minute = minute;
     if (e.kind === "foul" || e.kind === "coach_foul") {
       patch.foul = foul;
       patch.free_throws = ft;
@@ -157,6 +160,15 @@ function Editor({ e, s, close }: { e: SheetEvent; s: ReturnType<typeof useSheet>
           {options.map((p) => (
             <option key={p.id} value={p.id}>
               #{p.jersey_number} {p.name}
+            </option>
+          ))}
+        </select>
+      )}
+      {e.kind === "timeout" && (
+        <select value={minute} onChange={(x) => setMinute(Number(x.target.value))} className={select} aria-label="Minutul">
+          {Array.from({ length: periodMinutes(period, sheet.period_minutes) }, (_, i) => i + 1).map((m) => (
+            <option key={m} value={m}>
+              Minutul {m}
             </option>
           ))}
         </select>

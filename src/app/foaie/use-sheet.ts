@@ -5,7 +5,7 @@ import { browserSupabase } from "@/lib/supabase/browser";
 import { newId, type Sheet, type SheetEvent, type SheetPlayer } from "@/lib/scoresheet";
 
 export type SheetData = { sheet: Sheet; players: SheetPlayer[]; events: SheetEvent[] };
-export type NewEvent = Omit<SheetEvent, "id" | "sheet_id" | "at" | "period"> & { period?: number };
+export type NewEvent = Omit<SheetEvent, "id" | "sheet_id" | "at" | "period" | "minute"> & { period?: number; minute?: number | null };
 
 const POLL_MS = 3000;
 
@@ -112,6 +112,7 @@ export function useSheet(initial: SheetData) {
     (ev: NewEvent) => {
       const row: SheetEvent = {
         ...ev,
+        minute: ev.minute ?? null,
         id: newId(),
         sheet_id: sheetId,
         period: ev.period ?? data.sheet.period,

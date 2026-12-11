@@ -13,9 +13,16 @@ export async function saveRoster(_: ActionState, fd: FormData): Promise<ActionSt
   const teamId = str(fd, "team_id");
   const picked = [...new Set(fd.getAll("pick").map(String))];
   const captain = str(fd, "captain");
+  const starters = new Set(fd.getAll("starter").map(String).filter((id) => picked.includes(id)));
 
   if (picked.length > MAX_ROSTER) return { error: `Cel mult ${MAX_ROSTER} jucători pe foaia de joc (ați ales ${picked.length}).` };
-  const rows = picked.map((id) => ({ player_id: id, jersey_number: str(fd, `nr__${id}`), is_captain: id === captain }));
+  const rows = picked.map((id) => ({
+    player_id: id,
+    jersey_number: str(fd, `nr__${id}`),
+    is_captain: id === captain,
+    is_starter: starters.has(id),
+  }));
+  if (starters.size > 5) return { error: "Cel mult 5 jucători de start." };
   const missing = rows.filter((r) => !JERSEY_RE.test(r.jersey_number)).length;
   if (missing) return { error: `Completați numărul de tricou (0–99 sau 00) pentru toți jucătorii aleși (${missing} lipsă).` };
   const seen = new Map<string, number>();
@@ -34,5 +41,11 @@ export async function saveRoster(_: ActionState, fd: FormData): Promise<ActionSt
   });
   if (error) return dbError(error);
   refresh();
-  return { ok: picked.length ? `Lista a fost salvată: ${picked.length} jucători.` : "Lista a fost golită." };
+  if (!picked.length) return { ok: "Lista a fost golită." };
+  return {
+    ok:
+      starters.size === 5
+        ? `Lista a fost salvată: ${picked.length} jucători, cu cei 5 de start.`
+        : `Lista a fost salvată: ${picked.length} jucători. Alegeți și cei 5 de start (acum ${starters.size}/5) înainte de meci.`,
+  };
 }

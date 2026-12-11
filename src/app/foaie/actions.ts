@@ -28,7 +28,9 @@ export async function deletePracticeSheet(_: ActionState, fd: FormData): Promise
 export async function openGameSheet(_: ActionState, fd: FormData): Promise<ActionState> {
   await requireUser();
   const supabase = await createSupabaseServer();
-  const { data, error } = await supabase.rpc("open_scoresheet", { p_game_id: str(fd, "game_id") });
+  const minutes = Number(str(fd, "period_minutes") || 10);
+  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 20) return { error: "Durata unui sfert: între 1 și 20 de minute." };
+  const { data, error } = await supabase.rpc("open_scoresheet", { p_game_id: str(fd, "game_id"), p_period_minutes: minutes });
   if (error) return dbError(error);
   redirect(`/foaie/${data}`);
 }

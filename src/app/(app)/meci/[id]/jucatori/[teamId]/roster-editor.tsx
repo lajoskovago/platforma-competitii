@@ -25,6 +25,7 @@ export function RosterEditor({
   picked: initialPicked,
   numbers: initialNumbers,
   captain: initialCaptain,
+  starters: initialStarters,
   headCoach,
   assistantCoach,
 }: {
@@ -34,6 +35,7 @@ export function RosterEditor({
   picked: string[];
   numbers: Record<string, string>;
   captain: string;
+  starters: string[];
   headCoach: string;
   assistantCoach: string;
 }) {
@@ -44,12 +46,24 @@ export function RosterEditor({
     return n;
   });
   const [captain, setCaptain] = useState(initialCaptain);
+  const [starters, setStarters] = useState(() => new Set(initialStarters));
+  const toggleStarter = (id: string) => {
+    const next = new Set(starters);
+    if (next.has(id)) next.delete(id);
+    else if (next.size < 5) next.add(id);
+    setStarters(next);
+  };
 
   const toggle = (id: string) => {
     const next = new Set(picked);
     if (next.has(id)) {
       next.delete(id);
       if (captain === id) setCaptain("");
+      if (starters.has(id)) {
+        const st = new Set(starters);
+        st.delete(id);
+        setStarters(st);
+      }
     } else if (next.size < MAX) next.add(id);
     setPicked(next);
   };
@@ -122,6 +136,19 @@ export function RosterEditor({
             >
               C
             </button>
+            <button
+              type="button"
+              aria-pressed={starters.has(p.id)}
+              aria-label={`Start: ${p.name}`}
+              onClick={() => toggleStarter(p.id)}
+              disabled={!starters.has(p.id) && starters.size >= 5}
+              className={`flex min-h-11 w-11 items-center justify-center rounded-lg border text-xs font-bold disabled:opacity-30 ${
+                starters.has(p.id) ? "border-sky-600 bg-sky-600 text-white" : "border-slate-300 text-slate-500"
+              }`}
+            >
+              5
+            </button>
+            {starters.has(p.id) && <input type="hidden" name="starter" value={p.id} />}
           </>
         )}
       </div>
@@ -138,7 +165,9 @@ export function RosterEditor({
         <span className={`text-sm font-semibold ${full ? "text-orange-700" : "text-slate-700"}`}>
           {picked.size} / {MAX} jucători aleși
         </span>
-        <span className="text-xs text-slate-500">C = căpitan</span>
+        <span className={`text-xs ${starters.size === 5 ? "text-emerald-700" : "text-slate-500"}`}>
+          5 de start: {starters.size}/5 · C = căpitan
+        </span>
       </div>
 
       <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">

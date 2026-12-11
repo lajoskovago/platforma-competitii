@@ -17,6 +17,7 @@ export type Sheet = {
   away_coach: string | null;
   away_assistant: string | null;
   period: number;
+  period_minutes: number;
   status: string;
   ended_at: string | null;
 };
@@ -29,6 +30,7 @@ export type SheetPlayer = {
   player_id: string | null;
   is_captain: boolean;
   is_starter: boolean;
+  entered_period: number | null;
 };
 
 export type SheetEvent = {
@@ -41,6 +43,7 @@ export type SheetEvent = {
   points: number | null;
   foul: string | null;
   free_throws: number | null;
+  minute: number | null;
   at: string;
 };
 
@@ -172,7 +175,7 @@ export function describeEvent(e: SheetEvent, playersById: Map<string, SheetPlaye
     case "coach_foul":
       return { title: `Greșeală ${e.foul} antrenor${ft}`, team };
     case "timeout":
-      return { title: "Time-out", team };
+      return { title: `Time-out${e.minute ? ` · minutul ${e.minute}` : ""}`, team };
     default:
       return { title: e.kind, team };
   }
@@ -186,4 +189,9 @@ export function newId() {
   b[8] = (b[8] & 0x3f) | 0x80;
   const h = b.map((x) => x.toString(16).padStart(2, "0")).join("");
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+/** Minutes of a period: quarters as set for the game, overtimes 5 minutes (FIBA). */
+export function periodMinutes(period: number, quarterMinutes: number) {
+  return period <= 4 ? quarterMinutes : 5;
 }

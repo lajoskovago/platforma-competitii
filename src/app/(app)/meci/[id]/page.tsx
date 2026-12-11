@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { NominationLine } from "@/components/officials";
 import { OfficialCombobox } from "@/components/official-combobox";
-import { Badge, Card, Field, LinkButton, PageTitle, SectionTitle, inputClass } from "@/components/ui";
+import { Badge, Card, Field, LinkButton, PageTitle, SectionTitle, buttonClass, inputClass } from "@/components/ui";
 import { canAdminRegion, canNominateRegion, requireUser } from "@/lib/auth";
 import {
   NOMINATION_STATUS,
@@ -126,7 +126,14 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
         </Card>
       ))}
 
-      {(user.isAdmin || myNominations.some((n) => n.status !== "rejected")) && bothSidesKnown && <SheetCard g={g} />}
+      {bothSidesKnown &&
+        (user.isAdmin || myNominations.some((n) => n.status !== "rejected") ? (
+          <SheetCard g={g} keeper />
+        ) : (
+          ((g.home_team_id && user.teamIds.has(g.home_team_id)) || (g.away_team_id && user.teamIds.has(g.away_team_id))) && (
+            <SheetCard g={g} keeper={false} />
+          )
+        ))}
 
       <RosterSection
         g={g}
@@ -396,7 +403,7 @@ async function RosterSection({
   const [{ data: rows }, { data: staff }] = await Promise.all([
     supabase
       .from("game_rosters")
-      .select("team_id, jersey_number, is_captain, player:players(first_name, last_name, medical_valid_until)")
+      .select("team_id, jersey_number, is_captain, is_starter, player:players(first_name, last_name, medical_valid_until)")
       .eq("game_id", g.id),
     supabase.from("game_team_staff").select("team_id, head_coach, assistant_coach").eq("game_id", g.id),
   ]);
@@ -429,6 +436,7 @@ async function RosterSection({
                       <span>
                         {fullName(r.player!)}
                         {r.is_captain && <span className="ml-1 font-bold text-orange-700">(C)</span>}
+                        {r.is_starter && <span className="ml-1 rounded bg-sky-100 px-1 text-[10px] text-sky-800">start</span>}
                       </span>
                     </li>
                   ))}
@@ -471,36 +479,74 @@ async function RosterSection({
   );
 }
 
-/** Referees / table officials of the game: open or continue the digital scoresheet. */
-async function SheetCard({ g }: { g: G }) {
+/**
+ * Digital scoresheet card. Officials (and admins): check both lists, set the quarter
+ * length and start the game; then continue the sheet. Coaches / club managers of the
+ * two teams: follow it live and download it.
+ */
+async function SheetCard({ g, keeper }: { g: G; keeper: boolean }) {
   const supabase = await createSupabaseServer();
-  const { data: sheet } = await supabase.from("scoresheets").select("id, status").eq("game_id", g.id).maybeSingle();
+  const [{ data: sheet }, { data: rosters }] = await Promise.all([
+    supabase.from("scoresheets").select("id, status").eq("game_id", g.id).maybeSingle(),
+    keeper ? supabase.from("game_rosters").select("team_id, is_starter").eq("game_id", g.id) : Promise.resolve({ data: [] }),
+  ]);
+  if (!sheet && !keeper) return null;
+  const sides = [g.home, g.away].filter((t): t is NonNullable<G["home"]> => !!t);
   return (
     <Card className="mt-4 border-orange-300">
       <div className="text-xs font-semibold uppercase text-orange-700">Foaia de joc digitală</div>
       {sheet ? (
         <>
           <p className="mt-1 text-sm text-slate-600">
-            {sheet.status === "ended" ? "Meciul a fost încheiat pe foaia digitală." : "Foaia este deschisă. O puteți continua de pe orice telefon."}
+            {sheet.status === "ended" ? "Meciul a fost încheiat pe foaia digitală." : "Meciul este în desfășurare pe foaia digitală."}
           </p>
-          <div className="mt-3">
-            <LinkButton href={`/foaie/${sheet.id}`} full>
-              {sheet.status === "ended" ? "Vezi foaia de joc" : "Continuă foaia de joc"}
-            </LinkButton>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {keeper ? (
+              <LinkButton href={`/foaie/${sheet.id}`} full>
+                {sheet.status === "ended" ? "Deschide foaia de joc" : "Continuă foaia de joc"}
+              </LinkButton>
+            ) : (
+              <LinkButton href={`/foaie/${sheet.id}/live`} full>
+                {sheet.status === "ended" ? "Vezi foaia de joc" : "Urmărește foaia live"}
+              </LinkButton>
+            )}
+            <a href={`/foaie/${sheet.id}/pdf`} className={buttonClass("secondary", true)}>
+              Descarcă foaia (PDF)
+            </a>
           </div>
         </>
       ) : (
         <ActionForm
           action={openGameSheet}
-          className="mt-2 space-y-2"
-          confirm="Deschideți foaia de joc? Jucătorii aleși de antrenori sunt trecuți pe foaie, iar antrenorii nu mai pot modifica lista."
+          className="mt-2 space-y-3"
+          confirm="Începeți meciul? Listele echipelor (12 jucători și cei 5 de start) trec pe foaia de joc, iar antrenorii nu le mai pot modifica."
         >
           <input type="hidden" name="game_id" value={g.id} />
-          <p className="text-sm text-slate-600">
-            Deschideți foaia cu puțin înainte de meci. Jucătorii aleși de antrenori sunt trecuți automat; ceilalți se pot
-            adăuga pe foaie (doar nume și număr).
+          <div className="space-y-1">
+            {sides.map((t) => {
+              const list = (rosters ?? []).filter((r) => r.team_id === t.id);
+              const st = list.filter((r) => r.is_starter).length;
+              return (
+                <div key={t.id} className="flex items-center justify-between gap-2 text-sm">
+                  <span className="min-w-0 truncate">
+                    {t.name}: <strong>{list.length}</strong> jucători ·{" "}
+                    <span className={st === 5 ? "text-emerald-700" : "text-amber-700"}>start {st}/5</span>
+                  </span>
+                  <Link href={`/meci/${g.id}/jucatori/${t.id}`} className="shrink-0 py-1 text-orange-700 underline">
+                    Lista
+                  </Link>
+                </div>
+              );
+            })}
+          </div>
+          <Field label="Durata unui sfert (minute)" hint="Prelungirile au 5 minute.">
+            <input name="period_minutes" type="number" min={1} max={20} defaultValue={10} inputMode="numeric" className={inputClass} />
+          </Field>
+          <SubmitButton>Începe meciul</SubmitButton>
+          <p className="text-xs text-slate-500">
+            Până la început, antrenorii își pot modifica lista și cei 5 de start. Jucătorii care lipsesc se pot adăuga și pe foaie
+            (doar nume și număr).
           </p>
-          <SubmitButton>Deschide foaia de joc</SubmitButton>
         </ActionForm>
       )}
     </Card>

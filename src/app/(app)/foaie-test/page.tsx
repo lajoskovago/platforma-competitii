@@ -61,6 +61,9 @@ export default async function PracticeSheetsPage() {
                 <Link href={`/foaie/${s.id}`} className="min-h-10 rounded-lg bg-orange-600 px-3 py-2 text-sm font-semibold text-white">
                   Deschide
                 </Link>
+                <a href={`/foaie/${s.id}/pdf`} className="min-h-10 rounded-lg px-2 py-2 text-sm text-slate-700 underline">
+                  PDF
+                </a>
                 {(s.created_by === user.id || user.isAdmin) && (
                   <ActionForm action={deletePracticeSheet} className="" confirm="Ștergeți acest meci de test?">
                     <input type="hidden" name="sheet_id" value={s.id} />

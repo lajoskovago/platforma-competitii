@@ -64,6 +64,9 @@ export function TeamEditor({ initial, club }: { initial: SheetData; club: Record
           ← Foaia de joc
         </Link>
         <SyncBadge online={s.online} pending={s.pendingCount} />
+        <a href={`/foaie/${sheet.id}/pdf`} className="min-h-10 rounded-lg bg-white/10 px-3 py-2 text-sm font-semibold">
+          PDF
+        </a>
       </header>
 
       <div className="mx-auto max-w-xl p-3">
@@ -85,6 +88,13 @@ export function TeamEditor({ initial, club }: { initial: SheetData; club: Record
         {msg.error && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{msg.error}</p>}
         {msg.ok && <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">{msg.ok}</p>}
 
+        {sheet.game_id && (
+          <p className="mt-3 rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900">
+            După începerea meciului, lista se corectează doar aici, de arbitri sau oficialii de masă (de ex. dacă antrenorul a
+            greșit un jucător, un număr sau cei 5 de start).
+          </p>
+        )}
+
         <div className="mt-3 flex items-center justify-between text-sm">
           <span className="font-semibold">{list.length} / 12 jucători</span>
           <span className={starters === 5 ? "text-emerald-700" : "text-amber-700"}>5 de start: {starters}/5</span>
@@ -104,7 +114,12 @@ export function TeamEditor({ initial, club }: { initial: SheetData; club: Record
               />
               <span className="min-w-0 flex-1 truncate text-sm font-medium">{p.name}</span>
               <button
-                onClick={() => void run(() => supabase.from("sheet_players").update({ is_starter: !p.is_starter }).eq("id", p.id))}
+                onClick={() => {
+                  if (!p.is_starter && starters >= 5) {
+                    return setMsg({ error: "Sunt deja 5 jucători de start: scoateți întâi pe cel greșit, apoi alegeți-l pe cel corect." });
+                  }
+                  void run(() => supabase.from("sheet_players").update({ is_starter: !p.is_starter }).eq("id", p.id));
+                }}
                 className={`min-h-11 rounded-lg px-2 text-xs font-semibold ${p.is_starter ? "bg-sky-600 text-white" : "bg-slate-100 text-slate-600"}`}
                 title="În cei 5 de start"
               >

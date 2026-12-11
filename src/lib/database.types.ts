@@ -441,14 +441,14 @@ isOneToOne: false
                   ]
                 },"game_rosters": {
                   Row: {
-                    "added_at": string,"added_by": string | null,"game_id": string,"is_captain": boolean,"jersey_number": string,"player_id": string,"team_id": string
+                    "added_at": string,"added_by": string | null,"game_id": string,"is_captain": boolean,"is_starter": boolean,"jersey_number": string,"player_id": string,"team_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "added_at"?: string,"added_by"?: string | null,"game_id": string,"is_captain"?: boolean,"jersey_number": string,"player_id": string,"team_id": string
+                    "added_at"?: string,"added_by"?: string | null,"game_id": string,"is_captain"?: boolean,"is_starter"?: boolean,"jersey_number": string,"player_id": string,"team_id": string
                   }
                   Update: {
-                    "added_at"?: string,"added_by"?: string | null,"game_id"?: string,"is_captain"?: boolean,"jersey_number"?: string,"player_id"?: string,"team_id"?: string
+                    "added_at"?: string,"added_by"?: string | null,"game_id"?: string,"is_captain"?: boolean,"is_starter"?: boolean,"jersey_number"?: string,"player_id"?: string,"team_id"?: string
                   }
                   Relationships: [
                     {
@@ -547,14 +547,14 @@ isOneToOne: false
                   ]
                 },"scoresheets": {
                   Row: {
-                    "away_assistant": string | null,"away_coach": string | null,"away_name": string,"created_at": string,"created_by": string | null,"ended_at": string | null,"game_id": string | null,"home_assistant": string | null,"home_coach": string | null,"home_name": string,"id": string,"is_practice": boolean,"period": number,"status": string,"updated_at": string
+                    "away_assistant": string | null,"away_coach": string | null,"away_name": string,"created_at": string,"created_by": string | null,"ended_at": string | null,"game_id": string | null,"home_assistant": string | null,"home_coach": string | null,"home_name": string,"id": string,"is_practice": boolean,"period": number,"period_minutes": number,"status": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "away_assistant"?: string | null,"away_coach"?: string | null,"away_name": string,"created_at"?: string,"created_by"?: string | null,"ended_at"?: string | null,"game_id"?: string | null,"home_assistant"?: string | null,"home_coach"?: string | null,"home_name": string,"id"?: string,"is_practice"?: boolean,"period"?: number,"status"?: string,"updated_at"?: string
+                    "away_assistant"?: string | null,"away_coach"?: string | null,"away_name": string,"created_at"?: string,"created_by"?: string | null,"ended_at"?: string | null,"game_id"?: string | null,"home_assistant"?: string | null,"home_coach"?: string | null,"home_name": string,"id"?: string,"is_practice"?: boolean,"period"?: number,"period_minutes"?: number,"status"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "away_assistant"?: string | null,"away_coach"?: string | null,"away_name"?: string,"created_at"?: string,"created_by"?: string | null,"ended_at"?: string | null,"game_id"?: string | null,"home_assistant"?: string | null,"home_coach"?: string | null,"home_name"?: string,"id"?: string,"is_practice"?: boolean,"period"?: number,"status"?: string,"updated_at"?: string
+                    "away_assistant"?: string | null,"away_coach"?: string | null,"away_name"?: string,"created_at"?: string,"created_by"?: string | null,"ended_at"?: string | null,"game_id"?: string | null,"home_assistant"?: string | null,"home_coach"?: string | null,"home_name"?: string,"id"?: string,"is_practice"?: boolean,"period"?: number,"period_minutes"?: number,"status"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -585,14 +585,14 @@ isOneToOne: true
                   ]
                 },"sheet_players": {
                   Row: {
-                    "created_at": string,"id": string,"is_captain": boolean,"is_starter": boolean,"jersey_number": string,"name": string,"player_id": string | null,"sheet_id": string,"side": string
+                    "created_at": string,"entered_period": number | null,"id": string,"is_captain": boolean,"is_starter": boolean,"jersey_number": string,"name": string,"player_id": string | null,"sheet_id": string,"side": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"is_captain"?: boolean,"is_starter"?: boolean,"jersey_number": string,"name": string,"player_id"?: string | null,"sheet_id": string,"side": string
+                    "created_at"?: string,"entered_period"?: number | null,"id"?: string,"is_captain"?: boolean,"is_starter"?: boolean,"jersey_number": string,"name": string,"player_id"?: string | null,"sheet_id": string,"side": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"is_captain"?: boolean,"is_starter"?: boolean,"jersey_number"?: string,"name"?: string,"player_id"?: string | null,"sheet_id"?: string,"side"?: string
+                    "created_at"?: string,"entered_period"?: number | null,"id"?: string,"is_captain"?: boolean,"is_starter"?: boolean,"jersey_number"?: string,"name"?: string,"player_id"?: string | null,"sheet_id"?: string,"side"?: string
                   }
                   Relationships: [
                     {
@@ -611,14 +611,14 @@ isOneToOne: false
                   ]
                 },"sheet_events": {
                   Row: {
-                    "at": string,"created_by": string | null,"foul": string | null,"free_throws": number | null,"id": string,"kind": string,"period": number,"points": number | null,"sheet_id": string,"sheet_player_id": string | null,"side": string,"updated_at": string
+                    "at": string,"created_by": string | null,"foul": string | null,"free_throws": number | null,"id": string,"kind": string,"minute": number | null,"period": number,"points": number | null,"sheet_id": string,"sheet_player_id": string | null,"side": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "at"?: string,"created_by"?: string | null,"foul"?: string | null,"free_throws"?: number | null,"id": string,"kind": string,"period": number,"points"?: number | null,"sheet_id": string,"sheet_player_id"?: string | null,"side": string,"updated_at"?: string
+                    "at"?: string,"created_by"?: string | null,"foul"?: string | null,"free_throws"?: number | null,"id": string,"kind": string,"minute"?: number | null,"period": number,"points"?: number | null,"sheet_id": string,"sheet_player_id"?: string | null,"side": string,"updated_at"?: string
                   }
                   Update: {
-                    "at"?: string,"created_by"?: string | null,"foul"?: string | null,"free_throws"?: number | null,"id"?: string,"kind"?: string,"period"?: number,"points"?: number | null,"sheet_id"?: string,"sheet_player_id"?: string | null,"side"?: string,"updated_at"?: string
+                    "at"?: string,"created_by"?: string | null,"foul"?: string | null,"free_throws"?: number | null,"id"?: string,"kind"?: string,"minute"?: number | null,"period"?: number,"points"?: number | null,"sheet_id"?: string,"sheet_player_id"?: string | null,"side"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1421,6 +1421,9 @@ isOneToOne: false
                 }
           }
           Functions: {
+"can_view_sheet":
+{ Args: { "p_sheet_id": string }; Returns: boolean
+                           },
 "create_practice_sheet":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -1434,7 +1437,7 @@ isOneToOne: false
 { Args: { "p_first": string,"p_game_id": string,"p_jersey": string,"p_last": string,"p_team_id": string }; Returns: string
                            },
 "open_scoresheet":
-{ Args: { "p_game_id": string }; Returns: string
+{ Args: { "p_game_id": string,"p_period_minutes"?: number }; Returns: string
                            },
 "can_keep_sheet":
 { Args: { "p_sheet_id": string }; Returns: boolean

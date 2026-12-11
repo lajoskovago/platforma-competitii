@@ -34,7 +34,7 @@ export default async function RosterPage({ params }: PageProps<"/meci/[id]/jucat
       .eq("club_id", team.club_id)
       .order("last_name")
       .order("first_name"),
-    supabase.from("game_rosters").select("player_id, jersey_number, is_captain").eq("game_id", id).eq("team_id", teamId),
+    supabase.from("game_rosters").select("player_id, jersey_number, is_captain, is_starter").eq("game_id", id).eq("team_id", teamId),
     supabase.from("game_team_staff").select("head_coach, assistant_coach").eq("game_id", id).eq("team_id", teamId).maybeSingle(),
     supabase.from("team_coaches").select("user_id").eq("team_id", teamId),
   ]);
@@ -119,6 +119,7 @@ export default async function RosterPage({ params }: PageProps<"/meci/[id]/jucat
           picked={[...onRoster.keys()]}
           numbers={Object.fromEntries((roster ?? []).map((r) => [r.player_id, r.jersey_number]))}
           captain={(roster ?? []).find((r) => r.is_captain)?.player_id ?? ""}
+          starters={(roster ?? []).filter((r) => r.is_starter).map((r) => r.player_id)}
           headCoach={headCoach}
           assistantCoach={staff?.assistant_coach ?? ""}
         />

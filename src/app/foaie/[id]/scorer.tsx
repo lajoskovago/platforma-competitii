@@ -9,6 +9,7 @@ import {
   derive,
   describeEvent,
   periodLabel,
+  periodMinutes,
   periodShort,
   shortPlayerName,
   sortEvents,
@@ -23,6 +24,7 @@ type Modal =
   | { type: "player"; player: SheetPlayer; foul?: string }
   | { type: "coach"; side: Side; foul?: string }
   | { type: "period" }
+  | { type: "timeout"; side: Side }
   | null;
 
 export function Scorer({ initial, back }: { initial: SheetData; back: string }) {
@@ -67,7 +69,18 @@ export function Scorer({ initial, back }: { initial: SheetData; back: string }) 
   const timeout = (side: Side) => {
     const t = d.timeouts[side];
     if (t.used >= t.limit && !confirm(`${name(side)} a folosit deja ${t.used} time-out-uri în ${t.label} (maxim ${t.limit}). Înregistrați oricum?`)) return;
-    record({ kind: "timeout", side, sheet_player_id: null, points: null, foul: null, free_throws: null });
+    setModal({ type: "timeout", side });
+  };
+
+  /** "player in": marked by the scorer when a substitute enters (starters are in from the start) */
+  const setEntered = async (p: SheetPlayer, entered: boolean) => {
+    const { error } = await s.supabase
+      .from("sheet_players")
+      .update({ entered_period: entered ? sheet.period : null })
+      .eq("id", p.id);
+    if (error) alert(error.message);
+    setModal(null);
+    await s.reload();
   };
 
   const tie = d.score.home === d.score.away;
@@ -191,8 +204,13 @@ export function Scorer({ initial, back }: { initial: SheetData; back: string }) 
                       l.out ? "bg-red-50 ring-red-300" : "bg-white ring-slate-200"
                     }`}
                   >
-                    <span className={`flex size-11 shrink-0 items-center justify-center rounded-lg font-mono text-xl font-bold text-white ${l.out ? "bg-red-500" : "bg-slate-900"}`}>
+                    <span
+                      className={`relative flex size-11 shrink-0 items-center justify-center rounded-lg font-mono text-xl font-bold ${
+                        l.out ? "bg-red-500 text-white" : p.entered_period ? "bg-slate-900 text-white" : "border-2 border-dashed border-slate-300 bg-white text-slate-400"
+                      }`}
+                    >
                       {p.jersey_number}
+                      {p.is_starter && <span className="absolute -right-1 -top-1 rounded-full bg-sky-600 px-1 text-[9px] text-white">5</span>}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold leading-tight">
@@ -279,6 +297,9 @@ export function Scorer({ initial, back }: { initial: SheetData; back: string }) 
                 player={modal.player}
                 team={name(modal.player.side as Side)}
                 out={d.line.get(modal.player.id)?.out ?? null}
+                current={players.find((x) => x.id === modal.player.id) ?? modal.player}
+                hasActions={events.some((e) => e.sheet_player_id === modal.player.id)}
+                setEntered={(v) => setEntered(modal.player, v)}
                 foul={modal.foul}
                 pickFoul={(foul) => setModal({ ...modal, foul })}
                 onScore={(points) =>
@@ -315,6 +336,27 @@ export function Scorer({ initial, back }: { initial: SheetData; back: string }) 
                 <CloseButton close={() => setModal(null)} />
               </div>
             )}
+            {modal.type === "timeout" && (
+              <div>
+                <h3 className="text-lg font-bold">Time-out · {name(modal.side)}</h3>
+                <p className="text-xs text-slate-500">În ce minut al perioadei ({periodLabel(sheet.period).toLowerCase()})?</p>
+                <div className="mt-3 grid grid-cols-5 gap-2">
+                  {Array.from({ length: periodMinutes(sheet.period, sheet.period_minutes) }, (_, i) => i + 1).map((m) => (
+                    <button
+                      key={m}
+                      onClick={() =>
+                        record({ kind: "timeout", side: modal.side, sheet_player_id: null, points: null, foul: null, free_throws: null, minute: m })
+                      }
+                      className="min-h-14 rounded-xl bg-slate-900 text-xl font-bold text-white active:bg-slate-700"
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1 text-xs text-slate-500">Minutul în curs: dacă au trecut 6:20 din sfert, alegeți 7.</p>
+                <CloseButton close={() => setModal(null)} />
+              </div>
+            )}
             {modal.type === "period" && (
               <div>
                 <h3 className="text-lg font-bold">Perioada de joc</h3>
@@ -346,6 +388,9 @@ export function Scorer({ initial, back }: { initial: SheetData; back: string }) 
 
 function PlayerActions({
   player,
+  current,
+  hasActions,
+  setEntered,
   team,
   out,
   foul,
@@ -355,6 +400,9 @@ function PlayerActions({
   close,
 }: {
   player: SheetPlayer;
+  current: SheetPlayer;
+  hasActions: boolean;
+  setEntered: (v: boolean) => void;
   team: string;
   out: string | null;
   foul?: string;
@@ -370,6 +418,23 @@ function PlayerActions({
       </h3>
       <p className="text-xs text-slate-500">{team}</p>
       {out && <p className="mt-2 rounded-lg bg-red-100 px-3 py-2 text-sm font-semibold text-red-800">Atenție: {out}. Jucătorul nu mai poate juca.</p>}
+      {!foul &&
+        (current.entered_period ? (
+          <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-slate-100 px-3 py-2 text-sm">
+            <span>
+              {current.is_starter ? "În cei 5 de start" : `A intrat în joc (${periodShort(current.entered_period)})`}
+            </span>
+            {!current.is_starter && !hasActions && (
+              <button onClick={() => setEntered(false)} className="min-h-9 text-xs font-semibold text-red-700">
+                Anulează intrarea
+              </button>
+            )}
+          </div>
+        ) : (
+          <button onClick={() => setEntered(true)} className="mt-2 min-h-12 w-full rounded-xl bg-sky-600 font-semibold text-white active:bg-sky-800">
+            ✕ A intrat în joc
+          </button>
+        ))}
       {!foul ? (
         <>
           <div className="mt-3 grid grid-cols-3 gap-2">

@@ -35,13 +35,13 @@ set local role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
 select public.roster_quick_add((select id from g), (select ubt from g), 'Rapid', 'Jucător', '8');
 select pg_temp.check((select licence is null and birth_date is null and gender = 'M' from players where last_name = 'Jucător'), 'quick player without licence');
-select pg_temp.expect_fail($q$select public.open_scoresheet((select id from g))$q$, 'coach opens the sheet');
+select pg_temp.expect_fail($q$select public.open_scoresheet((select id from g), 8)$q$, 'coach opens the sheet');
 
 -- scorer opens: list copied, coaches locked out, second open returns the same sheet
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f3');
-create temp table sh as select public.open_scoresheet((select id from g)) as id;
+create temp table sh as select public.open_scoresheet((select id from g), 8) as id;
 select pg_temp.check((select count(*) from sheet_players where sheet_id = (select id from sh)) = 1, 'roster copied');
-select pg_temp.check((select public.open_scoresheet((select id from g))) = (select id from sh), 'open twice = same sheet');
+select pg_temp.check((select public.open_scoresheet((select id from g), 8)) = (select id from sh), 'open twice = same sheet');
 select pg_temp.check((select scoresheet_started_at is not null from games where id = (select id from g)), 'game marked started');
 select public.sheet_quick_add((select id from sh), 'away', 'Ion', 'Oaspete', '4');
 select pg_temp.check((select count(*) from players where last_name = 'Oaspete' and club_id = (select club_id from teams where id = (select bes from g))) = 1,
@@ -63,13 +63,18 @@ grant select on ev to authenticated;
 insert into sheet_events (id, sheet_id, period, side, sheet_player_id, kind, points) select ev.id, (select id from sh), 1, 'away', pl.away, 'score', 2 from ev, pl;
 insert into sheet_events (id, sheet_id, period, side, sheet_player_id, kind, points) select ev.id, (select id from sh), 1, 'away', pl.away, 'score', 2 from ev, pl
   on conflict (id) do nothing;
+select pg_temp.check((select entered_period = 1 from sheet_players where id = (select away from pl)), 'first action marks player in');
+select pg_temp.check((select period_minutes = 8 from scoresheets where id = (select id from sh)), 'quarter length');
+insert into sheet_events (id, sheet_id, period, side, kind, minute) select gen_random_uuid(), (select id from sh), 2, 'away', 'timeout', 7;
 select pg_temp.expect_fail($q$select public.end_scoresheet((select id from sh))$q$, 'end on a tie');
 insert into sheet_events (id, sheet_id, period, side, sheet_player_id, kind, points)
   select gen_random_uuid(), (select id from sh), 4, 'home', home, 'score', 3 from pl;
 
 -- other people
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
-select pg_temp.check((select count(*) from scoresheets where id = (select id from sh)) = 0, 'coach cannot see the sheet');
+select pg_temp.check((select count(*) from scoresheets where id = (select id from sh)) = 1, 'coach follows the sheet');
+select pg_temp.check((select count(*) from sheet_events where sheet_id = (select id from sh)) = 4, 'coach sees the actions');
+select pg_temp.expect_fail($q$insert into sheet_events (id, sheet_id, period, side, kind) select gen_random_uuid(), (select id from sh), 1, 'home', 'timeout'$q$, 'coach records');
 select pg_temp.expect_fail($q$select public.save_game_roster((select id from g), (select ubt from g), '[]'::jsonb, null, null)$q$, 'coach list locked');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f4');
 select pg_temp.check((select count(*) from sheet_events where sheet_id = (select id from sh)) = 0, 'official of another game sees nothing');
@@ -83,6 +88,19 @@ select pg_temp.check((select status = 'played' and home_score = 5 and away_score
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f2');
 update players set birth_date = '2016-04-04' where last_name = 'Jucător';
 select pg_temp.check((select licence ~ '^2016-[0-9]{5}$' from players where last_name = 'Jucător'), 'licence once birth date known');
+
+-- officials correct the starting five on a practice sheet: max 5, the entry mark follows the actions
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000f4');
+create temp table pr0 as select public.create_practice_sheet() as id;
+grant select on pr0 to authenticated;
+select pg_temp.expect_fail($q$update sheet_players set is_starter = true where sheet_id = (select id from pr0) and side = 'home' and jersey_number = '9'$q$, 'sixth starter');
+insert into sheet_events (id, sheet_id, period, side, sheet_player_id, kind, points)
+  select gen_random_uuid(), (select id from pr0), 2, 'home', id, 'score', 2 from sheet_players where sheet_id = (select id from pr0) and side = 'home' and jersey_number = '8';
+update sheet_players set is_starter = false where sheet_id = (select id from pr0) and side = 'home' and jersey_number in ('7', '8');
+select pg_temp.check((select entered_period is null from sheet_players where sheet_id = (select id from pr0) and side = 'home' and jersey_number = '7'), 'removed starter without actions: not in');
+select pg_temp.check((select entered_period = 2 from sheet_players where sheet_id = (select id from pr0) and side = 'home' and jersey_number = '8'), 'removed starter with actions: in from that period');
+update sheet_players set is_starter = true where sheet_id = (select id from pr0) and side = 'home' and jersey_number = '9';
+select pg_temp.check((select count(*) from sheet_players where sheet_id = (select id from pr0) and side = 'home' and is_starter) = 4, 'starters corrected');
 
 -- practice sheets: officials only, shared between officials
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
