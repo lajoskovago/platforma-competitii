@@ -20,59 +20,91 @@ function season() {
   return `${y}–${y + 1}`;
 }
 
-/** Public home page: news, latest results, next games and the championships. */
+/** Public home page: category shortcuts, next games, latest results, news and the championships. */
 export default async function PublicHomePage() {
   const supabase = createSupabasePublic();
   const cutoff = new Date(upcomingCutoff()).toISOString();
 
   const [newsRes, recentRes, upcomingRes, playedRes, groupsRes, nationalRes, clubsRes] = await Promise.all([
     supabase.from("news").select("*").order("published_at", { ascending: false }).limit(3),
-    supabase.from("public_games").select("*").eq("is_done", true).order("starts_at", { ascending: false }).limit(6),
-    supabase.from("public_games").select("*").gte("starts_at", cutoff).order("starts_at").limit(6),
+    supabase.from("public_games").select("*").eq("is_done", true).order("starts_at", { ascending: false }).limit(8),
+    supabase.from("public_games").select("*").gte("starts_at", cutoff).eq("is_done", false).order("starts_at").limit(8),
     supabase.from("public_games").select("id", { count: "exact", head: true }).eq("is_done", true),
-    supabase.from("public_groups").select("category_code, category_name, category_sort").limit(1000),
-    supabase.from("public_games").select("category_code").eq("category_scope", "national").limit(2000),
+    supabase.from("public_groups").select("category_code, category_name, category_sort, tournament_name, group_id").limit(1000),
+    supabase.from("public_games").select("category_code, category_name").eq("category_scope", "national").limit(2000),
     supabase.from("public_clubs").select("id", { count: "exact", head: true }),
   ]);
 
   const news = (newsRes.data ?? []) as News[];
-  const regional = [...new Map((groupsRes.data ?? []).map((g) => [g.category_code, g] as const)).values()].sort(
-    (a, b) => (a.category_sort ?? 0) - (b.category_sort ?? 0),
-  );
+  // per regional category: its latest tournament ("Turneul 2") and how many groups it has
+  const byCategory = new Map<string, { code: string; name: string; sort: number; tournament: string; groups: Set<string> }>();
+  for (const g of groupsRes.data ?? []) {
+    if (!g.category_code) continue;
+    const cur = byCategory.get(g.category_code);
+    const t = g.tournament_name ?? "";
+    if (!cur || t.localeCompare(cur.tournament, "ro", { numeric: true }) > 0) {
+      byCategory.set(g.category_code, {
+        code: g.category_code,
+        name: g.category_name ?? g.category_code,
+        sort: g.category_sort ?? 0,
+        tournament: t,
+        groups: new Set(g.group_id ? [g.group_id] : []),
+      });
+    } else if (t === cur.tournament && g.group_id) cur.groups.add(g.group_id);
+  }
+  const regional = [...byCategory.values()].sort((a, b) => a.sort - b.sort);
   const nationalCount = new Set((nationalRes.data ?? []).map((g) => g.category_code)).size;
+  const upcoming = (upcomingRes.data ?? []) as PublicGame[];
+  const recent = (recentRes.data ?? []) as PublicGame[];
 
   return (
     <>
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-950 via-brand-900 to-brand-800 px-6 py-10 text-white shadow-xl sm:px-10 sm:py-14">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-950 via-brand-900 to-brand-800 px-5 py-6 text-white shadow-xl sm:px-10 sm:py-10">
         <CourtLines />
         <div aria-hidden className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-brand-500/40 blur-3xl" />
-        <div aria-hidden className="absolute -bottom-32 left-1/3 h-72 w-72 rounded-full bg-live-600/20 blur-3xl" />
         <div className="relative">
           <p className="font-display text-sm font-bold tracking-[0.18em] text-accent-400 uppercase">Sezonul {season()}</p>
-          <h1 className="mt-2 max-w-2xl font-display text-5xl leading-[0.95] font-extrabold tracking-wide uppercase sm:text-7xl">
+          <h1 className="mt-1 font-display text-4xl leading-[0.95] font-extrabold tracking-wide uppercase sm:text-6xl">
             Baschet juvenil
           </h1>
-          <p className="mt-4 max-w-xl text-base text-slate-300 sm:text-lg">
+          <p className="mt-2 hidden max-w-xl text-base text-brand-100 sm:block sm:text-lg">
             Rezultate, clasamente și programul meciurilor din campionatele regionale și din Campionatul Național.
           </p>
-          <div className="mt-6 flex flex-wrap gap-2">
-            <Link href="/regional" className="rounded-full bg-accent-400 px-5 py-2.5 text-sm font-bold text-brand-900 shadow-sm hover:bg-accent-300">
-              Campionate regionale
-            </Link>
-            <Link
-              href="/campionatul-national"
-              className="rounded-full bg-white/10 px-5 py-2.5 text-sm font-semibold ring-1 ring-white/20 hover:bg-white/20"
-            >
-              Campionatul Național
-            </Link>
-          </div>
-          <dl className="mt-8 grid max-w-lg grid-cols-3 gap-3">
+          <dl className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-brand-100">
             <Stat value={playedRes.count ?? 0} label="meciuri jucate" />
             <Stat value={regional.length + nationalCount} label="campionate" />
             <Stat value={clubsRes.count ?? 0} label="cluburi" />
           </dl>
         </div>
       </section>
+
+      <nav aria-label="Categorii" className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1">
+        {regional.map((c) => (
+          <Link
+            key={c.code}
+            href={`/campionat/${c.code}`}
+            className="shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 font-display text-base font-bold tracking-wide text-brand-900 shadow-sm hover:border-brand-300"
+          >
+            {c.code}
+          </Link>
+        ))}
+        {nationalCount > 0 && (
+          <Link
+            href="/campionatul-national"
+            className="shrink-0 rounded-full border border-live-600/30 bg-white px-3.5 py-1.5 font-display text-base font-bold tracking-wide text-live-700 shadow-sm hover:border-live-600"
+          >
+            Național
+          </Link>
+        )}
+      </nav>
+
+      <SiteSection title="Următoarele meciuri" link={{ href: "/program", label: "Tot programul" }}>
+        <GameGrid games={upcoming} byDay empty="Nu sunt meciuri programate în perioada următoare." />
+      </SiteSection>
+
+      <SiteSection title="Rezultate recente" link={{ href: "/program?vedere=rezultate", label: "Toate rezultatele" }}>
+        <GameGrid games={recent} byDay empty="Nu s-a jucat încă niciun meci." />
+      </SiteSection>
 
       {news.length > 0 && (
         <SiteSection title="Știri" link={{ href: "/stiri", label: "Toate știrile" }}>
@@ -89,26 +121,23 @@ export default async function PublicHomePage() {
         </SiteSection>
       )}
 
-      <SiteSection title="Rezultate recente" link={{ href: "/program?vedere=rezultate", label: "Toate rezultatele" }}>
-        <GameGrid games={(recentRes.data ?? []) as PublicGame[]} empty="Nu s-a jucat încă niciun meci." />
-      </SiteSection>
-
-      <SiteSection title="Următoarele meciuri" link={{ href: "/program", label: "Tot programul" }}>
-        <GameGrid games={(upcomingRes.data ?? []) as PublicGame[]} empty="Nu sunt meciuri programate în perioada următoare." />
-      </SiteSection>
-
       {regional.length > 0 && (
         <SiteSection title="Campionate regionale" link={{ href: "/regional", label: "Toate" }}>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
             {regional.map((c) => (
               <Link
-                key={c.category_code}
-                href={`/campionat/${c.category_code}`}
+                key={c.code}
+                href={`/campionat/${c.code}`}
                 className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm transition hover:border-brand-300 hover:shadow-md"
               >
-                <span>
-                  <span className="block text-lg font-extrabold tracking-tight text-slate-900">{c.category_code}</span>
-                  <span className="block text-xs text-slate-500">{c.category_name}</span>
+                <span className="min-w-0">
+                  <span className="block font-display text-2xl leading-none font-extrabold tracking-wide text-brand-900">{c.code}</span>
+                  <span className="mt-1 block truncate text-xs text-slate-500">{c.name}</span>
+                  {c.tournament && (
+                    <span className="mt-1 block text-xs font-semibold text-brand-700">
+                      {c.tournament} · {c.groups.size} {c.groups.size === 1 ? "grupă" : "grupe"}
+                    </span>
+                  )}
                 </span>
                 <span className="text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-brand-600">→</span>
               </Link>
@@ -122,10 +151,10 @@ export default async function PublicHomePage() {
 
 function Stat({ value, label }: { value: number; label: string }) {
   return (
-    <div className="rounded-2xl bg-white/5 px-3 py-2.5 ring-1 ring-white/10">
+    <div className="flex items-baseline gap-1.5">
       <dt className="sr-only">{label}</dt>
-      <dd className="font-display text-3xl font-extrabold text-accent-400 tabular-nums">{value}</dd>
-      <dd className="text-xs text-brand-100">{label}</dd>
+      <dd className="font-display text-2xl font-extrabold text-accent-400 tabular-nums">{value}</dd>
+      <dd aria-hidden>{label}</dd>
     </div>
   );
 }

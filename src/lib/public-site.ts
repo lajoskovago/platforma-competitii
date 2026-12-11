@@ -64,3 +64,13 @@ export function shortDay(ts: string) {
 export function longDay(ts: string) {
   return longDate.format(new Date(ts));
 }
+
+/** Group name for the public site, without region tags such as "(SR5)" or "(SR5 + SR6)". */
+export function publicGroupName(name: string | null | undefined) {
+  return (name ?? "").replace(/\s*\((?:SR\d+(?:\s*[+,/]\s*SR\d+)*|mixt)\)/gi, "").trim();
+}
+
+/** A side not decided yet ("Învinsă SF1"): no team, no external name, only the label. */
+export function isPlaceholderSide(g: PublicGame, side: "home" | "away") {
+  return side === "home" ? !g.home_team_id && g.home_name === g.home_label : !g.away_team_id && g.away_name === g.away_label;
+}

@@ -6,7 +6,7 @@ import { StandingsTable } from "@/components/public/standings";
 import { ChipLinks, LinkTabs } from "@/components/public/tabs";
 import { APP_NAME } from "@/lib/brand";
 import { formatDateRange, mapsLink } from "@/lib/format";
-import { toRankGame, type PublicGame, type PublicGroup } from "@/lib/public-site";
+import { publicGroupName, toRankGame, type PublicGame, type PublicGroup } from "@/lib/public-site";
 import { rankGroup } from "@/lib/ranking";
 import { createSupabasePublic } from "@/lib/supabase/public";
 
@@ -145,12 +145,12 @@ export default async function ChampionshipPage({ params, searchParams }: PagePro
                 tab === "rezultate"
                   ? all
                     ? "Niciun rezultat încă în acest turneu."
-                    : `Fără rezultate încă: ${none.map((g) => g.group_name).join(", ")}.`
+                    : `Fără rezultate încă: ${none.map((g) => publicGroupName(g.group_name)).join(", ")}.`
                   : all
                     ? games.length
                       ? "Toate meciurile turneului s-au jucat."
                       : "Programul turneului nu este publicat încă."
-                    : `Fără meciuri programate: ${none.map((g) => g.group_name).join(", ")}.`;
+                    : `Fără meciuri programate: ${none.map((g) => publicGroupName(g.group_name)).join(", ")}.`;
               return <p className="rounded-2xl border border-dashed border-slate-300 p-5 text-center text-sm text-slate-500">{text}</p>;
             })()}
           </div>
@@ -165,7 +165,7 @@ function GroupHeader({ g, status }: { g: PublicGroup; status: string | null }) {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-bold text-slate-900">{g.group_name}</h2>
+        <h2 className="text-lg font-bold text-slate-900">{publicGroupName(g.group_name)}</h2>
         <span className="flex gap-1.5">
           {status && (
             <span

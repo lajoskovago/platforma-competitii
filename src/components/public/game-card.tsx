@@ -1,20 +1,13 @@
 import Link from "next/link";
 import { MapPin } from "lucide-react";
 import { formatTime, mapsLink } from "@/lib/format";
-import { gameScore, shortDay, type PublicGame } from "@/lib/public-site";
+import { gameScore, isPlaceholderSide, publicGroupName, shortDay, type PublicGame } from "@/lib/public-site";
 import { TeamMark } from "./team-mark";
 
-/**
- * Where a game belongs: "U12M · Turneul 1 · Grupa 2 · Meci 1" in mixed lists;
- * only the game's label inside one championship (the group is shown around the list).
- */
-function context(g: PublicGame, showCategory: boolean) {
-  const parts = [
-    showCategory ? (g.category_scope === "national" ? `${g.category_name}` : g.category_code) : null,
-    showCategory && g.group_name ? `${g.tournament_name} · ${g.group_name}` : null,
-    g.label,
-  ].filter(Boolean);
-  return parts.join(" · ");
+/** "Turneul 2 · Grupa C" (mixed lists only; inside one championship the group is shown around the list). */
+function stage(g: PublicGame, showCategory: boolean) {
+  if (!showCategory || !g.group_name) return null;
+  return [g.tournament_name, publicGroupName(g.group_name)].filter(Boolean).join(" · ");
 }
 
 function categoryHref(g: PublicGame) {
@@ -32,21 +25,24 @@ export function GameCard({ g, showCategory = true, showDate = true }: { g: Publi
     <article className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex items-start justify-between gap-2">
         <Link href={categoryHref(g)} className="min-w-0 text-xs text-slate-500 hover:text-slate-800">
-          {showCategory && (
-            <span
-              className={`mr-1.5 inline-flex rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${
-                national ? "bg-sky-100 text-sky-800" : "bg-brand-100 text-brand-800"
-              }`}
-            >
-              {national ? "Național" : "Regional"}
-            </span>
-          )}
-          {context(g, showCategory)}
+          <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            {showCategory && (
+              <span
+                className={`inline-flex rounded-md px-1.5 py-0.5 text-[11px] font-bold ${
+                  national ? "bg-live-600/10 text-live-700" : "bg-brand-100 text-brand-800"
+                }`}
+              >
+                {national ? g.category_name : g.category_code}
+              </span>
+            )}
+            {stage(g, showCategory) && <span className="truncate">{stage(g, showCategory)}</span>}
+          </span>
+          {g.label && <span className="mt-0.5 block truncate font-medium text-slate-600">{g.label}</span>}
         </Link>
         {score ? (
           <span
             className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
-              score.forfeit ? "bg-amber-100 text-amber-800" : "bg-slate-900 text-white"
+              score.forfeit ? "bg-amber-100 text-amber-800" : "bg-brand-900 text-white"
             }`}
           >
             {score.forfeit ? "Neprezentare" : "Final"}
@@ -54,21 +50,37 @@ export function GameCard({ g, showCategory = true, showDate = true }: { g: Publi
         ) : g.is_done ? (
           <span className="shrink-0 text-[11px] font-semibold uppercase text-slate-400">Jucat</span>
         ) : (
-          <span className="shrink-0 rounded-md bg-emerald-50 px-1.5 py-0.5 text-xs font-semibold text-emerald-700">
+          <span className="shrink-0 rounded-md bg-accent-400 px-2 py-0.5 font-display text-base font-bold text-brand-900 tabular-nums">
             {formatTime(g.starts_at!)}
           </span>
         )}
       </div>
 
       <div className="mt-3 space-y-2">
-        <TeamLine name={g.home_name} score={score?.home} won={homeWon} lost={awayWon} absent={score?.forfeit === "home"} />
-        <TeamLine name={g.away_name} score={score?.away} won={awayWon} lost={homeWon} absent={score?.forfeit === "away"} />
+        <TeamLine
+          name={g.home_name}
+          score={score?.home}
+          won={homeWon}
+          lost={awayWon}
+          absent={score?.forfeit === "home"}
+          placeholder={isPlaceholderSide(g, "home")}
+        />
+        <TeamLine
+          name={g.away_name}
+          score={score?.away}
+          won={awayWon}
+          lost={homeWon}
+          absent={score?.forfeit === "away"}
+          placeholder={isPlaceholderSide(g, "away")}
+        />
       </div>
 
+      {(showDate || g.gym_name) && (
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-slate-100 pt-2.5 text-xs text-slate-500">
         {showDate && (
-          <span className="capitalize">
-            {shortDay(g.starts_at!)} · {formatTime(g.starts_at!)}
+          <span className="capitalize tabular-nums">
+            {shortDay(g.starts_at!)}
+            {g.is_done ? ` · ${formatTime(g.starts_at!)}` : ""}
           </span>
         )}
         {g.gym_name && (
@@ -85,6 +97,7 @@ export function GameCard({ g, showCategory = true, showDate = true }: { g: Publi
           </a>
         )}
       </div>
+      )}
     </article>
   );
 }
@@ -95,13 +108,23 @@ function TeamLine({
   won,
   lost,
   absent,
+  placeholder,
 }: {
   name: string | null;
   score?: number;
   won: boolean;
   lost: boolean;
   absent: boolean;
+  placeholder: boolean;
 }) {
+  if (placeholder) {
+    return (
+      <div className="flex items-center gap-3">
+        <span aria-hidden className="h-8 w-8 shrink-0 rounded-full border-2 border-dashed border-slate-300" />
+        <span className="min-w-0 flex-1 truncate text-slate-400 italic">{name ?? "De stabilit"}</span>
+      </div>
+    );
+  }
   return (
     <div className="flex items-center gap-3">
       <TeamMark name={name ?? "?"} />
@@ -110,7 +133,7 @@ function TeamLine({
         {absent && <span className="ml-1 text-xs font-normal text-amber-700">(neprezentare)</span>}
       </span>
       {score != null && (
-        <span className={`text-xl font-bold tabular-nums ${won ? "text-slate-900" : "text-slate-400"}`}>{score}</span>
+        <span className={`font-display text-2xl font-extrabold tabular-nums ${won ? "text-brand-900" : "text-slate-400"}`}>{score}</span>
       )}
     </div>
   );
@@ -151,7 +174,7 @@ export function GameGrid({
     <div className="space-y-5">
       {days.map(({ day, list }) => (
         <section key={day}>
-          <h3 className="mb-2 text-sm font-semibold capitalize text-slate-700">{day}</h3>
+          <h3 className="mb-2 font-display text-lg font-bold tracking-wide text-slate-700 uppercase">{day}</h3>
           <div className="grid gap-3 sm:grid-cols-2">
             {list.map((g) => (
               <GameCard key={g.id} g={g} showCategory={showCategory} showDate={false} />
