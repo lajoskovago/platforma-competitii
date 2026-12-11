@@ -1,12 +1,17 @@
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Card, Field, LinkButton, PageTitle, inputClass } from "@/components/ui";
+import { CoachDocumentsEditor } from "@/components/coach-documents";
+import { Card, Field, LinkButton, PageTitle, SectionTitle, inputClass } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { OfficialFields } from "@/components/official-fields";
 import { PushToggle } from "@/components/push-toggle";
+import { loadCoachDocuments } from "@/lib/coach-documents";
 import { updateMyProfile } from "./actions";
 
 export default async function AccountPage() {
   const user = await requireUser();
+  // coaches (and club managers, who often coach too) keep their licence and carnet here
+  const isCoach = user.teamIds.size > 0 || user.managedClubIds.length > 0;
+  const docs = isCoach ? (await loadCoachDocuments([user.id])).get(user.id) : undefined;
   return (
     <>
       <PageTitle sub={user.email}>Contul meu</PageTitle>
@@ -24,6 +29,16 @@ export default async function AccountPage() {
           <SubmitButton>Salvează</SubmitButton>
         </ActionForm>
       </Card>
+      {docs && (
+        <>
+          <SectionTitle>Documentele mele de antrenor</SectionTitle>
+          <p className="mb-2 text-sm text-slate-600">
+            Licența (față și verso) și carnetul de antrenor. Le văd administratorii, managerii clubului și arbitrii /
+            oficialii de masă ai meciurilor echipelor dvs.
+          </p>
+          <CoachDocumentsEditor userId={user.id} docs={docs} />
+        </>
+      )}
       {user.isOfficial && (
         <div className="mt-4">
           <PushToggle />

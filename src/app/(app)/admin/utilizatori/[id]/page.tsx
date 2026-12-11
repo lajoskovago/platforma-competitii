@@ -3,7 +3,9 @@ import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Field, PageTitle, SectionTitle, inputClass } from "@/components/ui";
 import { TeamSelect } from "@/components/team-select";
 import { UserRoleFields } from "@/components/user-role-fields";
+import { CoachDocumentsView } from "@/components/coach-documents";
 import { ROLE_LABEL, requireAdmin } from "@/lib/auth";
+import { loadCoachDocuments } from "@/lib/coach-documents";
 import { formatDateTime } from "@/lib/format";
 import { startImpersonation } from "../../../impersonare/actions";
 import { createSupabaseAdmin, createSupabaseServer } from "@/lib/supabase/server";
@@ -45,6 +47,7 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/utiliz
     : { data: [] };
 
   const assignedTeamIds = new Set((myTeams ?? []).map((t) => t.team?.id));
+  const coachDocs = (myTeams ?? []).length || (myClubs ?? []).length ? (await loadCoachDocuments([id])).get(id) : undefined;
   const assignedClubIds = new Set((myClubs ?? []).map((c) => c.club?.id));
   const freeTeams = (teams ?? []).filter((t) => !assignedTeamIds.has(t.id));
   const active = !!authUser?.user?.last_sign_in_at;
@@ -95,6 +98,15 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/utiliz
           <SubmitButton variant="secondary">+ Asociază echipa</SubmitButton>
         </ActionForm>
       </Card>
+
+      {coachDocs && (
+        <>
+          <SectionTitle>Documente de antrenor</SectionTitle>
+          <Card>
+            <CoachDocumentsView userId={id} docs={coachDocs} />
+          </Card>
+        </>
+      )}
 
       <SectionTitle>Responsabil de club (vede toate echipele clubului)</SectionTitle>
       <Card className="space-y-3">

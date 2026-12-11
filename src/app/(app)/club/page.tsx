@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Field, PageTitle, SectionTitle, inputClass } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
+import { CoachDocumentsView } from "@/components/coach-documents";
+import { loadCoachDocuments } from "@/lib/coach-documents";
 import { getNames } from "@/lib/queries";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { createNationalTeam, deleteNationalTeam, inviteCoach, removeCoach } from "./actions";
@@ -21,7 +23,8 @@ export default async function ClubPage() {
       .in("club_id", user.managedClubIds),
     supabase.from("categories").select("id, code, name").eq("scope", "national").order("sort_order"),
   ]);
-  const names = await getNames((teams ?? []).flatMap((t) => t.team_coaches.map((c) => c.user_id)));
+  const coachIds = [...new Set((teams ?? []).flatMap((t) => t.team_coaches.map((c) => c.user_id)))];
+  const [names, docs] = await Promise.all([getNames(coachIds), loadCoachDocuments(coachIds)]);
   const sorted = [...(teams ?? [])].sort(
     (a, b) => (a.category?.sort_order ?? 0) - (b.category?.sort_order ?? 0) || a.name.localeCompare(b.name, "ro"),
   );
@@ -74,13 +77,16 @@ export default async function ClubPage() {
                     <p className="mt-1 text-xs text-slate-500">Fără antrenor asociat.</p>
                   ) : (
                     t.team_coaches.map((c) => (
-                      <div key={c.user_id} className="mt-1 flex items-center justify-between gap-2 text-sm">
-                        <span>🧑‍🏫 {names.get(c.user_id) || "—"}</span>
-                        <ActionForm action={removeCoach} className="" confirm="Eliminați antrenorul de la această echipă?">
-                          <input type="hidden" name="team_id" value={t.id} />
-                          <input type="hidden" name="user_id" value={c.user_id} />
-                          <button className="min-h-9 rounded px-2 text-xs text-red-700 hover:bg-red-50">Elimină</button>
-                        </ActionForm>
+                      <div key={c.user_id} className="mt-2 rounded-lg bg-slate-50 px-3 py-2">
+                        <div className="flex items-center justify-between gap-2 text-sm">
+                          <span>🧑‍🏫 {names.get(c.user_id) || "—"}</span>
+                          <ActionForm action={removeCoach} className="" confirm="Eliminați antrenorul de la această echipă?">
+                            <input type="hidden" name="team_id" value={t.id} />
+                            <input type="hidden" name="user_id" value={c.user_id} />
+                            <button className="min-h-9 rounded px-2 text-xs text-red-700 hover:bg-red-50">Elimină</button>
+                          </ActionForm>
+                        </div>
+                        {docs.get(c.user_id) && <CoachDocumentsView userId={c.user_id} docs={docs.get(c.user_id)!} />}
                       </div>
                     ))
                   )}

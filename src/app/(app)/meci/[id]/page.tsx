@@ -21,7 +21,9 @@ import {
   mapsLink,
   type OfficialPosition,
 } from "@/lib/format";
-import { getGame, sideName } from "@/lib/queries";
+import { getGame, getNames, sideName } from "@/lib/queries";
+import { loadCoachDocuments } from "@/lib/coach-documents";
+import { CoachDocumentsView } from "@/components/coach-documents";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { saveResult } from "../../grupa/actions";
 import { openGameSheet } from "../../../foaie/actions";
@@ -143,6 +145,8 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
           teamIds: user.teamIds,
         }}
       />
+
+      {(user.isAdmin || myNominations.some((n) => n.status !== "rejected")) && <CoachDocsSection g={g} />}
 
       {/* Officials */}
       <SectionTitle>Arbitri</SectionTitle>
@@ -567,5 +571,40 @@ async function SheetCard({ g, keeper }: { g: G; keeper: boolean }) {
         </ActionForm>
       )}
     </Card>
+  );
+}
+
+/** For the game's officials (and admins): the coaches of both teams with their licence and carnet. */
+async function CoachDocsSection({ g }: { g: G }) {
+  const teams = [g.home, g.away].filter((t): t is NonNullable<typeof t> => !!t);
+  if (!teams.length) return null;
+  const supabase = await createSupabaseServer();
+  const { data: coaches } = await supabase.from("team_coaches").select("team_id, user_id").in("team_id", teams.map((t) => t.id));
+  const ids = [...new Set((coaches ?? []).map((c) => c.user_id))];
+  if (!ids.length) return null;
+  const [names, docs] = await Promise.all([getNames(ids), loadCoachDocuments(ids)]);
+  return (
+    <>
+      <SectionTitle>Antrenori (licențe)</SectionTitle>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {teams.map((t) => {
+          const mine = (coaches ?? []).filter((c) => c.team_id === t.id);
+          return (
+            <Card key={t.id} className="space-y-3">
+              <span className="font-semibold">{t.name}</span>
+              {mine.length === 0 ? (
+                <p className="text-sm text-slate-500">Niciun antrenor înregistrat în platformă.</p>
+              ) : (
+                mine.map((c) =>
+                  docs.get(c.user_id) ? (
+                    <CoachDocumentsView key={c.user_id} userId={c.user_id} docs={docs.get(c.user_id)!} name={names.get(c.user_id) || "—"} />
+                  ) : null,
+                )
+              )}
+            </Card>
+          );
+        })}
+      </div>
+    </>
   );
 }

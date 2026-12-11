@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 
 const PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
@@ -52,6 +52,15 @@ export function PhotoFileInput({
   quality?: number;
 }) {
   const [note, setNote] = useState("");
+  const ref = useRef<HTMLInputElement>(null);
+  // the form is reset after a successful upload: the note no longer applies
+  useEffect(() => {
+    const form = ref.current?.form;
+    if (!form) return;
+    const clear = () => setNote("");
+    form.addEventListener("reset", clear);
+    return () => form.removeEventListener("reset", clear);
+  }, []);
 
   const onChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const input = e.currentTarget;
@@ -80,7 +89,7 @@ export function PhotoFileInput({
 
   return (
     <>
-      <input name={name} type="file" accept={accept} onChange={onChange} className={className} />
+      <input ref={ref} name={name} type="file" accept={accept} onChange={onChange} className={className} />
       {note && <span className="mt-1 block text-xs text-emerald-700">{note}</span>}
     </>
   );
