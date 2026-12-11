@@ -4,7 +4,7 @@ import { ActionForm, SubmitButton } from "@/components/action-form";
 import { NominationLine } from "@/components/officials";
 import { OfficialCombobox } from "@/components/official-combobox";
 import { Badge, Card, Field, LinkButton, PageTitle, SectionTitle, buttonClass, inputClass } from "@/components/ui";
-import { canAdminRegion, canNominateRegion, requireUser } from "@/lib/auth";
+import { canAdminRegion, canNominateRegion, regionUsesNominations, requireUser } from "@/lib/auth";
 import {
   NOMINATION_STATUS,
   POSITION_LABEL,
@@ -42,7 +42,10 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
   // national championship or friendly game (not part of a regional group)
   const standalone = g.competition !== "regional";
   const comp = COMPETITION_LABEL[g.competition];
-  const canNominate = canNominateRegion(user, g.gameRegion);
+  // regions without nominations (SR6): every referee / table official of the region keeps the game
+  const nominationsUsed = await regionUsesNominations(g.gameRegion);
+  const canNominate = nominationsUsed && canNominateRegion(user, g.gameRegion);
+  const regionOfficial = !nominationsUsed && user.isOfficial && user.region === g.gameRegion;
   const canEditNational =
     standalone &&
     (canAdminRegion(user, g.region) ||
@@ -52,7 +55,8 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
   const bothSidesKnown = (g.home_team_id || g.home_external) && (g.away_team_id || g.away_external);
   // referees / table officials who confirmed can enter the final result once the game has started
   const started = g.starts_at <= new Date().toISOString();
-  const officiating = myNominations.some((n) => n.status === "accepted");
+  const officiating = regionOfficial || myNominations.some((n) => n.status === "accepted");
+  const asOfficial = regionOfficial || myNominations.some((n) => n.status !== "rejected");
   const pendingOfficial = !officiating && myNominations.some((n) => n.status === "pending");
   const canEnterResult = canEditNational || (officiating && started);
   const { data: resultAuthor } = g.result_by
@@ -130,7 +134,7 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
 
       {bothSidesKnown &&
         g.competition !== "national" &&
-        (user.isAdmin || myNominations.some((n) => n.status !== "rejected") ? (
+        (user.isAdmin || asOfficial ? (
           <SheetCard g={g} keeper />
         ) : (
           ((g.home_team_id && user.teamIds.has(g.home_team_id)) || (g.away_team_id && user.teamIds.has(g.away_team_id))) && (
@@ -142,18 +146,30 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
         g={g}
         viewer={{
           isAdmin: user.isAdmin,
-          isGameOfficial: myNominations.some((n) => n.status !== "rejected"),
+          isGameOfficial: asOfficial,
           teamIds: user.teamIds,
         }}
       />
 
-      {(user.isAdmin || myNominations.some((n) => n.status !== "rejected")) && <CoachDocsSection g={g} />}
+      {(user.isAdmin || asOfficial) && <CoachDocsSection g={g} />}
 
       {/* Officials */}
-      <SectionTitle>Arbitri</SectionTitle>
-      <OfficialsGrid positions={[...REFEREE_POSITIONS]} g={g} admin={canNominate} />
-      <SectionTitle>Oficiali de masă</SectionTitle>
-      <OfficialsGrid positions={[...TABLE_POSITIONS]} g={g} admin={canNominate} />
+      {nominationsUsed ? (
+        <>
+          <SectionTitle>Arbitri</SectionTitle>
+          <OfficialsGrid positions={[...REFEREE_POSITIONS]} g={g} admin={canNominate} />
+          <SectionTitle>Oficiali de masă</SectionTitle>
+          <OfficialsGrid positions={[...TABLE_POSITIONS]} g={g} admin={canNominate} />
+        </>
+      ) : (
+        <>
+          <SectionTitle>Arbitri și oficiali</SectionTitle>
+          <p className="text-sm text-slate-600">
+            În această regiune oficialii nu se nominalizează în aplicație: numele arbitrilor și ale oficialilor de masă se
+            trec pe foaia de joc, la „Semnături”. Orice arbitru sau oficial de masă din regiune poate deschide foaia.
+          </p>
+        </>
+      )}
 
       {canNominate && <NominationEditor g={g} />}
 

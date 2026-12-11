@@ -20,7 +20,7 @@ function navItems(user: CurrentUser): NavItem[] {
   };
 
   // referees / table officials
-  add(user.isOfficial, { href: "/nominalizari", label: "Nominalizările mele", short: "Nominalizări", icon: "clipboard" });
+  add(user.isOfficial && user.regionNominations, { href: "/nominalizari", label: "Nominalizările mele", short: "Nominalizări", icon: "clipboard" });
   // coaches / club admins: regional teams and national teams in separate sections
   add(regionalTeams > 0 || (!hasTeams && !managesClub && !user.isOfficial && !user.isAdmin), {
     href: "/echipe",
@@ -48,7 +48,7 @@ function navItems(user: CurrentUser): NavItem[] {
   });
   add(user.isAdmin || user.isOfficial || user.canNominate, { href: "/meciuri", label: "Meciuri", icon: "calendar", also: ["/meci"] });
   add(user.isOfficial || user.isAdmin, { href: "/foaie-test", label: "Meci de test", short: "Test", icon: "practice" });
-  add(user.isOfficial, { href: "/indisponibilitate", label: "Indisponibilitatea mea", short: "Indisponibil", icon: "calendarOff" });
+  add(user.isOfficial && user.regionNominations, { href: "/indisponibilitate", label: "Indisponibilitatea mea", short: "Indisponibil", icon: "calendarOff" });
   add(isNominator(user), { href: "/indisponibilitati", label: "Indisponibilități", icon: "calendarX" });
   add(decontAccess(user) !== null, { href: "/decont", label: "Decont", icon: "wallet" });
   add(isNominator(user), { href: "/raport", label: "Raport", icon: "chart" });

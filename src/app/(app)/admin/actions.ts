@@ -382,3 +382,20 @@ export async function setAutoConfirm(_: ActionState, fd: FormData): Promise<Acti
   refresh();
   return { ok: stop ? "Confirmarea automată a fost oprită." : "Perioada de confirmare automată a fost salvată." };
 }
+
+/** Master admin: whether a region nominates officials in the app (off = every official of the region keeps its games). */
+export async function setRegionNominations(_: ActionState, fd: FormData): Promise<ActionState> {
+  const me = await requireAdmin();
+  if (!me.isMaster) return { error: "Doar administratorul principal poate schimba această setare." };
+  const region = str(fd, "region");
+  if (region !== "SR5" && region !== "SR6") return { error: "Regiune necunoscută." };
+  const on = fd.get("nominations") === "1";
+  const supabase = await createSupabaseServer();
+  const { error } = await supabase
+    .from("region_settings")
+    .update({ nominations: on, updated_at: new Date().toISOString() })
+    .eq("region", region);
+  if (error) return dbError(error);
+  refresh();
+  return { ok: on ? `${region}: nominalizările sunt pornite.` : `${region}: fără nominalizări în aplicație.` };
+}

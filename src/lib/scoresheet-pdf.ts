@@ -33,6 +33,8 @@ export type SheetPdfInput = {
     gameLabel: string;
   };
   officials: { label: string; name: string }[];
+  /** names typed on the sheet (practice, regions without nominations): every position is printed */
+  typedOfficials?: boolean;
   /** drawn signatures (PNG data URLs) by role: coach_home / coach_away / scorer / … / referee_3 */
   signatures: { role: string; name: string; image: string; signed_at: string }[];
   generatedAt: string;
@@ -403,8 +405,9 @@ function officialsBox(doc: Doc, input: SheetPdfInput, x: number, y: number, w: n
     ["Umpire 1", "Arbitru 2 (umpire 1)", "referee_2"],
     ["Umpire 2", "Arbitru 3 (umpire 2)", "referee_3"],
   ];
-  // real games: only the nominated positions; practice sheets: all of them
-  const rows = input.sheet.is_practice ? all : all.filter(([, key]) => input.officials.some((o) => o.label === key));
+  // nominated games: only the nominated positions; typed sheets (practice, regions without nominations): all of them
+  const typed = input.typedOfficials || input.sheet.is_practice;
+  const rows = typed ? all : all.filter(([, key]) => input.officials.some((o) => o.label === key));
   const RH = 15;
   rows.forEach(([label, key, role], i) => {
     if (i > 0 && role.startsWith("referee") && !rows[i - 1][2].startsWith("referee")) {
@@ -412,9 +415,9 @@ function officialsBox(doc: Doc, input: SheetPdfInput, x: number, y: number, w: n
       y += 3;
     }
     text(doc, `${label}:`, x + 4, y + 4, { size: 7, bold: true });
-    // the nominated official; on practice sheets, whoever signed
+    // the nominated / typed official; on practice sheets without a typed name, whoever signed
     const sig = input.signatures.find((s) => s.role === role);
-    const name = input.sheet.is_practice ? sig?.name : input.officials.find((o) => o.label === key)?.name;
+    const name = input.officials.find((o) => o.label === key)?.name || (input.sheet.is_practice ? sig?.name : "");
     text(doc, name ?? "", x + 72, y + 4, { size: 7.5, w: 120 });
     doc.lineWidth(0.4).moveTo(x + 72, y + RH - 2).lineTo(x + 192, y + RH - 2).stroke(LINE);
     doc.lineWidth(0.4).moveTo(x + 198, y + RH - 2).lineTo(x + w - 4, y + RH - 2).stroke(LINE);

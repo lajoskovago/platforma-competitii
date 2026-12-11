@@ -60,6 +60,15 @@ export async function GET(_req: Request, ctx: RouteContext<"/foaie/[id]/pdf">) {
         gameLabel: g.label ?? "",
       };
     }
+  }
+  // practice sheets and regions without nominations: names typed on the sheet; otherwise the nominations
+  const { data: typed } = await admin.rpc("sheet_typed_officials", { p_sheet_id: id });
+  if (typed) {
+    const names = (sheet.official_names ?? {}) as Record<string, string>;
+    officials = Object.entries(names)
+      .filter(([role]) => role in POSITION_LABEL)
+      .map(([role, name]) => ({ label: POSITION_LABEL[role as OfficialPosition], name }));
+  } else if (sheet.game_id) {
     const { data: noms } = await admin
       .from("game_officials")
       .select("position, user_id, status")
@@ -81,6 +90,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/foaie/[id]/pdf">) {
     events: events ?? [],
     info,
     officials,
+    typedOfficials: !!typed,
     signatures: signatures ?? [],
     generatedAt: `${formatDate(now.date)} ${now.time}`,
   });

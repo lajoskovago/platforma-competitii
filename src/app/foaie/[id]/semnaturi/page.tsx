@@ -9,6 +9,7 @@ import { sortPlayers } from "@/lib/scoresheet";
 import { SIGN_ROLE_LABEL, SIGN_ROLES, type SignRole } from "@/lib/sheet-signatures";
 import { createSupabaseAdmin, createSupabaseServer } from "@/lib/supabase/server";
 import { unsignSheet } from "../../actions";
+import { OfficialNameForm } from "./official-name-form";
 import { SignaturePad } from "./signature-pad";
 
 export const metadata: Metadata = { title: "Semnături – foaia de joc" };
@@ -26,12 +27,14 @@ export default async function SheetSignaturesPage({ params }: PageProps<"/foaie/
   const { data: canView } = await supabase.rpc("can_view_sheet", { p_sheet_id: id });
   if (!canView) notFound();
 
-  const [{ data: sheet }, { data: players }, { data: signatures }, { data: myRoles }, { data: canKeep }] = await Promise.all([
+  const [{ data: sheet }, { data: players }, { data: signatures }, { data: myRoles }, { data: canKeep }, { data: typed }] = await Promise.all([
     supabase.from("scoresheets").select("*").eq("id", id).single(),
     supabase.from("sheet_players").select("*").eq("sheet_id", id),
     supabase.from("sheet_signatures").select("role, name, image, signed_at, user_id").eq("sheet_id", id),
     supabase.rpc("sheet_sign_roles", { p_sheet_id: id }),
     supabase.rpc("can_keep_sheet", { p_sheet_id: id }),
+    // practice sheets and regions without nominations: the officials' names are typed on the sheet
+    supabase.rpc("sheet_typed_officials", { p_sheet_id: id }),
   ]);
   if (!sheet) notFound();
 
@@ -41,7 +44,7 @@ export default async function SheetSignaturesPage({ params }: PageProps<"/foaie/
   // real games: only the positions someone is nominated to (access checked above);
   // practice sheets: every position, so the officials can try it out
   let nominated: Set<string> | null = null;
-  if (sheet.game_id) {
+  if (sheet.game_id && !typed) {
     const { data: noms } = await createSupabaseAdmin()
       .from("game_officials")
       .select("position")
@@ -50,8 +53,10 @@ export default async function SheetSignaturesPage({ params }: PageProps<"/foaie/
     nominated = new Set((noms ?? []).map((n) => n.position as string));
   }
   // coaches always; officials once the game is over (or if someone already signed)
+  // typed sheets: every position, so names can be filled in before or after the game
+  const typedNames = (typed ? (sheet.official_names ?? {}) : {}) as Record<string, string>;
   const roles = SIGN_ROLES.filter(
-    (r) => COACH_ROLES.includes(r) || ((ended || sigOf(r)) && (!nominated || nominated.has(r))),
+    (r) => COACH_ROLES.includes(r) || (typed ? true : (ended || sigOf(r)) && (!nominated || nominated.has(r))),
   );
   const back = canKeep ? `/foaie/${id}` : `/foaie/${id}/live`;
 
@@ -63,7 +68,9 @@ export default async function SheetSignaturesPage({ params }: PageProps<"/foaie/
       </Link>
       <p className="mb-1 text-sm text-slate-600">
         {ended
-          ? "Meciul s-a încheiat: oficialii de masă și arbitrii semnează foaia, fiecare din contul propriu."
+          ? typed
+            ? "Meciul s-a încheiat: oficialii de masă și arbitrii semnează foaia, fiecare pe rândul cu numele său."
+            : "Meciul s-a încheiat: oficialii de masă și arbitrii semnează foaia, fiecare din contul propriu."
           : "Înainte de joc: fiecare antrenor semnează lista echipei și cei 5 de start, din contul propriu."}
       </p>
       <p className="mb-4 text-xs text-slate-500">
@@ -88,20 +95,32 @@ export default async function SheetSignaturesPage({ params }: PageProps<"/foaie/
                 </span>
                 {sig ? <Badge tone="green">Semnat</Badge> : <Badge tone="amber">Nesemnat</Badge>}
               </div>
+              {typed && !side && (
+                <>
+                  {canKeep ? (
+                    <OfficialNameForm sheetId={id} role={r} current={typedNames[r] ?? ""} myName={user.fullName} />
+                  ) : (
+                    <p className="mt-1 text-sm">{typedNames[r] ?? <span className="text-slate-400">—</span>}</p>
+                  )}
+                </>
+              )}
               {sig && (
                 <div className="mt-2 flex items-end justify-between gap-3">
                   {/* eslint-disable-next-line @next/next/no-img-element -- small data URL */}
                   <img src={sig.image} alt={`Semnătura: ${sig.name}`} className="h-14 max-w-[60%] object-contain" />
                   <span className="text-right text-xs text-slate-500">
-                    {sig.name}
+                    {typed && !side ? `semnat din contul: ${sig.name}` : sig.name}
                     <br />
                     {formatDateTime(sig.signed_at)}
                   </span>
                 </div>
               )}
 
+              {canSign && typed && !side && !typedNames[r] && (
+                <p className="mt-2 text-xs text-slate-500">Completați numele înainte de a semna.</p>
+              )}
               {canSign && side && <TeamSummary players={players ?? []} side={side} coach={sheet[`${side}_coach`]} assistant={sheet[`${side}_assistant`]} />}
-              {canSign && (
+              {canSign && (!typed || side || typedNames[r]) && (
                 <div className="mt-3">
                   {sig && <p className="mb-2 text-xs text-slate-500">Puteți semna din nou; semnătura nouă o înlocuiește pe cea veche.</p>}
                   <SignaturePad sheetId={id} role={r} label={SIGN_ROLE_LABEL[r]} />
@@ -119,6 +138,13 @@ export default async function SheetSignaturesPage({ params }: PageProps<"/foaie/
         );
       })}
       {!ended && <p className="mt-2 text-sm text-slate-500">Oficialii și arbitrii semnează după încheierea meciului.</p>}
+      {typed && !sheet.is_practice && (
+        <p className="mt-2 text-xs text-slate-500">
+          În această regiune oficialii nu se nominalizează: treceți numele fiecărui arbitru și oficial de masă; după final,
+          fiecare își semnează rândul (telefonul poate trece de la unul la altul). Schimbarea unui nume șterge semnătura
+          acelui rând.
+        </p>
+      )}
       {ended && nominated && nominated.size === 0 && (
         <p className="mt-2 text-sm text-slate-500">Nu este nominalizat niciun oficial sau arbitru la acest meci.</p>
       )}

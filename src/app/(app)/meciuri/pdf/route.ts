@@ -17,7 +17,7 @@ export const runtime = "nodejs";
 /** PDF of the games list, with the same filters as /meciuri. */
 export async function GET(request: NextRequest) {
   const user = await getCurrentUser();
-  if (!user || (!user.isOfficial && !isNominator(user))) return new Response("Neautorizat", { status: 403 });
+  if (!user || (!user.isOfficial && !user.isAdmin && !isNominator(user))) return new Response("Neautorizat", { status: 403 });
 
   const sp = request.nextUrl.searchParams;
   const tip = sp.get("tip") ?? "";

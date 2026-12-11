@@ -33,7 +33,23 @@ export type CurrentUser = {
   teamIds: Set<string>;
   /** the subset of teamIds playing in the national championship */
   nationalTeamIds: Set<string>;
+  /** false when the user's region does not use nominations in the app (SR6): no nominations,
+   *  unavailability or Decont; its officials keep all the region's games */
+  regionNominations: boolean;
 };
+
+/** Regions and whether they use nominations in the app (cached per request). */
+export const getRegionSettings = cache(async (): Promise<Map<Region, boolean>> => {
+  const supabase = await createSupabaseServer();
+  const { data } = await supabase.from("region_settings").select("region, nominations");
+  return new Map((data ?? []).map((r) => [r.region, r.nominations]));
+});
+
+/** Whether a game's / user's region uses nominations; mixed or unknown region: yes. */
+export async function regionUsesNominations(region: Region | null | undefined) {
+  if (!region) return true;
+  return (await getRegionSettings()).get(region) ?? true;
+}
 
 /** The logged-in user with profile and assignments, or null. Cached per request. */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
@@ -57,6 +73,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     : { data: [] };
 
   const role: Role = profile?.role ?? "user";
+  const regionNominations = await regionUsesNominations(profile?.region ?? null);
   const isReferee = !!profile?.is_referee;
   const isTableOfficial = !!profile?.is_table_official;
   return {
@@ -78,6 +95,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     managedClubIds: (clubs ?? []).map((c) => c.club_id),
     teamIds: new Set(ids),
     nationalTeamIds: new Set((national ?? []).map((t) => t.id)),
+    regionNominations,
   };
 });
 
@@ -114,7 +132,7 @@ export function canNominateRegion(user: CurrentUser, region: Region | null | und
 
 /** Anyone who nominates somewhere (admins, delegates). */
 export function isNominator(user: CurrentUser) {
-  return user.isAdmin || user.canNominate;
+  return user.isMaster || ((user.isAdmin || user.canNominate) && user.regionNominations);
 }
 
 /**

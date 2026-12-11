@@ -1,5 +1,7 @@
 -- Coach documents: who may see and write them. Transaction, rolled back.
 begin;
+-- these tests check the nomination rules: SR6 uses them here
+update public.region_settings set nominations = true;
 create or replace function pg_temp.as_user(uid text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role','authenticated')::text, true);
 $$;

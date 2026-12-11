@@ -80,3 +80,17 @@ export async function unsignSheet(_: ActionState, fd: FormData): Promise<ActionS
   refresh();
   return { ok: "Semnătura a fost retrasă." };
 }
+
+/** Typed name of an official (games without nominations and practice sheets); changing it removes that line's signature. */
+export async function setSheetOfficialName(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireUser();
+  const supabase = await createSupabaseServer();
+  const { error } = await supabase.rpc("set_sheet_official_name", {
+    p_sheet_id: str(fd, "sheet_id"),
+    p_role: str(fd, "role"),
+    p_name: str(fd, "name"),
+  });
+  if (error) return dbError(error);
+  refresh();
+  return { ok: "Numele a fost salvat." };
+}

@@ -8,7 +8,7 @@ import { getMyTeamsWithGroups } from "@/lib/queries";
 export default async function HomePage() {
   const user = await requireUser();
   if (user.teamIds.size === 0) {
-    if (user.isOfficial) redirect("/nominalizari");
+    if (user.isOfficial) redirect(user.regionNominations ? "/nominalizari" : "/meciuri");
     if (user.isAdmin) redirect("/admin");
   }
   // national-only coaches and clubs have their own section; a new club starts by adding its teams

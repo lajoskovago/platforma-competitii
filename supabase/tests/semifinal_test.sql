@@ -1,5 +1,7 @@
 -- Groups of 4: semifinal results fill the finals. Transaction, rolled back.
 begin;
+-- these tests check the nomination rules: SR6 uses them here
+update public.region_settings set nominations = true;
 create or replace function pg_temp.check(cond boolean, label text) returns void language plpgsql as $$
 begin if not coalesce(cond, false) then raise exception 'FAIL: %', label; end if; end $$;
 

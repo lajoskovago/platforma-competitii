@@ -2,6 +2,8 @@
 -- Expects a freshly seeded DB (npm run db:reset) – it uses U10M Grupa 1/2 (SR5).
 -- docker exec -i supabase_db_competitii psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/workflow_test.sql
 begin;
+-- these tests check the nomination rules: SR6 uses them here
+update public.region_settings set nominations = true;
 -- normal flow: switch off the temporary auto-confirmation
 update public.app_settings set auto_confirm_until = null;
 -- users: admin, coach of LPS Satu Mare U10M, coach of CSS Sighet U10M, manager of ACS Baschet Star

@@ -217,7 +217,10 @@ export function lei(n: number) {
 
 /** Master and anyone with nomination rights see everyone; Oradea officials see their own. */
 export function decontAccess(user: CurrentUser): "all" | "own" | null {
-  if (user.isMaster || user.isAdmin || user.canNominate) return "all";
+  if (user.isMaster) return "all";
+  // regions that do not use nominations (SR6) do not use Decont either
+  if (!user.regionNominations) return null;
+  if (user.isAdmin || user.canNominate) return "all";
   if (user.isOfficial && norm(user.city) === norm(DECONT_CITY)) return "own";
   return null;
 }

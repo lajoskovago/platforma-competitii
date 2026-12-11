@@ -1,6 +1,8 @@
 -- Roles, visibility, national games, nominations. Transaction, rolled back.
 -- Expects a freshly seeded DB (npm run db:reset).
 begin;
+-- these tests check the nomination rules: SR6 uses them here
+update public.region_settings set nominations = true;
 -- normal flow: switch off the temporary auto-confirmation
 update public.app_settings set auto_confirm_until = null;
 

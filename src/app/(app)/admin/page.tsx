@@ -4,11 +4,11 @@ import { Badge, Card, PageTitle, buttonClass } from "@/components/ui";
 import { GROUP_STATUS, formatDateRange } from "@/lib/format";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { inputClass } from "@/components/ui";
-import { requireAdmin } from "@/lib/auth";
+import { getRegionSettings, requireAdmin } from "@/lib/auth";
 import { formatUntilDay, isoToBucharest } from "@/lib/format";
 import { GROUP_FILTER_KEYS, getGroupsListing, readGroupFilters, type GroupFilters, type ListedGroup } from "@/lib/groups-listing";
 import { getAutoConfirmUntil } from "@/lib/queries";
-import { setAutoConfirm } from "./actions";
+import { setAutoConfirm, setRegionNominations } from "./actions";
 
 const FILTERS = [
   { key: "", label: "Toate" },
@@ -98,6 +98,8 @@ export default async function AdminGroupsPage({ searchParams }: PageProps<"/admi
           )}
         </Card>
       )}
+
+      {me.isMaster && <RegionNominationsCard />}
 
       <div className="-mx-4 mb-2 flex gap-2 overflow-x-auto px-4 pb-1">
         {FILTERS.map((x) => (
@@ -252,5 +254,44 @@ export default async function AdminGroupsPage({ searchParams }: PageProps<"/admi
         </section>
       ))}
     </>
+  );
+}
+
+/** Master admin: which regions nominate officials in the app. */
+async function RegionNominationsCard() {
+  const settings = await getRegionSettings();
+  const regions = ["SR5", "SR6"] as const;
+  return (
+    <Card className="mb-4">
+      <div className="mb-2 text-sm font-semibold">Nominalizări de oficiali în aplicație</div>
+      <ul className="space-y-2">
+        {regions.map((r) => {
+          const on = settings.get(r) ?? true;
+          return (
+            <li key={r} className="flex items-center justify-between gap-2 text-sm">
+              <span>
+                {r}: {on ? <Badge tone="green">da</Badge> : <Badge tone="amber">nu</Badge>}
+              </span>
+              <ActionForm
+                action={setRegionNominations}
+                confirm={
+                  on
+                    ? `Opriți nominalizările în ${r}? Toți arbitrii și oficialii de masă din ${r} vor putea ține foaia la orice meci din regiune, iar numele se trec pe foaie. Decontul nu va fi afișat în ${r}.`
+                    : `Porniți nominalizările în ${r}?`
+                }
+              >
+                <input type="hidden" name="region" value={r} />
+                <input type="hidden" name="nominations" value={on ? "0" : "1"} />
+                <SubmitButton variant="secondary">{on ? "Oprește" : "Pornește"}</SubmitButton>
+              </ActionForm>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-2 text-xs text-slate-500">
+        Fără nominalizări: orice arbitru sau oficial de masă din regiune ține foaia de joc la meciurile regiunii și
+        trece numele oficialilor pe foaie; meniurile de nominalizări, indisponibilități și decont sunt ascunse.
+      </p>
+    </Card>
   );
 }
