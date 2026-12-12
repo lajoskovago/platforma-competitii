@@ -94,7 +94,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           <div className="min-w-0 flex-1 sm:hidden">
             <CurrentSection items={items} />
           </div>
-          <form action={signOut} className="hidden sm:block">
+          {/* phones with up to 5 pages have no "Mai mult" sheet: show "Ieșire" in the header */}
+          <form action={signOut} className={items.length <= 5 ? "" : "hidden sm:block"}>
             <button className="min-h-11 rounded-lg px-3 text-sm text-slate-600 hover:bg-slate-100">Ieșire</button>
           </form>
         </div>

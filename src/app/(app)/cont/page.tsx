@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { OfficialFields } from "@/components/official-fields";
 import { PushToggle } from "@/components/push-toggle";
 import { loadCoachDocuments } from "@/lib/coach-documents";
+import { signOut } from "../../login/actions";
 import { updateMyProfile } from "./actions";
 
 export default async function AccountPage() {
@@ -49,6 +50,11 @@ export default async function AccountPage() {
           Schimbă parola
         </LinkButton>
       </div>
+      <form action={signOut} className="mt-3">
+        <button className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700">
+          Ieșire din cont
+        </button>
+      </form>
     </>
   );
 }
