@@ -57,7 +57,7 @@ select public.sheet_quick_add((select id from sh), 'home', 'Ana', 'Gazda', '7');
 select public.set_sheet_official_name((select id from sh), 'scorer', 'Oficial Sase');
 select public.set_sheet_official_name((select id from sh), 'referee_1', 'Popescu Ion');
 select pg_temp.check((select official_names ->> 'referee_1' from scoresheets where id = (select id from sh)) = 'Popescu Ion', 'typed name');
-select pg_temp.check(public.sheet_sign_roles((select id from sh)) = '{}', 'officials do not sign while live');
+select pg_temp.check(public.sheet_sign_roles((select id from sh)) = array['coach_home', 'coach_away'], 'while live: only the coaches'' lines (on the keeper''s phone)');
 insert into sheet_events (id, sheet_id, period, side, sheet_player_id, kind, points)
   select gen_random_uuid(), (select id from sh), 1, 'home', (select id from sheet_players where sheet_id = (select id from sh)), 'score', 2;
 select public.end_scoresheet((select id from sh));

@@ -55,6 +55,8 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000005a2');
 select public.sign_sheet((select id from sh), 'coach_away', (select v from img));
 select pg_temp.as_user('00000000-0000-0000-0000-0000000005a3');
 select pg_temp.expect_fail($q$select public.sign_sheet((select id from sh), 'scorer', (select v from img))$q$, 'scorer signs before the end');
+-- the scorer's phone can take both coaches' signatures
+select pg_temp.check(public.sheet_sign_roles((select id from sh)) = array['coach_home', 'coach_away'], 'keeper phone: coach lines');
 select pg_temp.check((select name from sheet_signatures where sheet_id = (select id from sh) and role = 'coach_home') = 'Antrenor Gazde', 'name from profile');
 select pg_temp.expect_fail($q$insert into sheet_signatures (sheet_id, role, name, image) select id, 'scorer', 'x', (select v from img) from sh$q$, 'direct insert');
 
@@ -66,11 +68,19 @@ update sheet_players set jersey_number = '9' where sheet_id = (select id from sh
 select pg_temp.check(not exists (select 1 from sheet_signatures where sheet_id = (select id from sh) and role = 'coach_away'), 'away list change removes away coach');
 select pg_temp.check(exists (select 1 from sheet_signatures where sheet_id = (select id from sh) and role = 'coach_home'), 'home coach kept');
 
--- ended: officials sign for their own position (pending nomination counts), coaches no longer
+-- ended: officials sign their own position (pending nomination counts), or any nominated line on the
+-- keeper's phone; coaches no longer
 select public.end_scoresheet((select id from sh));
-select pg_temp.check(public.sheet_sign_roles((select id from sh)) = array['scorer'], 'scorer role after end');
+select pg_temp.check(public.sheet_sign_roles((select id from sh)) @> array['scorer', 'referee_1']
+                     and cardinality(public.sheet_sign_roles((select id from sh))) = 2, 'nominated lines after end');
 select public.sign_sheet((select id from sh), 'scorer', (select v from img));
-select pg_temp.expect_fail($q$select public.sign_sheet((select id from sh), 'referee_1', (select v from img))$q$, 'scorer signs as referee');
+select public.sign_sheet((select id from sh), 'referee_1', (select v from img));
+select pg_temp.check((select name <> 'Fără nume' and user_id = '00000000-0000-0000-0000-0000000005a3'
+                        from sheet_signatures where sheet_id = (select id from sh) and role = 'referee_1')
+                     and (select name from sheet_signatures where sheet_id = (select id from sh) and role = 'referee_1')
+                         = 'Arbitru Unu',
+                     'referee line signed on the scorer phone: referee name, scorer account');
+select pg_temp.expect_fail($q$select public.sign_sheet((select id from sh), 'shot_clock', (select v from img))$q$, 'line nobody is nominated to');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000005a4');
 select public.sign_sheet((select id from sh), 'referee_1', (select v from img));
 select pg_temp.as_user('00000000-0000-0000-0000-0000000005a1');
@@ -85,9 +95,9 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000005a3');
 delete from sheet_events where sheet_id = (select id from sh);
 select pg_temp.check((select array_agg(role) from sheet_signatures where sheet_id = (select id from sh)) = array['coach_home'], 'correction removes officials');
 
--- withdraw one's own signature only
+-- withdraw: one's own; the keepers of the sheet any; others none
 select public.sign_sheet((select id from sh), 'scorer', (select v from img));
-select pg_temp.as_user('00000000-0000-0000-0000-0000000005a4');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000005a1');
 select public.unsign_sheet((select id from sh), 'scorer');
 select pg_temp.check(exists (select 1 from sheet_signatures where sheet_id = (select id from sh) and role = 'scorer'), 'cannot withdraw another signature');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000005a3');

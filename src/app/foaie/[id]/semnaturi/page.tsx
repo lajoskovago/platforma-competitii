@@ -39,6 +39,12 @@ export default async function SheetSignaturesPage({ params }: PageProps<"/foaie/
   if (!sheet) notFound();
 
   const ended = sheet.status === "ended";
+  // the account each signature was taken on (the scorer's phone can take everyone's signature)
+  const signerIds = [...new Set((signatures ?? []).map((s) => s.user_id).filter((x): x is string => !!x))];
+  const { data: signers } = signerIds.length
+    ? await createSupabaseAdmin().from("profiles").select("id, full_name").in("id", signerIds)
+    : { data: [] };
+  const accountName = (uid: string | null) => signers?.find((p) => p.id === uid)?.full_name ?? "";
   const mine = new Set(myRoles ?? []);
   const sigOf = (r: SignRole) => (signatures ?? []).find((s) => s.role === r);
   // real games: only the positions someone is nominated to (access checked above);
@@ -68,10 +74,8 @@ export default async function SheetSignaturesPage({ params }: PageProps<"/foaie/
       </Link>
       <p className="mb-1 text-sm text-slate-600">
         {ended
-          ? typed
-            ? "Meciul s-a încheiat: oficialii de masă și arbitrii semnează foaia, fiecare pe rândul cu numele său."
-            : "Meciul s-a încheiat: oficialii de masă și arbitrii semnează foaia, fiecare din contul propriu."
-          : "Înainte de joc: fiecare antrenor semnează lista echipei și cei 5 de start, din contul propriu."}
+          ? "Meciul s-a încheiat: oficialii de masă și arbitrii semnează foaia, fiecare pe rândul său – din contul propriu sau pe telefonul scorerului."
+          : "Înainte de joc: fiecare antrenor semnează lista echipei și cei 5 de start – din contul propriu sau pe telefonul scorerului."}
       </p>
       <p className="mb-4 text-xs text-slate-500">
         Dacă lista unei echipe se modifică după semnare, semnătura antrenorului se șterge. Dacă foaia se corectează
@@ -109,7 +113,13 @@ export default async function SheetSignaturesPage({ params }: PageProps<"/foaie/
                   {/* eslint-disable-next-line @next/next/no-img-element -- small data URL */}
                   <img src={sig.image} alt={`Semnătura: ${sig.name}`} className="h-14 max-w-[60%] object-contain" />
                   <span className="text-right text-xs text-slate-500">
-                    {typed && !side ? `semnat din contul: ${sig.name}` : sig.name}
+                    {sig.name}
+                    {accountName(sig.user_id) && accountName(sig.user_id) !== sig.name && (
+                      <>
+                        <br />
+                        pe contul: {accountName(sig.user_id)}
+                      </>
+                    )}
                     <br />
                     {formatDateTime(sig.signed_at)}
                   </span>
@@ -122,11 +132,21 @@ export default async function SheetSignaturesPage({ params }: PageProps<"/foaie/
               {canSign && side && <TeamSummary players={players ?? []} side={side} coach={sheet[`${side}_coach`]} assistant={sheet[`${side}_assistant`]} />}
               {canSign && (!typed || side || typedNames[r]) && (
                 <div className="mt-3">
+                  {canKeep && side && (
+                    <p className="mb-2 text-xs text-slate-500">
+                      Antrenorul poate semna din contul lui sau aici, pe telefonul dumneavoastră.
+                    </p>
+                  )}
+                  {canKeep && !side && !sheet.is_practice && (
+                    <p className="mb-2 text-xs text-slate-500">
+                      Fiecare oficial poate semna din contul lui sau aici, pe acest telefon.
+                    </p>
+                  )}
                   {sig && <p className="mb-2 text-xs text-slate-500">Puteți semna din nou; semnătura nouă o înlocuiește pe cea veche.</p>}
                   <SignaturePad sheetId={id} role={r} label={SIGN_ROLE_LABEL[r]} />
                 </div>
               )}
-              {sig && (sig.user_id === user.id || user.isAdmin) && (
+              {sig && (sig.user_id === user.id || user.isAdmin || canKeep) && (
                 <ActionForm action={unsignSheet} confirm="Retrageți semnătura?" className="mt-2">
                   <input type="hidden" name="sheet_id" value={id} />
                   <input type="hidden" name="role" value={r} />
