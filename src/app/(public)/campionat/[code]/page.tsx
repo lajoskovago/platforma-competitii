@@ -6,7 +6,7 @@ import { StandingsTable } from "@/components/public/standings";
 import { ChipLinks, LinkTabs } from "@/components/public/tabs";
 import { APP_NAME } from "@/lib/brand";
 import { formatDateRange, mapsLink } from "@/lib/format";
-import { publicGroupName, toRankGame, type PublicGame, type PublicGroup } from "@/lib/public-site";
+import { getLiveScores, publicGroupName, toRankGame, type PublicGame, type PublicGroup } from "@/lib/public-site";
 import { rankGroup } from "@/lib/ranking";
 import { createSupabasePublic } from "@/lib/supabase/public";
 
@@ -29,6 +29,7 @@ export default async function ChampionshipPage({ params, searchParams }: PagePro
   const sp = (await searchParams) as Record<string, string | undefined>;
   const code = decodeURIComponent(raw).toUpperCase();
   const supabase = createSupabasePublic();
+  const live = await getLiveScores(supabase);
 
   const { data: all } = await supabase
     .from("public_groups")
@@ -131,7 +132,7 @@ export default async function ChampionshipPage({ params, searchParams }: PagePro
                   <div className="mb-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                     <GroupHeader g={g} status={null} />
                   </div>
-                  <GameGrid games={tab === "rezultate" ? [...list].reverse() : list} showCategory={false} empty="" />
+                  <GameGrid games={tab === "rezultate" ? [...list].reverse() : list} showCategory={false} live={live} empty="" />
                 </section>
               );
             })}

@@ -1,3 +1,4 @@
+import type { createSupabasePublic } from "@/lib/supabase/public";
 import type { Database } from "@/lib/database.types";
 import type { RankGame } from "@/lib/ranking";
 import { supabaseUrl } from "@/lib/supabase/url";
@@ -73,4 +74,22 @@ export function publicGroupName(name: string | null | undefined) {
 /** A side not decided yet ("Învinsă SF1"): no team, no external name, only the label. */
 export function isPlaceholderSide(g: PublicGame, side: "home" | "away") {
   return side === "home" ? !g.home_team_id && g.home_name === g.home_label : !g.away_team_id && g.away_name === g.away_label;
+}
+
+/** Live score of a game from the digital scoresheet (playing now, or ended in the last hours). */
+export type LiveScore = { status: "live" | "ended"; period: number; home: number; away: number };
+
+/** "S2", "Prel. 1" */
+export function periodLabel(period: number) {
+  return period <= 4 ? `S${period}` : `Prel. ${period - 4}`;
+}
+
+/** Games with a digital scoresheet being kept now (or ended in the last hours), by game id. */
+export async function getLiveScores(supabase: ReturnType<typeof createSupabasePublic>): Promise<Record<string, LiveScore>> {
+  const { data } = await supabase.rpc("public_live_games");
+  const out: Record<string, LiveScore> = {};
+  for (const r of data ?? []) {
+    out[r.game_id] = { status: r.sheet_status === "live" ? "live" : "ended", period: r.period, home: r.home_points, away: r.away_points };
+  }
+  return out;
 }

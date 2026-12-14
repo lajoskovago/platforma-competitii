@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { MapPin } from "lucide-react";
 import { formatTime, mapsLink } from "@/lib/format";
-import { gameScore, isPlaceholderSide, publicGroupName, shortDay, type PublicGame } from "@/lib/public-site";
+import { gameScore, isPlaceholderSide, periodLabel, publicGroupName, shortDay, type LiveScore, type PublicGame } from "@/lib/public-site";
+import { youtubeId } from "@/lib/stream";
 import { TeamMark } from "./team-mark";
 
 /** "Turneul 2 · Grupa C" (mixed lists only; inside one championship the group is shown around the list). */
@@ -15,8 +16,19 @@ function categoryHref(g: PublicGame) {
 }
 
 /** One game: teams with the score (winner highlighted), or the time while it is still to be played. */
-export function GameCard({ g, showCategory = true, showDate = true }: { g: PublicGame; showCategory?: boolean; showDate?: boolean }) {
-  const score = gameScore(g);
+export function GameCard({
+  g,
+  showCategory = true,
+  showDate = true,
+  live,
+}: {
+  g: PublicGame;
+  showCategory?: boolean;
+  showDate?: boolean;
+  live?: LiveScore;
+}) {
+  const playing = live?.status === "live";
+  const score = playing ? { home: live.home, away: live.away, forfeit: null } : gameScore(g);
   const homeWon = score ? score.home > score.away : false;
   const awayWon = score ? score.away > score.home : false;
   const national = g.category_scope === "national";
@@ -39,7 +51,12 @@ export function GameCard({ g, showCategory = true, showDate = true }: { g: Publi
           </span>
           {g.label && <span className="mt-0.5 block truncate font-medium text-slate-600">{g.label}</span>}
         </Link>
-        {score ? (
+        {playing ? (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-live-600 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
+            <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
+            Live · {periodLabel(live.period)}
+          </span>
+        ) : score ? (
           <span
             className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
               score.forfeit ? "bg-amber-100 text-amber-800" : "bg-brand-900 text-white"
@@ -56,7 +73,7 @@ export function GameCard({ g, showCategory = true, showDate = true }: { g: Publi
         )}
       </div>
 
-      <div className="mt-3 space-y-2">
+      <Link href={`/joc/${g.id}`} aria-label={`Detalii meci: ${g.home_name} – ${g.away_name}`} className="mt-3 block space-y-2">
         <TeamLine
           name={g.home_name}
           score={score?.home}
@@ -73,7 +90,9 @@ export function GameCard({ g, showCategory = true, showDate = true }: { g: Publi
           absent={score?.forfeit === "away"}
           placeholder={isPlaceholderSide(g, "away")}
         />
-      </div>
+      </Link>
+
+      {g.stream_url && <StreamLink g={g} playing={playing} />}
 
       {(showDate || g.gym_name) && (
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-slate-100 pt-2.5 text-xs text-slate-500">
@@ -99,6 +118,29 @@ export function GameCard({ g, showCategory = true, showDate = true }: { g: Publi
       </div>
       )}
     </article>
+  );
+}
+
+/** "▶ Urmărește live" / "Transmisiune" / "Reluare": YouTube links open the game page (player inside), others the site. */
+function StreamLink({ g, playing }: { g: PublicGame; playing: boolean }) {
+  const embeddable = !!youtubeId(g.stream_url);
+  const label = playing ? "Urmărește live" : g.is_done ? "Vezi reluarea" : "Transmisiune live";
+  const className = `mt-3 inline-flex items-center gap-1.5 self-start rounded-lg px-2.5 py-1 text-xs font-bold ${
+    playing ? "bg-live-600 text-white" : "bg-live-600/10 text-live-700"
+  }`;
+  const body = (
+    <>
+      <span aria-hidden>▶</span> {label}
+    </>
+  );
+  return embeddable ? (
+    <Link href={`/joc/${g.id}#transmisiune`} className={className}>
+      {body}
+    </Link>
+  ) : (
+    <a href={g.stream_url!} target="_blank" rel="noreferrer" className={className}>
+      {body} ↗
+    </a>
   );
 }
 
@@ -145,11 +187,14 @@ export function GameGrid({
   showCategory = true,
   byDay = false,
   empty,
+  live = {},
 }: {
   games: PublicGame[];
   showCategory?: boolean;
   byDay?: boolean;
   empty: string;
+  /** live scores from the digital scoresheet, by game id */
+  live?: Record<string, LiveScore>;
 }) {
   if (!games.length) {
     return <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">{empty}</p>;
@@ -158,7 +203,7 @@ export function GameGrid({
     return (
       <div className="grid gap-3 sm:grid-cols-2">
         {games.map((g) => (
-          <GameCard key={g.id} g={g} showCategory={showCategory} />
+          <GameCard key={g.id} g={g} showCategory={showCategory} live={live[g.id]} />
         ))}
       </div>
     );
@@ -177,7 +222,7 @@ export function GameGrid({
           <h3 className="mb-2 font-display text-lg font-bold tracking-wide text-slate-700 uppercase">{day}</h3>
           <div className="grid gap-3 sm:grid-cols-2">
             {list.map((g) => (
-              <GameCard key={g.id} g={g} showCategory={showCategory} showDate={false} />
+              <GameCard key={g.id} g={g} showCategory={showCategory} showDate={false} live={live[g.id]} />
             ))}
           </div>
         </section>

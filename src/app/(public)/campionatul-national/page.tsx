@@ -2,7 +2,7 @@ import { GameGrid } from "@/components/public/game-card";
 import { ChipLinks, SiteSection } from "@/components/public/tabs";
 import { APP_NAME } from "@/lib/brand";
 import { upcomingCutoff } from "@/lib/format";
-import type { PublicGame } from "@/lib/public-site";
+import { getLiveScores, type PublicGame } from "@/lib/public-site";
 import { createSupabasePublic } from "@/lib/supabase/public";
 
 export const metadata = {
@@ -14,6 +14,7 @@ export const metadata = {
 export default async function NationalPage({ searchParams }: PageProps<"/campionatul-national">) {
   const sp = (await searchParams) as Record<string, string | undefined>;
   const supabase = createSupabasePublic();
+  const live = await getLiveScores(supabase);
   const { data } = await supabase.from("public_games").select("*").eq("category_scope", "national").order("starts_at").limit(2000);
   const all = (data ?? []) as PublicGame[];
 
@@ -50,11 +51,11 @@ export default async function NationalPage({ searchParams }: PageProps<"/campion
       )}
 
       <SiteSection title="Următoarele meciuri">
-        <GameGrid games={upcoming} byDay showCategory={!cat} empty="Nu sunt meciuri programate." />
+        <GameGrid games={upcoming} byDay showCategory={!cat} live={live} empty="Nu sunt meciuri programate." />
       </SiteSection>
 
       <SiteSection title="Rezultate">
-        <GameGrid games={results} showCategory={!cat} empty="Niciun rezultat încă." />
+        <GameGrid games={results} showCategory={!cat} live={live} empty="Niciun rezultat încă." />
       </SiteSection>
     </>
   );

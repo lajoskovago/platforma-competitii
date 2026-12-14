@@ -27,7 +27,8 @@ import { CoachDocumentsView } from "@/components/coach-documents";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { saveResult } from "../../grupa/actions";
 import { openGameSheet } from "../../../foaie/actions";
-import { respondNomination, saveNominations } from "../actions";
+import { respondNomination, saveNominations, setGameStream } from "../actions";
+import { streamSite } from "@/lib/stream";
 import { APP_HOME } from "@/lib/brand";
 import { formatDay, frbLicenceStatus, fullName, medicalStatus, sortByJersey } from "@/lib/players";
 
@@ -120,6 +121,18 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
           </div>
         )}
       </Card>
+
+      <StreamCard
+        g={g}
+        canEdit={
+          user.isAdmin ||
+          asOfficial ||
+          canEditNational ||
+          canAdminRegion(user, g.gameRegion) ||
+          (!!g.home_team_id && user.teamIds.has(g.home_team_id)) ||
+          (!!g.away_team_id && user.teamIds.has(g.away_team_id))
+        }
+      />
 
       {/* My nominations */}
       {myNominations.map((n) => (
@@ -661,4 +674,52 @@ function FrbMark({
         ? "legitimație fără dată"
         : `legitimație expirată ${formatDay(p.frb_licence_valid_until)}`;
   return <span className={`ml-1 rounded px-1 text-[10px] font-medium ${cls}`} title={st.label}>{text}</span>;
+}
+
+/** Link of the live stream (YouTube): shown to everyone, editable by the game's people. */
+function StreamCard({ g, canEdit }: { g: { id: string; stream_url: string | null }; canEdit: boolean }) {
+  if (!g.stream_url && !canEdit) return null;
+  return (
+    <Card className="mt-4">
+      <div className="text-xs font-semibold uppercase text-slate-500">📺 Transmisiune live</div>
+      {g.stream_url ? (
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <a href={g.stream_url} target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline">
+            Urmărește pe {streamSite(g.stream_url)} ↗
+          </a>
+          <Link href={`/joc/${g.id}`} className="text-slate-500 underline">
+            pagina publică a meciului
+          </Link>
+        </div>
+      ) : (
+        <p className="mt-1 text-sm text-slate-500">Nu este adăugat niciun link.</p>
+      )}
+      {canEdit && (
+        <ActionForm action={setGameStream} className="mt-3 space-y-2">
+          <input type="hidden" name="game_id" value={g.id} />
+          <Field label="Link YouTube (sau altă platformă)">
+            <input
+              name="stream_url"
+              type="text"
+              inputMode="url"
+              defaultValue={g.stream_url ?? ""}
+              placeholder="https://www.youtube.com/live/…"
+              className={inputClass}
+            />
+          </Field>
+          <p className="text-xs text-slate-500">
+            Apare pe site la meci, iar dacă e un link YouTube, transmisiunea se vede direct în pagina meciului.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <SubmitButton>Salvează linkul</SubmitButton>
+            {g.stream_url && (
+              <button name="remove" value="1" className={buttonClass("secondary")}>
+                Șterge linkul
+              </button>
+            )}
+          </div>
+        </ActionForm>
+      )}
+    </Card>
+  );
 }

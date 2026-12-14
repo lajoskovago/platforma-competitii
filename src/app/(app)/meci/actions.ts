@@ -6,6 +6,7 @@ import { isNominator, requireUser } from "@/lib/auth";
 import { createSupabaseAdmin, createSupabaseServer } from "@/lib/supabase/server";
 import { dbError, str, type ActionState } from "@/lib/action-state";
 import { POSITION_LABEL, bucharestToISO, type OfficialPosition } from "@/lib/format";
+import { cleanStreamUrl } from "@/lib/stream";
 import {
   notifyGameChanges,
   notifyNominated,
@@ -319,4 +320,19 @@ export async function deleteUnavailability(_: ActionState, fd: FormData): Promis
   if (error) return dbError(error);
   refresh();
   return {};
+}
+
+// ---------------------------------------------------------------------------
+// Live stream link (who may set it: checked by set_game_stream in the database)
+// ---------------------------------------------------------------------------
+export async function setGameStream(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireUser();
+  const gameId = str(fd, "game_id");
+  const clean = cleanStreamUrl(fd.get("remove") ? "" : str(fd, "stream_url"));
+  if ("error" in clean) return { error: clean.error };
+  const supabase = await createSupabaseServer();
+  const { error } = await supabase.rpc("set_game_stream", { p_game_id: gameId, p_url: clean.url ?? "" });
+  if (error) return dbError(error);
+  refresh();
+  return { ok: clean.url ? "Linkul transmisiunii a fost salvat." : "Linkul transmisiunii a fost șters." };
 }

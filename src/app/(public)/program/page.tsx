@@ -3,8 +3,8 @@ import { GameGrid } from "@/components/public/game-card";
 import { LinkTabs } from "@/components/public/tabs";
 import { inputClass } from "@/components/ui";
 import { APP_NAME } from "@/lib/brand";
-import { daysAgoISO, upcomingCutoff } from "@/lib/format";
-import type { PublicGame } from "@/lib/public-site";
+import { upcomingCutoff } from "@/lib/format";
+import { getLiveScores, type PublicGame } from "@/lib/public-site";
 import { createSupabasePublic } from "@/lib/supabase/public";
 
 export const metadata = {
@@ -24,6 +24,7 @@ export default async function ProgramPage({ searchParams }: PageProps<"/program"
   const oras = sp.oras ?? "";
 
   const supabase = createSupabasePublic();
+  const live = await getLiveScores(supabase);
   const cutoff = new Date(upcomingCutoff()).toISOString();
 
   /** public_games with the visitor's filters applied */
@@ -41,8 +42,8 @@ export default async function ProgramPage({ searchParams }: PageProps<"/program"
 
   const [gamesRes, optionsRes, clubsRes] = await Promise.all([
     view === "program"
-      ? base().gte("starts_at", cutoff).order("starts_at").limit(300)
-      : base().eq("is_done", true).gte("starts_at", daysAgoISO(365)).order("starts_at", { ascending: false }).limit(300),
+      ? base().gte("starts_at", cutoff).order("starts_at").limit(1000)
+      : base().eq("is_done", true).order("starts_at", { ascending: false }).limit(1000),
     supabase.from("public_games").select("category_code, category_name, category_scope, category_sort, gym_city").limit(3000),
     supabase.from("public_clubs").select("id, name, city").order("name"),
   ]);
@@ -116,6 +117,7 @@ export default async function ProgramPage({ searchParams }: PageProps<"/program"
         <GameGrid
           games={(gamesRes.data ?? []) as PublicGame[]}
           byDay
+          live={live}
           empty={
             view === "program"
               ? anyFilter

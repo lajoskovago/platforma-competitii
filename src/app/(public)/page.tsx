@@ -4,7 +4,8 @@ import { NewsCard } from "@/components/public/news-card";
 import { SiteSection } from "@/components/public/tabs";
 import { APP_NAME } from "@/lib/brand";
 import { upcomingCutoff } from "@/lib/format";
-import type { News, PublicGame } from "@/lib/public-site";
+import { getLiveScores, type News, type PublicGame } from "@/lib/public-site";
+import { AutoRefresh } from "@/components/public/auto-refresh";
 import { createSupabasePublic } from "@/lib/supabase/public";
 
 export const metadata = {
@@ -21,6 +22,12 @@ function season() {
 }
 
 /** Public home page: category shortcuts, next games, latest results, news and the championships. */
+/** Stream links shown on the home page: games from 4 hours ago up to 7 days ahead. */
+function streamWindow() {
+  const now = Date.now();
+  return { from: new Date(now - 4 * 3600_000).toISOString(), to: new Date(now + 7 * 24 * 3600_000).toISOString() };
+}
+
 export default async function PublicHomePage() {
   const supabase = createSupabasePublic();
   const cutoff = new Date(upcomingCutoff()).toISOString();
@@ -34,6 +41,24 @@ export default async function PublicHomePage() {
     supabase.from("public_games").select("category_code, category_name").eq("category_scope", "national").limit(2000),
     supabase.from("public_clubs").select("id", { count: "exact", head: true }),
   ]);
+  // digital scoresheet: games being played now
+  const live = await getLiveScores(supabase);
+  const liveIds = Object.keys(live).filter((id) => live[id].status === "live");
+  const { data: liveRows } = liveIds.length
+    ? await supabase.from("public_games").select("*").in("id", liveIds).order("starts_at")
+    : { data: [] };
+  const liveGames = (liveRows ?? []) as PublicGame[];
+  // games with a live stream link: from 4 hours ago to the next 7 days (live ones are in "Live acum")
+  const streamSpan = streamWindow();
+  const { data: streamRows } = await supabase
+    .from("public_games")
+    .select("*")
+    .not("stream_url", "is", null)
+    .gte("starts_at", streamSpan.from)
+    .lte("starts_at", streamSpan.to)
+    .order("starts_at")
+    .limit(6);
+  const streamGames = ((streamRows ?? []) as PublicGame[]).filter((g) => !liveIds.includes(g.id));
 
   const news = (newsRes.data ?? []) as News[];
   // per regional category: its latest tournament ("Turneul 2") and how many groups it has
@@ -98,12 +123,32 @@ export default async function PublicHomePage() {
         )}
       </nav>
 
+      {liveGames.length > 0 && (
+        <>
+          <AutoRefresh seconds={15} />
+          <SiteSection title="🔴 Live acum">
+            <GameGrid games={liveGames} live={live} empty="" />
+          </SiteSection>
+        </>
+      )}
+
+      {streamGames.length > 0 && (
+        <SiteSection title="📺 Transmisiuni live">
+          <GameGrid games={streamGames} byDay live={live} empty="" />
+        </SiteSection>
+      )}
+
       <SiteSection title="Următoarele meciuri" link={{ href: "/program", label: "Tot programul" }}>
-        <GameGrid games={upcoming} byDay empty="Nu sunt meciuri programate în perioada următoare." />
+        <GameGrid
+          games={upcoming.filter((g) => !liveIds.includes(g.id))}
+          byDay
+          live={live}
+          empty="Nu sunt meciuri programate în perioada următoare."
+        />
       </SiteSection>
 
       <SiteSection title="Rezultate recente" link={{ href: "/program?vedere=rezultate", label: "Toate rezultatele" }}>
-        <GameGrid games={recent} byDay empty="Nu s-a jucat încă niciun meci." />
+        <GameGrid games={recent} byDay live={live} empty="Nu s-a jucat încă niciun meci." />
       </SiteSection>
 
       {news.length > 0 && (

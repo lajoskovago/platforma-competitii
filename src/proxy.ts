@@ -10,6 +10,7 @@ const PUBLIC_PATHS = [
   "/regional",
   "/campionatul-national",
   "/program",
+  "/joc",
   "/stiri",
   "/login",
   "/auth/confirm",
