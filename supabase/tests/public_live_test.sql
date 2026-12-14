@@ -37,5 +37,27 @@ select pg_temp.check(not exists (select 1 from public_live_games() g2 join score
 -- anon cannot read the sheet tables themselves
 select pg_temp.check((select count(*) from sheet_players) = 0, 'anon reads no sheet players');
 
+-- box score: points by player, baskets by value, personal fouls
+select pg_temp.check((select (x ->> 'points')::int = 3 and (x ->> 'p2')::int = 1 and (x ->> 'p1')::int = 1 and (x ->> 'fouls')::int = 0
+                        from jsonb_array_elements(public_game_live((select id from g)) -> 'players') x where x ->> 'name' = 'A. Popescu'), 'box score home');
+select pg_temp.check((select (x ->> 'points')::int = 3 and (x ->> 'p3')::int = 1 and (x ->> 'fouls')::int = 1
+                        from jsonb_array_elements(public_game_live((select id from g)) -> 'players') x where x ->> 'name' = 'M. Ionescu'), 'box score away');
+
+-- result entered by hand while the sheet was left "live": not live any more, the page ignores the sheet
+reset role;
+update games set status = 'played', home_score = 65, away_score = 7 where id = (select id from g);
+set local role anon;
+select pg_temp.check(not exists (select 1 from public_live_games() where game_id = (select id from g)), 'manual result: not live');
+select pg_temp.check(public_game_live((select id from g)) is null, 'manual result: sheet ignored');
+
+-- a sheet opened and left alone for more than 6 hours is not live
+reset role;
+update games set status = 'scheduled', home_score = null, away_score = null where id = (select id from g);
+set local session_replication_role = replica; -- keep the old timestamps (no touch triggers)
+update sheet_events set updated_at = now() - interval '7 hours' where sheet_id = (select sheet from g);
+set local session_replication_role = origin;
+set local role anon;
+select pg_temp.check(not exists (select 1 from public_live_games() where game_id = (select id from g)), 'abandoned sheet: not live');
+
 select 'public live ok';
 rollback;

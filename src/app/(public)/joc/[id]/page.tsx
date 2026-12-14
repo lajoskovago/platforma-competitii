@@ -19,6 +19,21 @@ type Live = {
   away_fouls: number;
   quarters: { period: number; home: number; away: number }[];
   feed: { period: number; side: "home" | "away"; kind: "score" | "timeout"; points: number | null; at: string; nr: string | null; name: string | null }[];
+  players?: BoxPlayer[];
+};
+
+type BoxPlayer = {
+  side: "home" | "away";
+  nr: string | null;
+  name: string | null;
+  captain: boolean;
+  starter: boolean;
+  played: boolean;
+  points: number;
+  p1: number;
+  p2: number;
+  p3: number;
+  fouls: number;
 };
 
 async function load(id: string) {
@@ -162,6 +177,22 @@ export default async function PublicGamePage({ params }: PageProps<"/joc/[id]">)
         </section>
       )}
 
+      {live && (live.players ?? []).some((p) => p.played) && (
+        <section className="mt-5">
+          <h2 className="mb-2 font-display text-xl font-bold tracking-wide text-brand-900 uppercase">Jucători</h2>
+          <div className="grid gap-3 lg:grid-cols-2">
+            {(["home", "away"] as const).map((side) => (
+              <BoxScore
+                key={side}
+                team={side === "home" ? g.home_name : g.away_name}
+                players={(live.players ?? []).filter((p) => p.side === side && p.played)}
+              />
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs text-slate-500">Pct = puncte · 1p / 2p / 3p = coșuri reușite · Gr = greșeli personale</p>
+        </section>
+      )}
+
       {live && live.feed.length > 0 && (
         <section className="mt-5">
           <h2 className="mb-2 font-display text-xl font-bold tracking-wide text-brand-900 uppercase">
@@ -234,6 +265,78 @@ function Stream({ url, playing, done }: { url: string; playing: boolean; done: b
         </a>
       )}
     </section>
+  );
+}
+
+/** Points, baskets by value and personal fouls of each player of one team (from the scoresheet). */
+function BoxScore({ team, players }: { team: string | null; players: BoxPlayer[] }) {
+  const total = (k: "points" | "p1" | "p2" | "p3" | "fouls") => players.reduce((n, p) => n + p[k], 0);
+  return (
+    <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+      <table className="w-full text-sm tabular-nums">
+        <thead className="bg-slate-50 text-xs text-slate-500">
+          <tr>
+            <th className="px-3 py-2 text-left font-semibold" colSpan={2}>
+              {team}
+            </th>
+            <th className="px-2 py-2 text-center font-bold text-slate-700">Pct</th>
+            <th className="px-1.5 py-2 text-center font-semibold">1p</th>
+            <th className="px-1.5 py-2 text-center font-semibold">2p</th>
+            <th className="px-1.5 py-2 text-center font-semibold">3p</th>
+            <th className="px-2 py-2 text-center font-semibold">Gr</th>
+          </tr>
+        </thead>
+        <tbody>
+          {players.map((p, i) => (
+            <tr key={i} className="border-t border-slate-100">
+              <td className="w-10 py-2 pl-3 font-mono font-semibold text-slate-500">#{p.nr}</td>
+              <td className="max-w-36 truncate py-2 pr-2">
+                {p.name}
+                {p.captain && <span className="ml-1 text-xs text-slate-400">(C)</span>}
+              </td>
+              <td className="px-2 py-2 text-center font-display text-base font-bold text-brand-900">{p.points}</td>
+              <td className="px-1.5 py-2 text-center text-slate-600">{p.p1 || "–"}</td>
+              <td className="px-1.5 py-2 text-center text-slate-600">{p.p2 || "–"}</td>
+              <td className="px-1.5 py-2 text-center text-slate-600">{p.p3 || "–"}</td>
+              <td className="px-2 py-2 text-center">
+                <span
+                  className={
+                    p.fouls >= 5
+                      ? "rounded bg-live-600 px-1.5 py-0.5 font-bold text-white"
+                      : p.fouls === 4
+                        ? "rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-800"
+                        : "text-slate-600"
+                  }
+                >
+                  {p.fouls}
+                </span>
+              </td>
+            </tr>
+          ))}
+          {players.length === 0 && (
+            <tr>
+              <td colSpan={7} className="px-3 py-3 text-center text-xs text-slate-400">
+                Niciun jucător intrat încă.
+              </td>
+            </tr>
+          )}
+        </tbody>
+        {players.length > 0 && (
+          <tfoot className="border-t border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
+            <tr>
+              <td className="px-3 py-2" colSpan={2}>
+                Total
+              </td>
+              <td className="px-2 py-2 text-center font-display text-base font-bold text-brand-900">{total("points")}</td>
+              <td className="px-1.5 py-2 text-center">{total("p1")}</td>
+              <td className="px-1.5 py-2 text-center">{total("p2")}</td>
+              <td className="px-1.5 py-2 text-center">{total("p3")}</td>
+              <td className="px-2 py-2 text-center">{total("fouls")}</td>
+            </tr>
+          </tfoot>
+        )}
+      </table>
+    </div>
   );
 }
 
