@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export type EidCardView = {
   playerId: string;
@@ -29,139 +29,138 @@ export type EidCardView = {
   } | null;
 };
 
-const time = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString("ro-RO", { timeZone: "Europe/Bucharest", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
-const roDate = (d: string | null) => (d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d.split("-").reverse().join(".") : d ?? "—");
+const roDate = (d: string | null) => (d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d.split("-").reverse().join(".") : (d ?? "—"));
+const isActive = (c: EidCardView) => (c.card?.status ?? "").toLowerCase() === "active";
 
-/** The FRB eID cards of a list, in jersey order: tap a card to see its back, like in the wallet. */
-export function EidCards({ cards, gameDay }: { cards: EidCardView[]; gameDay: string }) {
+/**
+ * The list's players in jersey order, each opening the ORIGINAL FRB eID card (their site cannot be
+ * shown inside the app). Opened cards are ticked; "next" opens the next one not yet seen.
+ * The small checks next to each name are the app's own reading of the card, a hint for the coach.
+ */
+export function EidCards({ cards, gameDay, listKey }: { cards: EidCardView[]; gameDay: string; listKey: string }) {
+  const storageKey = `eid-seen:${listKey}`;
+  const [seen, setSeen] = useState<Set<string>>(new Set());
+  // cards already opened in this browser session (read after the first render, to match the server)
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? "[]") as string[];
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from sessionStorage
+      if (saved.length) setSeen(new Set(saved));
+    } catch {
+      // ignore a broken value
+    }
+  }, [storageKey]);
+  const mark = (id: string) =>
+    setSeen((prev) => {
+      const next = new Set(prev).add(id);
+      sessionStorage.setItem(storageKey, JSON.stringify([...next]));
+      return next;
+    });
+  const reset = () => {
+    sessionStorage.removeItem(storageKey);
+    setSeen(new Set());
+  };
+  const withCard = cards.filter((c) => c.url);
+  const nextCard = withCard.find((c) => !seen.has(c.playerId));
+  const seenCount = withCard.filter((c) => seen.has(c.playerId)).length;
+
   return (
     <>
-      <nav className="sticky top-0 z-10 -mx-4 mb-3 flex gap-1.5 overflow-x-auto bg-slate-50/95 px-4 py-2 backdrop-blur">
-        {cards.map((c) => (
+      <div className="sticky top-0 z-10 -mx-4 mb-3 bg-slate-50/95 px-4 py-2 backdrop-blur">
+        {nextCard ? (
           <a
-            key={c.playerId}
-            href={`#card-${c.playerId}`}
-            className={`min-h-9 min-w-9 rounded-lg px-2 py-1.5 text-center font-mono text-sm font-bold ring-1 ${
-              !c.card ? "bg-white text-slate-400 ring-slate-200" : active(c) ? "bg-emerald-600 text-white ring-emerald-600" : "bg-red-600 text-white ring-red-600"
-            }`}
+            href={nextCard.url!}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => mark(nextCard.playerId)}
+            className="flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-600 px-4 text-base font-bold text-white"
           >
-            {c.nr}
+            Deschide cardul #{nextCard.nr} ↗
           </a>
-        ))}
-      </nav>
-      <div className="space-y-3">
-        {cards.map((c) => (
-          <Card key={c.playerId} c={c} gameDay={gameDay} />
-        ))}
+        ) : (
+          <div className="flex min-h-12 items-center justify-center rounded-xl bg-emerald-600 px-4 text-base font-bold text-white">
+            ✓ Toate cardurile au fost deschise
+          </div>
+        )}
+        <div className="mt-1 flex justify-between text-xs text-slate-500">
+          <span>
+            Deschise: {seenCount} / {withCard.length}
+            {withCard.length < cards.length && ` · ${cards.length - withCard.length} fără card`}
+          </span>
+          {seenCount > 0 && (
+            <button type="button" onClick={reset} className="font-semibold text-brand-700">
+              Reia de la început
+            </button>
+          )}
+        </div>
       </div>
+
+      <ul className="space-y-2">
+        {cards.map((c) => (
+          <Row key={c.playerId} c={c} seen={seen.has(c.playerId)} onOpen={() => mark(c.playerId)} gameDay={gameDay} />
+        ))}
+      </ul>
+      <p className="mt-4 text-xs text-slate-500">
+        Cardul se deschide pe site-ul oficial FRB eID. Închideți-l pentru a reveni la listă. Verificările de lângă nume
+        sunt citite automat de aplicație de pe card și sunt doar orientative.
+      </p>
     </>
   );
 }
 
-const active = (c: EidCardView) => (c.card?.status ?? "").toLowerCase() === "active";
-
-function Card({ c, gameDay }: { c: EidCardView; gameDay: string }) {
-  const [back, setBack] = useState(false);
+function Row({ c, seen, onOpen, gameDay }: { c: EidCardView; seen: boolean; onOpen: () => void; gameDay: string }) {
   const k = c.card;
   const medicalOk = !!k?.medicalEnd && k.medicalEnd >= gameDay;
-  return (
-    <section id={`card-${c.playerId}`} className="scroll-mt-16">
-      <div className="mb-1 flex items-baseline gap-2 px-1">
-        <span className="font-mono text-lg font-bold">{c.nr}</span>
-        <span className="font-semibold">
+  const body = (
+    <>
+      <span className="w-8 shrink-0 text-right font-mono text-lg font-bold">{c.nr}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold">
           {c.name}
           {c.captain && <span className="ml-1 text-brand-700">(C)</span>}
         </span>
-      </div>
-      {!k ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-600">
-          {c.url ? (
-            <>
-              Cardul FRB eID nu a putut fi citit acum{c.error ? ` (${c.error})` : ""}.{" "}
-              <a href={c.url} target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline">
-                Deschide cardul oficial ↗
-              </a>
-            </>
+        <span className="mt-0.5 flex flex-wrap gap-1 text-[11px]">
+          {!c.url ? (
+            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600">fără card FRB eID</span>
+          ) : !k ? (
+            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-800">card necitit</span>
           ) : (
-            <>Fără card FRB eID în aplicație.</>
-          )}
-          {c.hasDocument && (
             <>
-              {" "}
-              <a href={`/jucatori/${c.playerId}/legitimatie`} target="_blank" className="font-semibold text-brand-700 underline">
-                Vezi legitimația încărcată
-              </a>
+              <span className={`rounded px-1.5 py-0.5 ${isActive(c) ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}`}>
+                {k.status ?? "status ?"}
+              </span>
+              <span className={`rounded px-1.5 py-0.5 ${medicalOk ? "bg-slate-100 text-slate-600" : "bg-red-100 text-red-800"}`}>
+                viză medicală {medicalOk ? "până la" : "expirată"} {roDate(k.medicalEnd)}
+              </span>
+              {c.nameMismatch && <span className="rounded bg-red-100 px-1.5 py-0.5 text-red-800">alt nume pe card: {k.name}</span>}
             </>
           )}
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setBack((b) => !b)}
-          aria-label={back ? "Arată fața cardului" : "Arată spatele cardului"}
-          className="block w-full rounded-2xl bg-gradient-to-br from-[#0A2A66] to-[#1452CC] p-4 text-left text-white shadow-md"
-        >
-          {!back ? (
-            <div className="flex gap-3">
-              {k.photo ? (
-                // eslint-disable-next-line @next/next/no-img-element -- photo from the FRB eID card
-                <img src={k.photo} alt={`Fotografia: ${k.name ?? c.name}`} className="h-28 w-22 shrink-0 rounded-lg bg-white/10 object-cover" />
-              ) : (
-                <div className="flex h-28 w-22 shrink-0 items-center justify-center rounded-lg bg-white/10 text-xs text-white/60">fără poză</div>
-              )}
-              <div className="min-w-0 flex-1">
-                <div className="text-[10px] font-semibold tracking-widest text-white/60">FRB eID</div>
-                <div className="truncate text-base font-bold leading-tight">{k.name ?? c.name}</div>
-                <div className="mt-1 font-mono text-sm">{k.frbId ?? "—"}</div>
-                <div className="mt-1 truncate text-xs text-white/80">{k.club ?? ""}</div>
-                <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                  <span className={`rounded-md px-2 py-0.5 text-sm font-bold ${active(c) ? "bg-emerald-500" : "bg-red-600"}`}>
-                    {k.status ?? "status necunoscut"}
-                  </span>
-                  <span className="rounded-md bg-white/15 px-2 py-0.5 text-xs">Sezon {k.season ?? "—"}</span>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm">
-              <Item label="Viză medicală" value={`${roDate(k.medicalStart)} – ${roDate(k.medicalEnd)}`} bad={!medicalOk} />
-              <Item label="Drept de joc" value={k.rightToPlay ?? "—"} />
-              <Item label="Născut(ă)" value={k.born ?? "—"} />
-              <Item label="Prima legitimare" value={roDate(k.initialRegistration)} />
-              <div className="col-span-2">
-                <Item label="Ultimul club" value={k.latestClub ?? k.club ?? "—"} />
-              </div>
-            </dl>
-          )}
-          <div className="mt-3 flex items-center justify-between text-[11px] text-white/70">
-            <span>{back ? "Atingeți pentru față" : "Atingeți pentru spate"}</span>
-            <span>date FRB eID · {time(c.checkedAt)}</span>
-          </div>
-        </button>
+        </span>
+      </span>
+      {c.url && (
+        <span className={`shrink-0 text-sm font-semibold ${seen ? "text-emerald-700" : "text-brand-700"}`}>
+          {seen ? "✓ văzut" : "Deschide ↗"}
+        </span>
       )}
-      {k && c.nameMismatch && (
-        <p className="mt-1 px-1 text-xs font-semibold text-red-700">
-          ⚠️ Numele de pe card ({k.name}) nu se potrivește cu jucătorul din listă.
-        </p>
-      )}
-      {k && c.url && (
-        <div className="mt-1 flex justify-between px-1 text-xs">
-          {!medicalOk ? <span className="font-semibold text-red-700">Viză medicală expirată la data meciului</span> : <span />}
-          <a href={c.url} target="_blank" rel="noreferrer" className="font-semibold text-brand-700 underline">
-            Deschide cardul oficial ↗
-          </a>
-        </div>
-      )}
-    </section>
+    </>
   );
-}
-
-function Item({ label, value, bad }: { label: string; value: string; bad?: boolean }) {
+  const cls = `flex min-h-14 items-center gap-3 rounded-xl bg-white px-3 py-2 ring-1 ${seen ? "ring-emerald-300" : "ring-slate-200"}`;
   return (
-    <div>
-      <dt className="text-[10px] uppercase tracking-wide text-white/60">{label}</dt>
-      <dd className={`font-semibold ${bad ? "text-red-300" : ""}`}>{value}</dd>
-    </div>
+    <li>
+      {c.url ? (
+        <a href={c.url} target="_blank" rel="noreferrer" onClick={onOpen} className={cls}>
+          {body}
+        </a>
+      ) : (
+        <div className={cls}>
+          {body}
+          {c.hasDocument && (
+            <a href={`/jucatori/${c.playerId}/legitimatie`} target="_blank" className="shrink-0 text-xs font-semibold text-brand-700 underline">
+              poză
+            </a>
+          )}
+        </div>
+      )}
+    </li>
   );
 }

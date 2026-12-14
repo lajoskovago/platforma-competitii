@@ -51,7 +51,7 @@ export default async function GameListCardsPage({ params, searchParams }: PagePr
       {cards.length === 0 ? (
         <p className="text-sm text-slate-500">Echipa nu are încă lista de jucători pentru acest meci.</p>
       ) : (
-        <EidCards cards={cards} gameDay={isoToBucharest(g.starts_at).date} />
+        <EidCards cards={cards} gameDay={isoToBucharest(g.starts_at).date} listKey={`game:${id}:${teamId}`} />
       )}
     </>
   );

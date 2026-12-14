@@ -36,7 +36,7 @@ export default async function TeamListCardsPage({ params, searchParams }: PagePr
       {cards.length === 0 ? (
         <p className="text-sm text-slate-500">Lista nu are jucători.</p>
       ) : (
-        <EidCards cards={cards} gameDay={list.game_date} />
+        <EidCards cards={cards} gameDay={list.game_date} listKey={`list:${listId}`} />
       )}
     </>
   );
