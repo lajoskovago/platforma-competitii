@@ -5,6 +5,11 @@ update public.region_settings set nominations = true;
 create or replace function pg_temp.as_user(uid text) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', uid, 'role','authenticated')::text, true);
 $$;
+create or replace function pg_temp.expect_fail(sql text, label text) returns void language plpgsql as $$
+begin
+  begin execute sql; exception when others then return; end;
+  raise exception 'FAIL (should have been refused): %', label;
+end $$;
 create or replace function pg_temp.check(cond boolean, label text) returns void language plpgsql as $$
 begin if not coalesce(cond, false) then raise exception 'FAIL: %', label; end if; end $$;
 
@@ -39,6 +44,17 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000000f3');
 select pg_temp.check(not can_view_player_licence((select id from pl)), 'other referee does not');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f4');
 select pg_temp.check(not can_view_player_licence((select id from pl)), 'opponent coach does not');
+
+-- FRB eID: the club sets the link; the cached card is written only by the server
+reset role;
+update players set frb_eid = '{"status":"Active"}', frb_eid_checked_at = now() where id = (select id from pl);
+set local role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000f1');
+update players set frb_eid = '{"status":"Fake"}' where id = (select id from pl);
+select pg_temp.check((select frb_eid ->> 'status' from players where id = (select id from pl)) = 'Active', 'coach cannot write the cached card');
+select pg_temp.expect_fail($q$update players set frb_eid_url = 'https://evil.example/x' where id = (select id from pl)$q$, 'only yourpass links');
+update players set frb_eid_url = 'https://get.yourpass.eu/fc6e7119-d830-4837-9a01-5d98a104262a' where id = (select id from pl);
+select pg_temp.check((select frb_eid is null and frb_eid_url is not null from players where id = (select id from pl)), 'new link clears the old card');
 
 select 'player_licence tests passed';
 rollback;

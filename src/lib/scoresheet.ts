@@ -20,6 +20,9 @@ export type Sheet = {
   period_minutes: number;
   status: string;
   ended_at: string | null;
+  /** doctor present at the game (PDF only) */
+  doctor_name?: string | null;
+  doctor_stamp?: string | null;
 };
 
 export type SheetPlayer = {

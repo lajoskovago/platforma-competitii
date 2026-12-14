@@ -9,6 +9,7 @@ import { formatUntilDay, isoToBucharest } from "@/lib/format";
 import { GROUP_FILTER_KEYS, getGroupsListing, readGroupFilters, type GroupFilters, type ListedGroup } from "@/lib/groups-listing";
 import { getAutoConfirmUntil } from "@/lib/queries";
 import { setAutoConfirm, setRegionNominations } from "./actions";
+import { EidBackfill } from "./eid-backfill";
 
 const FILTERS = [
   { key: "", label: "Toate" },
@@ -100,6 +101,16 @@ export default async function AdminGroupsPage({ searchParams }: PageProps<"/admi
       )}
 
       {me.isMaster && <RegionNominationsCard />}
+      {me.isMaster && (
+        <Card className="mb-4">
+          <div className="mb-1 text-sm font-semibold">Carduri FRB eID</div>
+          <p className="mb-2 text-xs text-slate-500">
+            Citește codul QR de pe pozele legitimațiilor deja încărcate și leagă jucătorii de cardul FRB eID. Pozele se
+            citesc în acest browser; PDF-urile se sar.
+          </p>
+          <EidBackfill />
+        </Card>
+      )}
 
       <div className="-mx-4 mb-2 flex gap-2 overflow-x-auto px-4 pb-1">
         {FILTERS.map((x) => (

@@ -57,11 +57,11 @@ select public.sheet_quick_add((select id from sh), 'home', 'Ana', 'Gazda', '7');
 select public.set_sheet_official_name((select id from sh), 'scorer', 'Oficial Sase');
 select public.set_sheet_official_name((select id from sh), 'referee_1', 'Popescu Ion');
 select pg_temp.check((select official_names ->> 'referee_1' from scoresheets where id = (select id from sh)) = 'Popescu Ion', 'typed name');
-select pg_temp.check(public.sheet_sign_roles((select id from sh)) = array['coach_home', 'coach_away'], 'while live: only the coaches'' lines (on the keeper''s phone)');
+select pg_temp.check(public.sheet_sign_roles((select id from sh)) = array['coach_home', 'coach_away', 'doctor'], 'while live: only the coaches'' lines (on the keeper''s phone)');
 insert into sheet_events (id, sheet_id, period, side, sheet_player_id, kind, points)
   select gen_random_uuid(), (select id from sh), 1, 'home', (select id from sheet_players where sheet_id = (select id from sh)), 'score', 2;
 select public.end_scoresheet((select id from sh));
-select pg_temp.check(cardinality(public.sheet_sign_roles((select id from sh))) = 7, 'all lines after the end');
+select pg_temp.check(cardinality(public.sheet_sign_roles((select id from sh))) = 8, 'all lines + doctor after the end');
 select public.sign_sheet((select id from sh), 'scorer', 'data:image/png;base64,iVBORw0KGgo=');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000006b1');
 select public.sign_sheet((select id from sh), 'referee_1', 'data:image/png;base64,iVBORw0KGgo=');

@@ -9,6 +9,7 @@ export const SIGN_ROLES = [
   "referee_1",
   "referee_2",
   "referee_3",
+  "doctor",
 ] as const;
 export type SignRole = (typeof SIGN_ROLES)[number];
 
@@ -22,6 +23,7 @@ export const SIGN_ROLE_LABEL: Record<SignRole, string> = {
   referee_1: "Crew chief",
   referee_2: "Umpire 1",
   referee_3: "Umpire 2",
+  doctor: "Medic",
 };
 
 export type SheetSignature = { role: string; name: string; image: string; signed_at: string; user_id: string | null };

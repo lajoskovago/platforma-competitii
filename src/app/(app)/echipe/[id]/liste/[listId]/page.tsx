@@ -38,9 +38,14 @@ export default async function TeamListPage({ params }: PageProps<"/echipe/[id]/l
         vs {l.opponent}
       </PageTitle>
 
-      <a href={`/echipe/${id}/liste/${listId}/pdf`} className={`${buttonClass("primary", true)} mb-4`}>
-        Descarcă lista (PDF)
-      </a>
+      <div className="mb-4 grid grid-cols-2 gap-2">
+        <a href={`/echipe/${id}/liste/${listId}/pdf`} className={buttonClass("primary", true)}>
+          Descarcă lista (PDF)
+        </a>
+        <a href={`/echipe/${id}/liste/${listId}/legitimatii`} className={buttonClass("secondary", true)}>
+          🪪 Legitimațiile
+        </a>
+      </div>
 
       <SectionTitle>Jucătorii ({onList.size} / 12)</SectionTitle>
       {players.length === 0 ? (

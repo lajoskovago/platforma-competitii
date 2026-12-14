@@ -3,6 +3,8 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
+import { normaliseEidUrl } from "@/lib/eid-qr";
+import { refreshEid } from "@/lib/frb-eid";
 import { createSupabaseAdmin, createSupabaseMailer, createSupabaseServer } from "@/lib/supabase/server";
 import { authEmailError, dbError, str, type ActionState } from "@/lib/action-state";
 import { bucharestToISO, readSkills } from "@/lib/format";
@@ -398,4 +400,40 @@ export async function setRegionNominations(_: ActionState, fd: FormData): Promis
   if (error) return dbError(error);
   refresh();
   return { ok: on ? `${region}: nominalizările sunt pornite.` : `${region}: fără nominalizări în aplicație.` };
+}
+
+/** Master admin: players whose uploaded licence is a picture and who have no FRB eID link yet. */
+export async function licencePicturesWithoutEid(): Promise<{ id: string; name: string }[]> {
+  const me = await requireAdmin();
+  if (!me.isMaster) return [];
+  const { data } = await createSupabaseAdmin()
+    .from("players")
+    .select("id, first_name, last_name, frb_licence_file")
+    .is("frb_eid_url", null)
+    .not("frb_licence_file", "is", null);
+  return (data ?? [])
+    .filter((p) => /\.(jpe?g|png|webp)$/i.test(p.frb_licence_file ?? ""))
+    .map((p) => ({ id: p.id, name: `${p.last_name} ${p.first_name}` }));
+}
+
+/** Master admin: save FRB eID links read from the licence pictures, then read those cards. */
+export async function saveEidLinks(pairs: { id: string; url: string }[]): Promise<{ saved: number; read: number }> {
+  const me = await requireAdmin();
+  if (!me.isMaster) return { saved: 0, read: 0 };
+  const admin = createSupabaseAdmin();
+  const ok = pairs
+    .map((p) => ({ id: p.id, url: normaliseEidUrl(p.url) }))
+    .filter((p): p is { id: string; url: string } => !!p.url && /^[0-9a-f-]{36}$/i.test(p.id));
+  for (const p of ok) await admin.from("players").update({ frb_eid_url: p.url }).eq("id", p.id).is("frb_eid_url", null);
+  const { data: players } = ok.length
+    ? await admin
+        .from("players")
+        .select("id, frb_eid_url, frb_eid, frb_eid_checked_at, frb_licence, medical_valid_until")
+        .in(
+          "id",
+          ok.map((p) => p.id),
+        )
+    : { data: [] };
+  const res = await refreshEid(players ?? [], true);
+  return { saved: ok.length, read: [...res.values()].filter((r) => r.card).length };
 }

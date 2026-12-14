@@ -1,12 +1,12 @@
 import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { PhotoFileInput } from "@/components/photo-file-input";
 import { Badge, Card, Field, PageTitle, SectionTitle, inputClass } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
 import { assignableTeams, clubTeams, teamLabel } from "@/lib/player-access";
 import { formatDay, frbLicenceStatus, fullName, medicalStatus } from "@/lib/players";
 import { createSupabaseServer } from "@/lib/supabase/server";
+import { LicenceUploadFields } from "@/components/licence-upload-fields";
 import { deletePlayer, deletePlayerLicenceFile, savePlayerLicence, savePlayerTeams, transferPlayer, updatePlayer } from "../actions";
 import { PlayerFields, TeamChecks } from "../player-form";
 
@@ -92,16 +92,7 @@ export default async function PlayerPage({ params }: PageProps<"/jucatori/[id]">
                   <input name="frb_licence_valid_until" type="date" defaultValue={p.frb_licence_valid_until ?? ""} className={inputClass} />
                 </Field>
               </div>
-              <Field
-                label={p.frb_licence_file ? "Înlocuiește documentul (opțional)" : "Documentul legitimației"}
-                hint="PDF sau poză (JPG, PNG, WebP). Pozele se micșorează automat; PDF cel mult 5 MB"
-              >
-                <PhotoFileInput
-                  name="file"
-                  accept="application/pdf,image/jpeg,image/png,image/webp"
-                  className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-slate-100 file:px-4 file:font-semibold"
-                />
-              </Field>
+              <LicenceUploadFields hasFile={!!p.frb_licence_file} eidUrl={p.frb_eid_url} />
               <SubmitButton variant="secondary">Salvează legitimația</SubmitButton>
             </ActionForm>
             {p.frb_licence_file && (

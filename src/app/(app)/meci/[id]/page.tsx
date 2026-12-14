@@ -494,9 +494,14 @@ async function RosterSection({
                 <p className="mt-2 text-xs text-amber-700">⚠️ {noMedical} fără viză medicală valabilă la data meciului</p>
               )}
               {list.length > 0 && (
-                <a href={`/meci/${g.id}/jucatori/${t.id}/pdf`} className="mt-2 inline-block text-sm font-semibold text-brand-700 underline">
-                  Descarcă lista (PDF)
-                </a>
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
+                  <a href={`/meci/${g.id}/jucatori/${t.id}/pdf`} className="text-brand-700 underline">
+                    Descarcă lista (PDF)
+                  </a>
+                  <Link href={`/meci/${g.id}/legitimatii/${t.id}`} className="text-brand-700 underline">
+                    🪪 Legitimațiile listei
+                  </Link>
+                </div>
               )}
               {sheet ? (
                 <p className="mt-2 text-xs text-slate-500">

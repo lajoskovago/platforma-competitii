@@ -1,5 +1,7 @@
 "use server";
 
+import { normaliseEidUrl } from "@/lib/eid-qr";
+import { refreshEid } from "@/lib/frb-eid";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
@@ -138,6 +140,9 @@ export async function savePlayerLicence(_: ActionState, fd: FormData): Promise<A
   const validUntil = str(fd, "frb_licence_valid_until");
   if (number.length > 30) return { error: "Numărul legitimației este prea lung." };
   if (validUntil && !/^\d{4}-\d{2}-\d{2}$/.test(validUntil)) return { error: "Data de valabilitate nu este validă." };
+  const eidRaw = str(fd, "frb_eid_url");
+  const eidUrl = eidRaw ? normaliseEidUrl(eidRaw) : null;
+  if (eidRaw && !eidUrl) return { error: "Linkul FRB eID trebuie să fie de forma https://get.yourpass.eu/… (din codul QR al cardului)." };
   const file = fd.get("file");
   const hasFile = file instanceof File && file.size > 0;
   if (hasFile) {
@@ -146,14 +151,21 @@ export async function savePlayerLicence(_: ActionState, fd: FormData): Promise<A
   }
 
   const supabase = await createSupabaseServer();
-  const { data: p } = await supabase.from("players").select("id, club_id, frb_licence_file").eq("id", playerId).maybeSingle();
+  const { data: p } = await supabase.from("players").select("id, club_id, frb_licence_file, frb_eid_url").eq("id", playerId).maybeSingle();
   if (!p) return { error: "Jucătorul nu există." };
   const { data: allowed } = await supabase.rpc("can_manage_club_players", { p_club_id: p.club_id });
   if (!allowed) return { error: "Nu puteți modifica legitimația acestui jucător." };
 
-  const update: { frb_licence: string | null; frb_licence_valid_until: string | null; frb_licence_file?: string; frb_licence_uploaded_at?: string } = {
+  const update: {
+    frb_licence: string | null;
+    frb_licence_valid_until: string | null;
+    frb_eid_url: string | null;
+    frb_licence_file?: string;
+    frb_licence_uploaded_at?: string;
+  } = {
     frb_licence: number || null,
     frb_licence_valid_until: validUntil || null,
+    frb_eid_url: eidUrl,
   };
   const admin = createSupabaseAdmin();
   if (hasFile) {
@@ -169,8 +181,19 @@ export async function savePlayerLicence(_: ActionState, fd: FormData): Promise<A
     return dbError(error);
   }
   if (hasFile && p.frb_licence_file) await admin.storage.from("player-licences").remove([p.frb_licence_file]);
+  // a new FRB eID link: read the card now (FRB number, medical visa)
+  let eidNote = "";
+  if (eidUrl && eidUrl !== p.frb_eid_url) {
+    const { data: fresh } = await admin
+      .from("players")
+      .select("id, frb_eid_url, frb_eid, frb_eid_checked_at, frb_licence, medical_valid_until")
+      .eq("id", p.id)
+      .single();
+    const r = fresh ? (await refreshEid([fresh], true)).get(p.id) : null;
+    eidNote = r?.card ? ` Cardul FRB eID a fost citit (${r.card.status ?? "status necunoscut"}).` : " Cardul FRB eID nu a putut fi citit acum.";
+  }
   refresh();
-  return { ok: hasFile ? "Legitimația a fost încărcată." : "Datele legitimației au fost salvate." };
+  return { ok: (hasFile ? "Legitimația a fost încărcată." : "Datele legitimației au fost salvate.") + eidNote };
 }
 
 export async function deletePlayerLicenceFile(_: ActionState, fd: FormData): Promise<ActionState> {

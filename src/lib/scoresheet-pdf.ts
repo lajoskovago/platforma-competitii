@@ -81,8 +81,9 @@ function draw(doc: Doc, input: SheetPdfInput) {
 
   // ---------- header ----------
   text(doc, "FOAIE DE JOC", M, M, { size: 18, bold: true });
-  text(doc, `${APP_NAME}${sheet.is_practice ? " · MECI DE TEST" : ""}`, M, M + 6, { w: W, align: "right", size: 7.5, color: GREY });
-  let y = M + 26;
+  text(doc, `${APP_NAME}${sheet.is_practice ? " · MECI DE TEST" : ""}`, M, M + 22, { size: 7.5, color: GREY });
+  doctorBox(doc, input, M + W - 230, M - 6, 230, 44);
+  let y = M + 42;
 
   // game details, like the FIBA header: teams, then competition / date / time / referees
   const frameTop = y;
@@ -144,6 +145,27 @@ function signature(doc: Doc, sig: SheetPdfInput["signatures"][number] | undefine
     text(doc, "semnat", x, y + h / 2 - 3, { size: 6, color: GREY, w: w - 24, align: "center" });
   }
   text(doc, fmtTime(sig.signed_at), x + w - 22, y + h - 7, { size: 5, color: GREY, w: 22, align: "right" });
+}
+
+/** Top right: the doctor present at the game — stamp (photographed, background removed) and signature. */
+function doctorBox(doc: Doc, input: SheetPdfInput, x: number, y: number, w: number, h: number) {
+  const { sheet } = input;
+  doc.lineWidth(0.8).rect(x, y, w, h).stroke(BLACK);
+  text(doc, "Medic:", x + 4, y + 3, { size: 6.5, bold: true });
+  text(doc, sheet.doctor_name ?? "", x + 32, y + 3, { size: 7, w: w - 36 });
+  const half = w / 2;
+  doc.lineWidth(0.4).moveTo(x + half, y + 12).lineTo(x + half, y + h).stroke(LINE);
+  text(doc, "Ștampila", x + 4, y + h - 8, { size: 5, color: GREY });
+  text(doc, "Semnătura", x + half + 4, y + h - 8, { size: 5, color: GREY });
+  if (sheet.doctor_stamp) {
+    try {
+      const png = Buffer.from(sheet.doctor_stamp.replace(/^data:image\/png;base64,/, ""), "base64");
+      doc.image(png, x + 2, y + 11, { fit: [half - 4, h - 12], align: "center", valign: "center" });
+    } catch {
+      text(doc, "ștampilă", x + 4, y + h / 2, { size: 6, color: GREY });
+    }
+  }
+  signature(doc, input.signatures.find((s) => s.role === "doctor"), x + half + 2, y + 12, half - 2, h - 13);
 }
 
 function teamBlock(doc: Doc, input: SheetPdfInput, d: ReturnType<typeof derive>, side: Side, x: number, y: number, w: number) {

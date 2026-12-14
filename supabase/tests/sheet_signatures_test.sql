@@ -56,7 +56,7 @@ select public.sign_sheet((select id from sh), 'coach_away', (select v from img))
 select pg_temp.as_user('00000000-0000-0000-0000-0000000005a3');
 select pg_temp.expect_fail($q$select public.sign_sheet((select id from sh), 'scorer', (select v from img))$q$, 'scorer signs before the end');
 -- the scorer's phone can take both coaches' signatures
-select pg_temp.check(public.sheet_sign_roles((select id from sh)) = array['coach_home', 'coach_away'], 'keeper phone: coach lines');
+select pg_temp.check(public.sheet_sign_roles((select id from sh)) = array['coach_home', 'coach_away', 'doctor'], 'keeper phone: coach and doctor lines');
 select pg_temp.check((select name from sheet_signatures where sheet_id = (select id from sh) and role = 'coach_home') = 'Antrenor Gazde', 'name from profile');
 select pg_temp.expect_fail($q$insert into sheet_signatures (sheet_id, role, name, image) select id, 'scorer', 'x', (select v from img) from sh$q$, 'direct insert');
 
@@ -72,7 +72,7 @@ select pg_temp.check(exists (select 1 from sheet_signatures where sheet_id = (se
 -- keeper's phone; coaches no longer
 select public.end_scoresheet((select id from sh));
 select pg_temp.check(public.sheet_sign_roles((select id from sh)) @> array['scorer', 'referee_1']
-                     and cardinality(public.sheet_sign_roles((select id from sh))) = 2, 'nominated lines after end');
+                     and cardinality(public.sheet_sign_roles((select id from sh))) = 3, 'nominated lines + doctor after end');
 select public.sign_sheet((select id from sh), 'scorer', (select v from img));
 select public.sign_sheet((select id from sh), 'referee_1', (select v from img));
 select pg_temp.check((select name <> 'Fără nume' and user_id = '00000000-0000-0000-0000-0000000005a3'
@@ -103,6 +103,20 @@ select pg_temp.check(exists (select 1 from sheet_signatures where sheet_id = (se
 select pg_temp.as_user('00000000-0000-0000-0000-0000000005a3');
 select public.unsign_sheet((select id from sh), 'scorer');
 select pg_temp.check(not exists (select 1 from sheet_signatures where sheet_id = (select id from sh) and role = 'scorer'), 'withdraw own');
+
+-- doctor: stamp and signature on the keeper's phone, kept through corrections
+select pg_temp.as_user('00000000-0000-0000-0000-0000000005a3');
+select public.set_sheet_doctor((select id from sh), 'Dr. Pop Ana');
+select public.set_sheet_doctor_stamp((select id from sh), (select v from img));
+select pg_temp.check('doctor' = any (public.sheet_sign_roles((select id from sh))), 'keeper takes the doctor line');
+select public.sign_sheet((select id from sh), 'doctor', (select v from img));
+select pg_temp.check((select name from sheet_signatures where sheet_id = (select id from sh) and role = 'doctor') = 'Dr. Pop Ana', 'doctor name');
+insert into sheet_events (id, sheet_id, period, side, sheet_player_id, kind, points)
+  select gen_random_uuid(), (select id from sh), 1, 'home', (select id from sheet_players where sheet_id = (select id from sh) and side = 'home'), 'score', 2;
+select pg_temp.check(exists (select 1 from sheet_signatures where sheet_id = (select id from sh) and role = 'doctor'), 'correction keeps the doctor');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000005a1');
+select pg_temp.check(not ('doctor' = any (public.sheet_sign_roles((select id from sh)))), 'coach cannot sign for the doctor');
+select pg_temp.expect_fail($q$select public.set_sheet_doctor_stamp((select id from sh), null)$q$, 'coach removes the stamp');
 
 select 'sheet signatures ok';
 rollback;

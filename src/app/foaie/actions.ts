@@ -94,3 +94,31 @@ export async function setSheetOfficialName(_: ActionState, fd: FormData): Promis
   refresh();
   return { ok: "Numele a fost salvat." };
 }
+
+/** Doctor of the game: name, and the stamp photographed from paper (background removed on the phone). */
+export async function setSheetDoctor(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireUser();
+  const sheetId = str(fd, "sheet_id");
+  const supabase = await createSupabaseServer();
+  if (fd.has("name")) {
+    const { error } = await supabase.rpc("set_sheet_doctor", { p_sheet_id: sheetId, p_name: str(fd, "name") });
+    if (error) return dbError(error);
+  }
+  if (fd.get("remove_stamp") === "1") {
+    const { error } = await supabase.rpc("set_sheet_doctor_stamp", { p_sheet_id: sheetId, p_stamp: null });
+    if (error) return dbError(error);
+    refresh();
+    return { ok: "Ștampila a fost ștearsă." };
+  }
+  const stamp = str(fd, "stamp");
+  if (stamp) {
+    if (!stamp.startsWith("data:image/png;base64,")) return { error: "Fotografiați ștampila." };
+    if (stamp.length > 390_000) return { error: "Imaginea ștampilei este prea mare. Încercați din nou, mai aproape." };
+    const { error } = await supabase.rpc("set_sheet_doctor_stamp", { p_sheet_id: sheetId, p_stamp: stamp });
+    if (error) return dbError(error);
+    refresh();
+    return { ok: "Ștampila a fost salvată." };
+  }
+  refresh();
+  return { ok: "Numele medicului a fost salvat." };
+}

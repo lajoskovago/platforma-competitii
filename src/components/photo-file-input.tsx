@@ -44,12 +44,15 @@ export function PhotoFileInput({
   className,
   maxSide = 1600,
   quality = 0.8,
+  onPicked,
 }: {
   name: string;
   accept: string;
   className?: string;
   maxSide?: number;
   quality?: number;
+  /** called with the original file, before it is shrunk (e.g. to read a QR code) */
+  onPicked?: (file: File) => void;
 }) {
   const [note, setNote] = useState("");
   const ref = useRef<HTMLInputElement>(null);
@@ -66,6 +69,7 @@ export function PhotoFileInput({
     const input = e.currentTarget;
     const file = input.files?.[0];
     setNote("");
+    if (file) onPicked?.(file);
     if (!file || !PHOTO_TYPES.has(file.type)) return;
     input.setCustomValidity("Se micșorează fotografia, așteptați o clipă…");
     setNote("Se micșorează fotografia…");
