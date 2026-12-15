@@ -1,3 +1,4 @@
+import { COMPETITION_LABEL } from "@/lib/format";
 import { notFound, redirect } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { CheckAll } from "@/components/check-all";
@@ -19,7 +20,7 @@ export default async function DecontGamePage({ params }: PageProps<"/decont/meci
 
   return (
     <>
-      <PageTitle back="/decont/meciuri" sub={`${formatDateTime(g.startsAt)} · ${g.competition === "national" ? "Național" : "Regional"} · ${g.categoryName}`}>
+      <PageTitle back="/decont/meciuri" sub={`${formatDateTime(g.startsAt)} · ${COMPETITION_LABEL[g.competition].short} · ${g.categoryName}`}>
         {g.home} – {g.away}
       </PageTitle>
 

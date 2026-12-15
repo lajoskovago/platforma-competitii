@@ -42,7 +42,8 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
   const away = sideName(g, "away", g.away);
   // national championship or friendly game (not part of a regional group)
   const standalone = g.competition !== "regional";
-  // international games (e.g. FIBA Eurocup): no digital sheet, player lists or officials from the platform
+  // international games (e.g. FIBA Eurocup): no digital sheet or player lists; only table officials
+  // are nominated (FIBA appoints the referees)
   const international = g.competition === "international";
   const comp = COMPETITION_LABEL[g.competition];
   // regions without nominations (SR6): every referee / table official of the region keeps the game
@@ -174,7 +175,13 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
       {(user.isAdmin || asOfficial) && !international && <CoachDocsSection g={g} />}
 
       {/* Officials */}
-      {international ? null : nominationsUsed ? (
+      {international ? (
+        <>
+          <SectionTitle>Oficiali de masă</SectionTitle>
+          <p className="-mt-1 mb-2 text-sm text-slate-500">Arbitrii sunt delegați de FIBA; aici se nominalizează doar oficialii de masă.</p>
+          <OfficialsGrid positions={[...TABLE_POSITIONS]} g={g} admin={canNominate} />
+        </>
+      ) : nominationsUsed ? (
         <>
           <SectionTitle>Arbitri</SectionTitle>
           <OfficialsGrid positions={[...REFEREE_POSITIONS]} g={g} admin={canNominate} />
@@ -191,7 +198,7 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
         </>
       )}
 
-      {canNominate && !international && <NominationEditor g={g} />}
+      {canNominate && <NominationEditor g={g} tableOnly={international} />}
 
       {/* Result for national / friendly games (regional results go through the group program page) */}
       {!canEditNational && bothSidesKnown && officiating && !started && (
@@ -286,7 +293,7 @@ function NominationAnswer({ nominationId, status }: { nominationId: string; stat
 }
 
 /** Admin: pick a person for each position, with availability warnings. */
-async function NominationEditor({ g }: { g: G }) {
+async function NominationEditor({ g, tableOnly = false }: { g: G; tableOnly?: boolean }) {
   const supabase = await createSupabaseServer();
   const { date, time } = isoToBucharest(g.starts_at);
 
@@ -344,11 +351,11 @@ async function NominationEditor({ g }: { g: G }) {
     return { warnings, notes };
   };
 
-  const all: OfficialPosition[] = [...REFEREE_POSITIONS, ...TABLE_POSITIONS];
+  const all: OfficialPosition[] = tableOnly ? [...TABLE_POSITIONS] : [...REFEREE_POSITIONS, ...TABLE_POSITIONS];
   return (
     <details className="mt-4">
       <summary className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-brand-600 text-sm font-semibold text-white">
-        Nominalizează arbitri și oficiali
+        {tableOnly ? "Nominalizează oficiali de masă" : "Nominalizează arbitri și oficiali"}
       </summary>
       <Card className="mt-2 space-y-4">
         <p className="text-xs text-slate-500">

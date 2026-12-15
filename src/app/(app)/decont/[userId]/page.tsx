@@ -1,3 +1,4 @@
+import { COMPETITION_LABEL } from "@/lib/format";
 import { notFound, redirect } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Empty, Field, PageTitle, SectionTitle, inputClass } from "@/components/ui";
@@ -112,7 +113,7 @@ export default async function DecontPersonPage({ params }: PageProps<"/decont/[u
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="text-xs text-slate-500">
-                    {formatDateTime(g.startsAt)} · {g.competition === "national" ? "Național" : "Regional"} · {g.categoryName}
+                    {formatDateTime(g.startsAt)} · {COMPETITION_LABEL[g.competition].short} · {g.categoryName}
                   </div>
                   <div className="font-medium">
                     {g.home} – {g.away}

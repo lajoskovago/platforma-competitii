@@ -28,7 +28,7 @@ export type DecontFee = {
 export type DecontGame = {
   id: string;
   startsAt: string;
-  competition: "regional" | "national";
+  competition: "regional" | "national" | "international";
   categoryId: string;
   categoryName: string;
   label: string | null;
@@ -88,7 +88,7 @@ export async function getDecont() {
     .select(
       "id, starts_at, competition, category_id, label, home_external, away_external, home_label, away_label, gym:gyms!inner(name, city), category:categories(name), home:teams!games_home_team_id_fkey(name), away:teams!games_away_team_id_fkey(name)",
     )
-    .in("competition", ["regional", "national"])
+    .in("competition", ["regional", "national", "international"])
     .lt("starts_at", now)
     .order("starts_at", { ascending: false });
   const games = (gamesRaw ?? []).filter((g) => norm(g.gym?.city) === norm(DECONT_CITY));
@@ -142,7 +142,7 @@ export async function getDecont() {
     return {
       id: g.id,
       startsAt: g.starts_at,
-      competition: g.competition as "regional" | "national",
+      competition: g.competition as "regional" | "national" | "international",
       categoryId: g.category_id!,
       categoryName: g.category?.name ?? "",
       label: g.label,
