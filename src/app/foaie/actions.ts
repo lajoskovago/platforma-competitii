@@ -2,6 +2,8 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { notifyFansResult, notifyFansStart } from "@/lib/fan-push";
 import { requireUser } from "@/lib/auth";
 import { dbError, str, type ActionState } from "@/lib/action-state";
 import { createSupabaseServer } from "@/lib/supabase/server";
@@ -30,9 +32,21 @@ export async function openGameSheet(_: ActionState, fd: FormData): Promise<Actio
   const supabase = await createSupabaseServer();
   const minutes = Number(str(fd, "period_minutes") || 10);
   if (!Number.isInteger(minutes) || minutes < 1 || minutes > 20) return { error: "Durata unui sfert: între 1 și 20 de minute." };
-  const { data, error } = await supabase.rpc("open_scoresheet", { p_game_id: str(fd, "game_id"), p_period_minutes: minutes });
+  const gameId = str(fd, "game_id");
+  const { data, error } = await supabase.rpc("open_scoresheet", { p_game_id: gameId, p_period_minutes: minutes });
   if (error) return dbError(error);
+  after(() => notifyFansStart(gameId)); // fans following the teams: "the game starts"
   redirect(`/foaie/${data}`);
+}
+
+/** After "Încheie meciul": tell the fans following the teams the final score (once per game). */
+export async function announceSheetResult(sheetId: string): Promise<void> {
+  await requireUser();
+  const supabase = await createSupabaseServer();
+  const { data } = await supabase.from("scoresheets").select("game_id, status, is_practice").eq("id", sheetId).maybeSingle();
+  if (!data?.game_id || data.is_practice || data.status !== "ended") return;
+  const gameId = data.game_id;
+  after(() => notifyFansResult(gameId));
 }
 
 /** Before the game: add a player with only a name and number to a team's list. */

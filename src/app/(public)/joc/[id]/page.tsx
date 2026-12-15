@@ -102,7 +102,7 @@ export default async function PublicGamePage({ params }: PageProps<"/joc/[id]">)
         </div>
 
         <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-          <Side name={g.home_name} dim={awayWon} />
+          <Side name={g.home_name} teamId={g.home_team_id} dim={awayWon} />
           <div className="text-center font-display text-5xl font-extrabold tabular-nums sm:text-6xl">
             {score ? (
               <>
@@ -114,7 +114,7 @@ export default async function PublicGamePage({ params }: PageProps<"/joc/[id]">)
               <span className="text-3xl text-white/60">vs</span>
             )}
           </div>
-          <Side name={g.away_name} dim={homeWon} />
+          <Side name={g.away_name} teamId={g.away_team_id} dim={homeWon} />
         </div>
 
         {playing && (
@@ -340,11 +340,19 @@ function BoxScore({ team, players }: { team: string | null; players: BoxPlayer[]
   );
 }
 
-function Side({ name, dim }: { name: string | null; dim: boolean }) {
-  return (
-    <div className={`flex min-w-0 flex-col items-center gap-2 text-center ${dim ? "opacity-60" : ""}`}>
+function Side({ name, teamId, dim }: { name: string | null; teamId: string | null; dim: boolean }) {
+  const body = (
+    <>
       <TeamMark name={name ?? "?"} />
       <span className="line-clamp-2 text-sm font-semibold leading-tight sm:text-base">{name ?? "—"}</span>
-    </div>
+    </>
+  );
+  const cls = `flex min-w-0 flex-col items-center gap-2 text-center ${dim ? "opacity-60" : ""}`;
+  return teamId ? (
+    <Link href={`/echipa/${teamId}`} className={`${cls} hover:underline`}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
   );
 }

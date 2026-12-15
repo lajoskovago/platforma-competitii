@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { GroupRanking } from "@/lib/ranking";
 import { TeamMark } from "./team-mark";
 
@@ -47,10 +48,10 @@ export function StandingsTable({ ranking, teamName }: { ranking: GroupRanking; t
                   </span>
                 </td>
                 <td className="py-2.5 pr-1">
-                  <span className="flex min-w-0 items-center gap-2" title={teamName(p.teamId)}>
+                  <Link href={`/echipa/${p.teamId}`} className="flex min-w-0 items-center gap-2 hover:underline" title={teamName(p.teamId)}>
                     <TeamMark name={teamName(p.teamId)} size="sm" className="hidden sm:inline-flex" />
                     <span className="min-w-0 truncate font-medium text-slate-800">{teamName(p.teamId)}</span>
-                  </span>
+                  </Link>
                 </td>
                 <td className="py-2.5 text-center tabular-nums text-slate-600">{p.played}</td>
                 <td className="py-2.5 text-center tabular-nums text-slate-600">{p.won}</td>

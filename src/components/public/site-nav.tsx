@@ -9,6 +9,7 @@ const ITEMS = [
   { href: "/campionatul-national", label: "Național" },
   { href: "/program", label: "Program și rezultate", short: "Program" },
   { href: "/stiri", label: "Știri" },
+  { href: "/urmaresc", label: "⭐ Echipele mele", short: "⭐ Echipele mele", also: ["/echipa"] },
 ];
 
 function isActive(pathname: string, item: (typeof ITEMS)[number]) {

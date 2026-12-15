@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { APP_DESCRIPTION, APP_HOME, APP_NAME } from "@/lib/brand";
+import { APP_DESCRIPTION, APP_NAME } from "@/lib/brand";
 
 /** Makes the site installable ("Add to Home Screen"), required for push on iPhone. */
 export default function manifest(): MetadataRoute.Manifest {
@@ -7,7 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     name: APP_NAME,
     short_name: "Competiții",
     description: APP_DESCRIPTION,
-    start_url: APP_HOME,
+    // public home for visitors, the app for logged-in users (see /start)
+    start_url: "/start",
     scope: "/",
     display: "standalone",
     background_color: "#f8fafc",

@@ -1,5 +1,7 @@
 "use server";
 
+import { after } from "next/server";
+import { notifyFansResult } from "@/lib/fan-push";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
@@ -268,6 +270,7 @@ export async function saveResult(_: ActionState, fd: FormData): Promise<ActionSt
       return dbError(rpcError);
     }
   }
+  if (status !== "scheduled") after(() => notifyFansResult(gameId)); // fans following the teams
   refresh();
   return { ok: "Rezultatul a fost salvat." };
 }

@@ -19,6 +19,7 @@ import {
 } from "@/lib/scoresheet";
 import { useSheet, type SheetData } from "../use-sheet";
 import { SyncBadge } from "../sync-badge";
+import { announceSheetResult } from "../actions";
 
 type Modal =
   | { type: "player"; player: SheetPlayer; foul?: string }
@@ -103,6 +104,7 @@ export function Scorer({ initial, back }: { initial: SheetData; back: string }) 
     const { error } = await s.supabase.rpc("end_scoresheet", { p_sheet_id: sheet.id });
     setBusy(false);
     if (error) alert(error.message);
+    else if (!sheet.is_practice) void announceSheetResult(sheet.id).catch(() => {});
     await s.reload();
   };
 

@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { POSITION_LABEL, bucharestToISO, isoToBucharest, type OfficialPosition } from "@/lib/format";
+import { remindFans } from "@/lib/fan-push";
 import { gameInfo, sendPush } from "@/lib/push";
 import { createSupabaseAdmin } from "@/lib/supabase/server";
 
@@ -34,6 +35,8 @@ export async function POST(request: NextRequest) {
     .lte("starts_at", bucharestToISO(tomorrow, "23:59"));
   const gameIds = (games ?? []).map((g) => g.id);
   if (!gameIds.length) return NextResponse.json({ date: tomorrow, games: 0, sent: 0 });
+  // fans following teams on the public site: one message per device
+  const fans = await remindFans(gameIds);
 
   const { data: noms } = await admin
     .from("game_officials")
@@ -55,5 +58,5 @@ export async function POST(request: NextRequest) {
     await admin.from("game_officials").update({ reminder_sent_at: new Date().toISOString() }).eq("id", n.id);
     sent++;
   }
-  return NextResponse.json({ date: tomorrow, games: gameIds.length, sent });
+  return NextResponse.json({ date: tomorrow, games: gameIds.length, sent, fans });
 }

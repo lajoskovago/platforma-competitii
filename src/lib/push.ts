@@ -81,6 +81,37 @@ export async function sendPush(userIds: string[], payload: PushPayload): Promise
   return result;
 }
 
+export type Device = { endpoint: string; p256dh: string; auth: string };
+
+/**
+ * Sends one notification to raw devices (subscriptions not tied to a user, e.g. fans following teams).
+ * Never throws. Returns the endpoints the push service reports as gone (404 / 410), to delete them.
+ */
+export async function sendToDevices(devices: Device[], payload: PushPayload): Promise<{ delivered: string[]; gone: string[] }> {
+  const out = { delivered: [] as string[], gone: [] as string[] };
+  if (!devices.length) return out;
+  if (!configure()) {
+    console.error("[push] VAPID keys missing on the server (NEXT_PUBLIC_VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY)");
+    return out;
+  }
+  await Promise.all(
+    devices.map(async (d) => {
+      try {
+        await webpush.sendNotification({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, JSON.stringify(payload), {
+          TTL: 6 * 3600,
+          urgency: "high",
+        });
+        out.delivered.push(d.endpoint);
+      } catch (e) {
+        const err = e as { statusCode?: number; body?: string; message?: string };
+        if (err.statusCode === 404 || err.statusCode === 410) out.gone.push(d.endpoint);
+        else console.error("[push] fan send failed", new URL(d.endpoint).host, err.statusCode, err.body || err.message);
+      }
+    }),
+  );
+  return out;
+}
+
 type GameInfo = {
   id: string;
   starts_at: string;
@@ -90,7 +121,7 @@ type GameInfo = {
 };
 
 /** "CSM Oradea – Știința Cluj · sâm. 21 nov., 18:00 · Arena Oradea" */
-function describe(g: GameInfo) {
+export function describe(g: GameInfo) {
   return [`${g.home} – ${g.away}`, formatDateTime(g.starts_at), g.gym].filter(Boolean).join(" · ");
 }
 
@@ -169,6 +200,9 @@ export async function notifyGameChanges(before: GameSnapshot[]) {
     return b && (new Date(b.starts_at).getTime() !== new Date(a.starts_at).getTime() || b.gym_id !== a.gym_id);
   });
   if (!changed.length) return;
+  // fans following the teams (public site); imported here to avoid a module cycle
+  const { notifyFansChanged } = await import("@/lib/fan-push");
+  await notifyFansChanged(changed.map((c) => c.id));
   const officials = await confirmedOfficials(changed.map((c) => c.id));
   for (const c of changed) {
     const people = officials.filter((o) => o.game_id === c.id).map((o) => o.user_id);

@@ -123,6 +123,18 @@ export default async function PublicHomePage() {
         )}
       </nav>
 
+      <Link
+        href="/urmaresc"
+        className="mt-4 flex items-center gap-3 rounded-2xl border border-accent-400/60 bg-accent-400/15 px-4 py-3 text-sm text-brand-900 hover:bg-accent-400/25"
+      >
+        <span aria-hidden className="text-2xl">⭐</span>
+        <span className="min-w-0 flex-1">
+          <b>Urmărește echipa copilului tău</b>
+          <span className="block text-xs text-slate-600">Notificări pe telefon: programul, începutul meciului și scorul final.</span>
+        </span>
+        <span aria-hidden className="text-lg">→</span>
+      </Link>
+
       {liveGames.length > 0 && (
         <>
           <AutoRefresh seconds={15} />

@@ -11,6 +11,9 @@ const PUBLIC_PATHS = [
   "/campionatul-national",
   "/program",
   "/joc",
+  "/echipa",
+  "/urmaresc",
+  "/start", // home-screen app: public home or the app, depending on login
   "/stiri",
   "/login",
   "/auth/confirm",
