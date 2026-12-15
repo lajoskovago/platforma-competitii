@@ -228,7 +228,7 @@ export type GameDetail = NonNullable<Awaited<ReturnType<typeof getGame>>>;
 
 /** Visible games (RLS filters by role), with names and nominations. */
 export async function listGames(opts: {
-  competition?: "regional" | "national" | "friendly";
+  competition?: "regional" | "national" | "friendly" | "international";
   categoryCode?: string;
   when?: "upcoming" | "past";
   /** gym city (case-insensitive) */

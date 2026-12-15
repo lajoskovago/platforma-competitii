@@ -12,6 +12,7 @@ function stage(g: PublicGame, showCategory: boolean) {
 }
 
 function categoryHref(g: PublicGame) {
+  if (g.competition === "international") return "/program?tip=international";
   return g.category_scope === "national" ? `/campionatul-national?cat=${g.category_code}` : `/campionat/${g.category_code}`;
 }
 
@@ -32,6 +33,7 @@ export function GameCard({
   const homeWon = score ? score.home > score.away : false;
   const awayWon = score ? score.away > score.home : false;
   const national = g.category_scope === "national";
+  const international = g.competition === "international";
 
   return (
     <article className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -41,10 +43,10 @@ export function GameCard({
             {showCategory && (
               <span
                 className={`inline-flex rounded-md px-1.5 py-0.5 text-[11px] font-bold ${
-                  national ? "bg-live-600/10 text-live-700" : "bg-brand-100 text-brand-800"
+                  international ? "bg-accent-400 text-brand-900" : national ? "bg-live-600/10 text-live-700" : "bg-brand-100 text-brand-800"
                 }`}
               >
-                {national ? g.category_name : g.category_code}
+                {international ? `🌍 Internațional · ${g.category_code}` : national ? g.category_name : g.category_code}
               </span>
             )}
             {stage(g, showCategory) && <span className="truncate">{stage(g, showCategory)}</span>}

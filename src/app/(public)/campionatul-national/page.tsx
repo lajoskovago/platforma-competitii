@@ -15,7 +15,7 @@ export default async function NationalPage({ searchParams }: PageProps<"/campion
   const sp = (await searchParams) as Record<string, string | undefined>;
   const supabase = createSupabasePublic();
   const live = await getLiveScores(supabase);
-  const { data } = await supabase.from("public_games").select("*").eq("category_scope", "national").order("starts_at").limit(2000);
+  const { data } = await supabase.from("public_games").select("*").eq("competition", "national").order("starts_at").limit(2000);
   const all = (data ?? []) as PublicGame[];
 
   const categories = [...new Map(all.map((g) => [g.category_code!, g] as const)).values()].sort(

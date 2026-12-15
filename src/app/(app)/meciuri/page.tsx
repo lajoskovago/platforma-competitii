@@ -20,7 +20,7 @@ export default async function GamesPage({ searchParams }: PageProps<"/meciuri">)
 
   const [games, cities] = await Promise.all([
     listGames({
-      competition: tip === "regional" || tip === "national" || tip === "friendly" ? tip : undefined,
+      competition: tip === "regional" || tip === "national" || tip === "friendly" || tip === "international" ? tip : undefined,
       when: cand === "past" ? "past" : "upcoming",
       city: oras || undefined,
       from: de || undefined,
@@ -51,6 +51,7 @@ export default async function GamesPage({ searchParams }: PageProps<"/meciuri">)
           { key: "regional", label: "Regional" },
           { key: "national", label: "Național" },
           { key: "friendly", label: "Amicale" },
+          { key: "international", label: "Internațional" },
         ]}
         active={tip}
         href={(k) => href({ tip: k })}

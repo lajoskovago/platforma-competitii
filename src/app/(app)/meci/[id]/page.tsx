@@ -42,6 +42,8 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
   const away = sideName(g, "away", g.away);
   // national championship or friendly game (not part of a regional group)
   const standalone = g.competition !== "regional";
+  // international games (e.g. FIBA Eurocup): no digital sheet, player lists or officials from the platform
+  const international = g.competition === "international";
   const comp = COMPETITION_LABEL[g.competition];
   // regions without nominations (SR6): every referee / table official of the region keeps the game
   // mixed SR5/SR6 championships: the region of the host club decides (same rule as the database)
@@ -149,6 +151,7 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
 
       {bothSidesKnown &&
         g.competition !== "national" &&
+        !international &&
         (user.isAdmin || asOfficial ? (
           <SheetCard g={g} keeper />
         ) : (
@@ -157,6 +160,7 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
           )
         ))}
 
+      {!international && (
       <RosterSection
         g={g}
         viewer={{
@@ -165,11 +169,12 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
           teamIds: user.teamIds,
         }}
       />
+      )}
 
-      {(user.isAdmin || asOfficial) && <CoachDocsSection g={g} />}
+      {(user.isAdmin || asOfficial) && !international && <CoachDocsSection g={g} />}
 
       {/* Officials */}
-      {nominationsUsed ? (
+      {international ? null : nominationsUsed ? (
         <>
           <SectionTitle>Arbitri</SectionTitle>
           <OfficialsGrid positions={[...REFEREE_POSITIONS]} g={g} admin={canNominate} />
@@ -186,7 +191,7 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
         </>
       )}
 
-      {canNominate && <NominationEditor g={g} />}
+      {canNominate && !international && <NominationEditor g={g} />}
 
       {/* Result for national / friendly games (regional results go through the group program page) */}
       {!canEditNational && bothSidesKnown && officiating && !started && (

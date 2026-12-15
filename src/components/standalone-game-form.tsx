@@ -39,7 +39,7 @@ export function StandaloneGameForm({
   fixedRegion,
   defaults = {},
 }: {
-  competition: "national" | "friendly";
+  competition: "national" | "friendly" | "international";
   action: (prev: ActionState, fd: FormData) => Promise<ActionState>;
   categories: Category[];
   clubs: Club[];
@@ -71,7 +71,10 @@ export function StandaloneGameForm({
       {defaults.id && <input type="hidden" name="game_id" value={defaults.id} />}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field label="Regiunea" hint="Decide cine vede meciul și cine nominalizează arbitrii">
+        <Field
+          label="Regiunea"
+          hint={competition === "international" ? "Regiunea clubului nostru" : "Decide cine vede meciul și cine nominalizează arbitrii"}
+        >
           {fixedRegion ? (
             <>
               <input type="hidden" name="region" value={fixedRegion} />
@@ -105,7 +108,7 @@ export function StandaloneGameForm({
         <Field label="Data">
           <input name="date" type="date" required defaultValue={defaults.date} className={inputClass} />
         </Field>
-        <Field label="Ora">
+        <Field label={competition === "international" ? "Ora (ora României)" : "Ora"}>
           <input name="time" type="time" required defaultValue={defaults.time} className={inputClass} />
         </Field>
       </div>
@@ -130,11 +133,14 @@ export function StandaloneGameForm({
 
       <GymPicker gyms={gyms} defaultId={defaults.gym_id ?? undefined} />
 
-      <Field label="Denumire (opțional)">
+      <Field label={competition === "international" ? "Competiția (apare pe site)" : "Denumire (opțional)"}>
         <input
           name="label"
           defaultValue={defaults.label ?? ""}
-          placeholder={competition === "friendly" ? "ex. Amical de pregătire" : "ex. Etapa 3"}
+          required={competition === "international"}
+          placeholder={
+            competition === "friendly" ? "ex. Amical de pregătire" : competition === "international" ? "ex. FIBA Eurocup · Etapa 5" : "ex. Etapa 3"
+          }
           className={inputClass}
         />
       </Field>

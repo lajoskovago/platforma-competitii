@@ -32,7 +32,7 @@ async function loadGames(ids: string[]): Promise<FanGame[]> {
     )
     .in("id", ids);
   return (data ?? [])
-    .filter((g) => g.competition === "regional" || g.competition === "national")
+    .filter((g) => g.competition !== "friendly")
     .map((g) => ({
       id: g.id,
       starts_at: g.starts_at,

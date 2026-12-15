@@ -18,7 +18,7 @@ const FILTERS = ["tip", "cat", "club", "oras"] as const;
 export default async function ProgramPage({ searchParams }: PageProps<"/program">) {
   const sp = (await searchParams) as Record<string, string | undefined>;
   const view = sp.vedere === "rezultate" ? "rezultate" : "program";
-  const tip = sp.tip === "regional" || sp.tip === "national" ? sp.tip : "";
+  const tip = sp.tip === "regional" || sp.tip === "national" || sp.tip === "international" ? sp.tip : "";
   const cat = sp.cat ?? ""; // "regional:U12M" / "national:U16M"
   const club = sp.club ?? "";
   const oras = sp.oras ?? "";
@@ -66,7 +66,7 @@ export default async function ProgramPage({ searchParams }: PageProps<"/program"
   return (
     <>
       <h1 className="font-display text-4xl leading-none font-extrabold tracking-wide text-brand-900 uppercase sm:text-5xl">Program și rezultate</h1>
-      <p className="mt-1 text-sm text-slate-500">Toate meciurile din campionatele regionale și din Campionatul Național.</p>
+      <p className="mt-1 text-sm text-slate-500">Toate meciurile din campionatele regionale, din Campionatul Național și meciurile internaționale.</p>
 
       <div className="mt-5">
         <LinkTabs
@@ -85,6 +85,7 @@ export default async function ProgramPage({ searchParams }: PageProps<"/program"
             <option value="">Toate competițiile</option>
             <option value="regional">Campionate regionale</option>
             <option value="national">Campionatul Național</option>
+            <option value="international">Meciuri internaționale</option>
           </select>
           <select name="cat" defaultValue={cat} aria-label="Categoria" className={inputClass}>
             <option value="">Toate categoriile</option>

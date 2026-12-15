@@ -38,7 +38,7 @@ export default async function PublicHomePage() {
     supabase.from("public_games").select("*").gte("starts_at", cutoff).eq("is_done", false).order("starts_at").limit(8),
     supabase.from("public_games").select("id", { count: "exact", head: true }).eq("is_done", true),
     supabase.from("public_groups").select("category_code, category_name, category_sort, tournament_name, group_id").limit(1000),
-    supabase.from("public_games").select("category_code, category_name").eq("category_scope", "national").limit(2000),
+    supabase.from("public_games").select("category_code, category_name").eq("competition", "national").limit(2000),
     supabase.from("public_clubs").select("id", { count: "exact", head: true }),
   ]);
   // digital scoresheet: games being played now

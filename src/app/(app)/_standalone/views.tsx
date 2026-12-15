@@ -14,6 +14,7 @@ import { deleteStandaloneGame, saveStandaloneGame } from "../meci/actions";
 const META: Record<StandaloneCompetition, { title: string; path: string; empty: string }> = {
   national: { title: "Campionatul Național", path: "/national", empty: "Niciun meci pentru filtrul ales." },
   friendly: { title: "Meciuri amicale", path: "/amicale", empty: "Niciun meci amical pentru filtrul ales." },
+  international: { title: "Meciuri internaționale", path: "/internationale", empty: "Niciun meci internațional pentru filtrul ales." },
 };
 
 export async function StandaloneList({
@@ -31,7 +32,7 @@ export async function StandaloneList({
   const user = await requireUser();
   const supabase = await createSupabaseServer();
   let catQuery = supabase.from("categories").select("code, scope").order("sort_order");
-  if (competition === "national") catQuery = catQuery.eq("scope", "national");
+  if (competition !== "friendly") catQuery = catQuery.eq("scope", "national");
   const [games, { data: categories }, form] = await Promise.all([
     listGames({ competition, categoryCode: categorie || undefined, when: cand === "past" ? "past" : "upcoming" }),
     catQuery,
@@ -65,7 +66,7 @@ export async function StandaloneList({
       {form.canAdd && (
         <div className="mb-4">
           <LinkButton href={`${meta.path}/nou`} full>
-            + Adaugă meci{competition === "friendly" ? " amical" : ""}
+            + Adaugă meci{competition === "friendly" ? " amical" : competition === "international" ? " internațional" : ""}
           </LinkButton>
         </div>
       )}
@@ -98,7 +99,11 @@ export async function StandaloneNew({ competition }: { competition: StandaloneCo
   return (
     <>
       <PageTitle back={meta.path} sub={user.isAdmin ? undefined : "Una dintre echipe trebuie să fie echipa dvs."}>
-        {competition === "friendly" ? "Meci amical nou" : "Meci nou – Campionatul Național"}
+        {competition === "friendly"
+          ? "Meci amical nou"
+          : competition === "international"
+            ? "Meci internațional nou"
+            : "Meci nou – Campionatul Național"}
       </PageTitle>
       <Card>
         <StandaloneGameForm

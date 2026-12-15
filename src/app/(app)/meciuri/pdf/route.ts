@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
   const cand = sp.get("cand") ?? "upcoming";
 
   const games = await listGames({
-    competition: tip === "regional" || tip === "national" || tip === "friendly" ? tip : undefined,
+    competition: tip === "regional" || tip === "national" || tip === "friendly" || tip === "international" ? tip : undefined,
     when: cand === "past" ? "past" : "upcoming",
     city: oras || undefined,
     from: de || undefined,

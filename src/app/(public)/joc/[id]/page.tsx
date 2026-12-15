@@ -63,6 +63,7 @@ export default async function PublicGamePage({ params }: PageProps<"/joc/[id]">)
   const final = gameScore(g);
   const score = playing || (live && !final) ? { home: live!.home, away: live!.away } : final;
   const national = g.category_scope === "national";
+  const international = g.competition === "international";
   const stage = [g.tournament_name, publicGroupName(g.group_name), g.label].filter(Boolean).join(" · ");
   const homeWon = !playing && score ? score.home > score.away : false;
   const awayWon = !playing && score ? score.away > score.home : false;
@@ -71,17 +72,23 @@ export default async function PublicGamePage({ params }: PageProps<"/joc/[id]">)
     <>
       {playing && <AutoRefresh seconds={5} />}
       <Link
-        href={national ? `/campionatul-national?cat=${g.category_code}` : `/campionat/${g.category_code}`}
+        href={
+          international
+            ? "/program?tip=international"
+            : national
+              ? `/campionatul-national?cat=${g.category_code}`
+              : `/campionat/${g.category_code}`
+        }
         className="mb-3 inline-block py-1 text-sm text-slate-500"
       >
-        ← {national ? g.category_name : g.category_code}
+        ← {international ? "Meciuri internaționale" : national ? g.category_name : g.category_code}
       </Link>
 
       <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-brand-950 via-brand-900 to-brand-800 p-5 text-white shadow-xl">
         <div className="flex items-center justify-between gap-2 text-xs text-brand-100">
           <span className="truncate">
             <span className="mr-1.5 rounded bg-white/15 px-1.5 py-0.5 font-bold text-white">
-              {national ? g.category_name : g.category_code}
+              {international ? `🌍 ${g.category_code}` : national ? g.category_name : g.category_code}
             </span>
             {stage}
           </span>
@@ -221,7 +228,7 @@ export default async function PublicGamePage({ params }: PageProps<"/joc/[id]">)
         </section>
       )}
 
-      {!live && !score && (
+      {!live && !score && !international && (
         <p className="mt-5 rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
           Scorul apare aici în timp real dacă meciul se ține cu foaia de joc digitală.
         </p>

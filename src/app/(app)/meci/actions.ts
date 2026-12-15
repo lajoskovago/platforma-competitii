@@ -139,8 +139,8 @@ async function rememberExternal(name: string, userId: string) {
   if (!data) await supabase.from("external_clubs").insert({ name, created_by: userId });
 }
 
-type Standalone = "national" | "friendly";
-const listPath = (c: Standalone) => (c === "friendly" ? "/amicale" : "/national");
+type Standalone = "national" | "friendly" | "international";
+const listPath = (c: Standalone) => (c === "friendly" ? "/amicale" : c === "international" ? "/internationale" : "/national");
 
 /**
  * One side of a standalone game, from the form value:
@@ -182,7 +182,8 @@ async function resolveSide(
 /** National championship and friendly games share this form. */
 export async function saveStandaloneGame(_: ActionState, fd: FormData): Promise<ActionState> {
   const user = await requireUser();
-  const competition: Standalone = str(fd, "competition") === "friendly" ? "friendly" : "national";
+  const competitionIn = str(fd, "competition");
+  const competition: Standalone = competitionIn === "friendly" || competitionIn === "international" ? competitionIn : "national";
   const gameId = str(fd, "game_id");
   const categoryId = str(fd, "category_id");
   const date = str(fd, "date");
