@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { MapPin } from "lucide-react";
 import { formatTime, mapsLink } from "@/lib/format";
-import { gameScore, isPlaceholderSide, periodLabel, publicGroupName, shortDay, type LiveScore, type PublicGame } from "@/lib/public-site";
+import { gameScore, isPlaceholderSide, periodLabel, publicGroupName, shortDay, streamOnAir, type LiveScore, type PublicGame } from "@/lib/public-site";
 import { youtubeId } from "@/lib/stream";
 import { TeamMark } from "./team-mark";
 
@@ -28,7 +28,9 @@ export function GameCard({
   showDate?: boolean;
   live?: LiveScore;
 }) {
-  const playing = live?.status === "live";
+  const playing = live?.status === "live"; // digital scoresheet: live score
+  const onAir = streamOnAir(g); // video stream on now
+  const liveNow = playing || onAir;
   const score = playing ? { home: live.home, away: live.away, forfeit: null } : gameScore(g);
   const homeWon = score ? score.home > score.away : false;
   const awayWon = score ? score.away > score.home : false;
@@ -36,7 +38,11 @@ export function GameCard({
   const international = g.competition === "international";
 
   return (
-    <article className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <article
+      className={`flex flex-col rounded-2xl border bg-white p-4 shadow-sm ${
+        liveNow ? "border-live-600 ring-2 ring-live-600/20" : "border-slate-200"
+      }`}
+    >
       <div className="flex items-start justify-between gap-2">
         <Link href={categoryHref(g)} className="min-w-0 text-xs text-slate-500 hover:text-slate-800">
           <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
@@ -57,6 +63,11 @@ export function GameCard({
           <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-live-600 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
             <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
             Live · {periodLabel(live.period)}
+          </span>
+        ) : onAir ? (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-live-600 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
+            <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
+            Live acum
           </span>
         ) : score ? (
           <span
@@ -94,7 +105,19 @@ export function GameCard({
         />
       </Link>
 
-      {g.stream_url && <StreamLink g={g} playing={playing} />}
+      {(g.stream_url || playing) && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {g.stream_url && <StreamLink g={g} onAir={liveNow} />}
+          {playing && (
+            <Link
+              href={`/joc/${g.id}`}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-900 px-2.5 py-1 text-xs font-bold text-white"
+            >
+              <span aria-hidden>📊</span> Scor live și statistici
+            </Link>
+          )}
+        </div>
+      )}
 
       {(showDate || g.gym_name) && (
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-slate-100 pt-2.5 text-xs text-slate-500">
@@ -123,12 +146,12 @@ export function GameCard({
   );
 }
 
-/** "▶ Urmărește live" / "Transmisiune" / "Reluare": YouTube links open the game page (player inside), others the site. */
-function StreamLink({ g, playing }: { g: PublicGame; playing: boolean }) {
+/** "▶ Urmărește video live" / "Transmisiune video" / "Reluare": YouTube links open the game page (player inside), others the site. */
+function StreamLink({ g, onAir }: { g: PublicGame; onAir: boolean }) {
   const embeddable = !!youtubeId(g.stream_url);
-  const label = playing ? "Urmărește live" : g.is_done ? "Vezi reluarea" : "Transmisiune live";
-  const className = `mt-3 inline-flex items-center gap-1.5 self-start rounded-lg px-2.5 py-1 text-xs font-bold ${
-    playing ? "bg-live-600 text-white" : "bg-live-600/10 text-live-700"
+  const label = onAir ? "Urmărește video live" : g.is_done ? "Vezi reluarea" : "Transmisiune video";
+  const className = `inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold ${
+    onAir ? "bg-live-600 text-white" : "bg-live-600/10 text-live-700"
   }`;
   const body = (
     <>

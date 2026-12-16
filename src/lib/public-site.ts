@@ -79,6 +79,16 @@ export function isPlaceholderSide(g: PublicGame, side: "home" | "away") {
 /** Live score of a game from the digital scoresheet (playing now, or ended in the last hours). */
 export type LiveScore = { status: "live" | "ended"; period: number; home: number; away: number };
 
+/**
+ * A video stream that is on air now: the game has a stream link, has no result yet and
+ * started at most 3 hours ago (from 15 minutes before the start, when broadcasts usually begin).
+ */
+export function streamOnAir(g: Pick<PublicGame, "stream_url" | "is_done" | "starts_at">, now = Date.now()) {
+  if (!g.stream_url || g.is_done || !g.starts_at) return false;
+  const start = new Date(g.starts_at).getTime();
+  return now >= start - 15 * 60_000 && now <= start + 3 * 3600_000;
+}
+
 /** "S2", "Prel. 1" */
 export function periodLabel(period: number) {
   return period <= 4 ? `S${period}` : `Prel. ${period - 4}`;

@@ -4,7 +4,7 @@ import { NewsCard } from "@/components/public/news-card";
 import { SiteSection } from "@/components/public/tabs";
 import { APP_NAME } from "@/lib/brand";
 import { upcomingCutoff } from "@/lib/format";
-import { getLiveScores, type News, type PublicGame } from "@/lib/public-site";
+import { getLiveScores, streamOnAir, type News, type PublicGame } from "@/lib/public-site";
 import { AutoRefresh } from "@/components/public/auto-refresh";
 import { createSupabasePublic } from "@/lib/supabase/public";
 
@@ -48,7 +48,7 @@ export default async function PublicHomePage() {
     ? await supabase.from("public_games").select("*").in("id", liveIds).order("starts_at")
     : { data: [] };
   const liveGames = (liveRows ?? []) as PublicGame[];
-  // games with a live stream link: from 4 hours ago to the next 7 days (live ones are in "Live acum")
+  // games with a video stream: from 4 hours ago to the next 7 days
   const streamSpan = streamWindow();
   const { data: streamRows } = await supabase
     .from("public_games")
@@ -57,8 +57,14 @@ export default async function PublicHomePage() {
     .gte("starts_at", streamSpan.from)
     .lte("starts_at", streamSpan.to)
     .order("starts_at")
-    .limit(6);
-  const streamGames = ((streamRows ?? []) as PublicGame[]).filter((g) => !liveIds.includes(g.id));
+    .limit(10);
+  const withStream = (streamRows ?? []) as PublicGame[];
+  // "Live acum": live score from the digital sheet, or a video stream on air now
+  const onAir = withStream.filter((g) => streamOnAir(g) && !liveIds.includes(g.id));
+  const liveNow = [...liveGames, ...onAir].sort((a, b) => (a.starts_at ?? "").localeCompare(b.starts_at ?? ""));
+  const liveNowIds = new Set(liveNow.map((g) => g.id));
+  // the other streams: still to come, or replays of the last hours
+  const streamGames = withStream.filter((g) => !liveNowIds.has(g.id)).slice(0, 6);
 
   const news = (newsRes.data ?? []) as News[];
   // per regional category: its latest tournament ("Turneul 2") and how many groups it has
@@ -103,6 +109,27 @@ export default async function PublicHomePage() {
         </div>
       </section>
 
+      {liveNow.length > 0 && (
+        <>
+          {liveGames.length > 0 && <AutoRefresh seconds={15} />}
+          <section className="mt-5 rounded-3xl border-2 border-live-600/40 bg-live-600/5 p-4 sm:p-5">
+            <h2 className="flex items-center gap-2 font-display text-2xl leading-none font-extrabold tracking-wide text-live-700 uppercase sm:text-3xl">
+              <span aria-hidden className="h-3 w-3 animate-pulse rounded-full bg-live-600" />
+              Live acum
+            </h2>
+            <p className="mt-1 mb-3 text-sm text-slate-600">
+              {[
+                liveGames.length > 0 && "📊 scor live din foaia de joc",
+                liveNow.some((g) => g.stream_url) && "📺 transmisiune video",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+            <GameGrid games={liveNow} live={live} empty="" />
+          </section>
+        </>
+      )}
+
       <nav aria-label="Categorii" className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1">
         {regional.map((c) => (
           <Link
@@ -135,24 +162,15 @@ export default async function PublicHomePage() {
         <span aria-hidden className="text-lg">→</span>
       </Link>
 
-      {liveGames.length > 0 && (
-        <>
-          <AutoRefresh seconds={15} />
-          <SiteSection title="🔴 Live acum">
-            <GameGrid games={liveGames} live={live} empty="" />
-          </SiteSection>
-        </>
-      )}
-
       {streamGames.length > 0 && (
-        <SiteSection title="📺 Transmisiuni live">
+        <SiteSection title="📺 Transmisiuni video">
           <GameGrid games={streamGames} byDay live={live} empty="" />
         </SiteSection>
       )}
 
       <SiteSection title="Următoarele meciuri" link={{ href: "/program", label: "Tot programul" }}>
         <GameGrid
-          games={upcoming.filter((g) => !liveIds.includes(g.id))}
+          games={upcoming.filter((g) => !liveNowIds.has(g.id))}
           byDay
           live={live}
           empty="Nu sunt meciuri programate în perioada următoare."
