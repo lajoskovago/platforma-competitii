@@ -1,6 +1,8 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { after } from "next/server";
+import { alertRefusal } from "@/lib/nomination-alerts";
 import { redirect } from "next/navigation";
 import { isNominator, requireUser } from "@/lib/auth";
 import { createSupabaseAdmin, createSupabaseServer } from "@/lib/supabase/server";
@@ -125,6 +127,9 @@ export async function respondNomination(_: ActionState, fd: FormData): Promise<A
     p_reason: reason || undefined,
   });
   if (error) return dbError(error);
+  // nominators following this game (referees: whole region; table officials: same city) get a push
+  const nominationId = str(fd, "nomination_id");
+  if (response === "rejected") after(() => alertRefusal(nominationId));
   refresh();
   return { ok: response === "accepted" ? "Ați confirmat nominalizarea." : "Ați refuzat nominalizarea." };
 }

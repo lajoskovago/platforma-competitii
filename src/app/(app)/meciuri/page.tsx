@@ -5,6 +5,8 @@ import { PageTitle, buttonClass, inputClass } from "@/components/ui";
 import { isNominator, requireUser } from "@/lib/auth";
 import { getGymCities, listGames } from "@/lib/queries";
 import { APP_HOME } from "@/lib/brand";
+import { NominationTodo } from "@/components/nomination-todo";
+import { getNominationTodo } from "@/lib/nomination-alerts";
 
 /** All visible games with filters (city, period, type) and PDF export. */
 export default async function GamesPage({ searchParams }: PageProps<"/meciuri">) {
@@ -44,6 +46,15 @@ export default async function GamesPage({ searchParams }: PageProps<"/meciuri">)
   return (
     <>
       <PageTitle sub="Campionate regionale, Campionatul Național și meciuri amicale">Meciuri</PageTitle>
+
+      {isNominator(user) && (
+        <NominationTodo
+          items={await getNominationTodo(user)}
+          scope={`Arbitri: toate meciurile din ${user.region ?? "regiune"}. Oficiali de masă: ${
+            user.city ? `meciurile din ${user.city}` : "completați orașul în cont ca să le vedeți"
+          }.`}
+        />
+      )}
 
       <Chips
         items={[

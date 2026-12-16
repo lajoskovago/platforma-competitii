@@ -57,7 +57,18 @@ export type NavItem = {
   icon: keyof typeof ICONS;
   /** extra path prefixes that belong to this section (e.g. "/grupa" under "Echipele mele") */
   also?: string[];
+  /** small red counter (e.g. nominations to fix) */
+  badge?: number;
 };
+
+function Badge({ n, className = "" }: { n?: number; className?: string }) {
+  if (!n) return null;
+  return (
+    <span className={`inline-flex min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold leading-4 text-white ${className}`}>
+      {n > 99 ? "99+" : n}
+    </span>
+  );
+}
 
 /** Which item is the current section: the longest matching prefix wins. */
 function activeHref(pathname: string, items: NavItem[]) {
@@ -120,6 +131,7 @@ export function AppNav({
             >
               <Icon className="h-4 w-4" aria-hidden />
               {item.label}
+              <Badge n={item.badge} />
             </Link>
           );
         })}
@@ -149,7 +161,10 @@ export function AppNav({
               }`}
             >
               {activeInMore && <span className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-brand-600" />}
-              <Menu className="h-5 w-5" aria-hidden />
+              <span className="relative">
+                <Menu className="h-5 w-5" aria-hidden />
+                <Badge n={items.slice(4).reduce((t, i) => t + (i.badge ?? 0), 0)} className="absolute -right-3 -top-1.5" />
+              </span>
               Mai mult
             </button>
           )}
@@ -195,7 +210,10 @@ export function AppNav({
                         : "border-slate-200 text-slate-700 active:bg-slate-50"
                     }`}
                   >
-                    <Icon className="h-6 w-6" aria-hidden />
+                    <span className="relative">
+                      <Icon className="h-6 w-6" aria-hidden />
+                      <Badge n={item.badge} className="absolute -right-3 -top-2" />
+                    </span>
                     {item.label}
                   </Link>
                 );
@@ -224,7 +242,10 @@ function Tab({ item, active }: { item: NavItem; active: boolean }) {
       }`}
     >
       {active && <span className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-brand-600" />}
-      <Icon className="h-5 w-5" aria-hidden />
+      <span className="relative">
+        <Icon className="h-5 w-5" aria-hidden />
+        <Badge n={item.badge} className="absolute -right-3 -top-1.5" />
+      </span>
       <span className="w-full truncate text-center">{item.short ?? item.label}</span>
     </Link>
   );

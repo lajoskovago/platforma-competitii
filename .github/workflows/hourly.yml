@@ -1,0 +1,25 @@
+# Hourly reminders for referees / table officials:
+#   unanswered nominations 48 h before the game, missing results 2 h after the game.
+# Uses the same CRON_SECRET secret and SITE_URL variable as reminders.yml.
+name: Reamintiri oficiali (orar)
+
+on:
+  schedule:
+    - cron: "17 * * * *" # every hour
+  workflow_dispatch: {}
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Send reminders
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          # the free Render instance may be asleep: retry while it wakes up
+          curl --fail-with-body --silent --show-error \
+            --retry 6 --retry-delay 20 --retry-all-errors --max-time 120 \
+            -X POST "$SITE_URL/api/cron/hourly" \
+            -H "Authorization: Bearer $CRON_SECRET"

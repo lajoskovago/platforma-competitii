@@ -245,7 +245,12 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
-                },"game_officials": {
+                },"official_notices": {
+        Row: { game_id: string; user_id: string; kind: string; sent_at: string }
+        Insert: { game_id: string; user_id: string; kind: string; sent_at?: string }
+        Update: { game_id?: string; user_id?: string; kind?: string; sent_at?: string }
+        Relationships: []
+      },"game_officials": {
                   Row: {
                     "fee_override": number | null,"game_id": string,"id": string,"nominated_at": string,"nominated_by": string | null,"position": Database["public"]['Enums']["official_position"],"reason": string | null,"reminder_sent_at": string | null,"responded_at": string | null,"self_invoiced": boolean,"status": Database["public"]['Enums']["nomination_status"],"user_id": string
                   }
@@ -1462,6 +1467,7 @@ isOneToOne: false
                            "unsign_sheet": { Args: { "p_sheet_id": string, "p_role": string }; Returns: undefined },
                            "region_uses_nominations": { Args: { "p_region": Database["public"]["Enums"]["region"] }; Returns: boolean },
                            "game_officials_region": { Args: { "p_game_id": string }; Returns: Database["public"]["Enums"]["region"] },
+                           "games_officials_regions": { Args: { "p_ids": string[] }; Returns: { game_id: string; region: Database["public"]["Enums"]["region"] | null }[] },
                            "game_without_nominations": { Args: { "p_game_id": string }; Returns: boolean },
                            "sheet_typed_officials": { Args: { "p_sheet_id": string }; Returns: boolean },
                            "set_sheet_doctor": { Args: { "p_sheet_id": string, "p_name": string }; Returns: undefined },

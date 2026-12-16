@@ -3,6 +3,7 @@ import { BrandLogo, BrandMark, TricolourStripe } from "@/components/brand-logo";
 import { AppNav, CurrentSection, type NavItem } from "@/components/app-nav";
 import { isNominator, requireUser, type CurrentUser } from "@/lib/auth";
 import { decontAccess } from "@/lib/decont";
+import { getNominationTodo } from "@/lib/nomination-alerts";
 import { APP_HOME } from "@/lib/brand";
 import { isImpersonating } from "@/lib/impersonation";
 import { signOut } from "../login/actions";
@@ -66,6 +67,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser();
   const impersonating = await isImpersonating();
   const items = navItems(user);
+  // nominators: number of refusals / unanswered / empty positions on "Meciuri"
+  const todo = isNominator(user) ? (await getNominationTodo(user)).length : 0;
+  if (todo) for (const i of items) if (i.href === "/meciuri") i.badge = todo;
 
   return (
     <>
