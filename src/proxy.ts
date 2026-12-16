@@ -15,6 +15,9 @@ const PUBLIC_PATHS = [
   "/urmaresc",
   "/start", // home-screen app: public home or the app, depending on login
   "/stiri",
+  "/confidentialitate",
+  "/termeni",
+  "/acord-parinti",
   "/login",
   "/auth/confirm",
   "/am-uitat-parola",

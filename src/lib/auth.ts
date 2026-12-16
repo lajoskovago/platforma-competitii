@@ -36,6 +36,10 @@ export type CurrentUser = {
   /** false when the user's region does not use nominations in the app (SR6): no nominations,
    *  unavailability or Decont; its officials keep all the region's games */
   regionNominations: boolean;
+  /** version of the Terms / Privacy Policy the user accepted (null: never) */
+  termsVersion: string | null;
+  /** when the user confirmed the club has the parents' agreement for the players it enters */
+  clubDataConfirmedAt: string | null;
 };
 
 /** Regions and whether they use nominations in the app (cached per request). */
@@ -60,7 +64,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const [{ data: profile }, { data: clubs }, { data: teamIds }] = await Promise.all([
     supabase
       .from("profiles")
-      .select("email, full_name, phone, role, region, is_referee, is_table_official, can_nominate, city, table_skills")
+      .select("email, full_name, phone, role, region, is_referee, is_table_official, can_nominate, city, table_skills, terms_version, club_data_confirmed_at")
       .eq("id", auth.user.id)
       .single(),
     supabase.from("club_managers").select("club_id").eq("user_id", auth.user.id),
@@ -96,6 +100,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     teamIds: new Set(ids),
     nationalTeamIds: new Set((national ?? []).map((t) => t.id)),
     regionNominations,
+    termsVersion: profile?.terms_version ?? null,
+    clubDataConfirmedAt: profile?.club_data_confirmed_at ?? null,
   };
 });
 

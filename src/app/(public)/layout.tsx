@@ -3,6 +3,7 @@ import { SiteNav } from "@/components/public/site-nav";
 import { getCurrentUser } from "@/lib/auth";
 import { APP_HOME, APP_NAME } from "@/lib/brand";
 import { BrandLogo, TricolourStripe } from "@/components/brand-logo";
+import { OPERATOR } from "@/lib/legal";
 
 /** Layout of the public site (no login needed): results, standings, program and news. */
 export default async function PublicLayout({ children }: LayoutProps<"/">) {
@@ -61,6 +62,23 @@ export default async function PublicLayout({ children }: LayoutProps<"/">) {
             <Link href={user ? APP_HOME : "/login"} className="block hover:text-slate-800">
               {user ? "Aplicația mea" : "Intră în cont"}
             </Link>
+          </div>
+        </div>
+        <div className="border-t border-slate-100">
+          <div className="mx-auto flex max-w-5xl flex-wrap gap-x-5 gap-y-1 px-4 py-4 text-xs text-slate-500">
+            <span>© {new Date().getFullYear()} {APP_NAME}</span>
+            <Link href="/confidentialitate" className="hover:text-slate-800">
+              Politica de confidențialitate
+            </Link>
+            <Link href="/termeni" className="hover:text-slate-800">
+              Termeni și condiții
+            </Link>
+            <Link href="/acord-parinti" className="hover:text-slate-800">
+              Acordul părinților
+            </Link>
+            <a href={`mailto:${OPERATOR.email}`} className="hover:text-slate-800">
+              Contact
+            </a>
           </div>
         </div>
       </footer>

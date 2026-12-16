@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { TermsCheckbox } from "@/components/terms-checkbox";
 import { Card, Field, PageTitle, inputClass } from "@/components/ui";
 import { OfficialFields } from "@/components/official-fields";
 import { signUpOfficial } from "./actions";
@@ -43,6 +44,7 @@ export default function OfficialSignUpPage() {
             </label>
           </fieldset>
           <OfficialFields cityRequired />
+          <TermsCheckbox />
           {/* honeypot */}
           <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
           <SubmitButton>Înregistrează-mă</SubmitButton>

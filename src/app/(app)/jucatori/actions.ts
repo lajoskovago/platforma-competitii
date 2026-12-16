@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { dbError, str, type ActionState } from "@/lib/action-state";
 import { JERSEY_RE } from "@/lib/players";
+import { CONSENT_VERSION } from "@/lib/legal";
 import { createSupabaseAdmin, createSupabaseServer } from "@/lib/supabase/server";
 
 /** Fields shared by "add" and "edit"; returns an error message or the row values. */
@@ -36,7 +37,10 @@ function playerFields(fd: FormData) {
 }
 
 export async function createPlayer(_: ActionState, fd: FormData): Promise<ActionState> {
-  await requireUser();
+  const user = await requireUser();
+  if (!user.isAdmin && !user.clubDataConfirmedAt) {
+    return { error: "Confirmați mai întâi, deasupra listei, că aveți acordul părinților pentru datele jucătorilor." };
+  }
   const f = playerFields(fd);
   if ("error" in f) return { error: f.error };
   const clubId = str(fd, "club_id");
@@ -53,7 +57,9 @@ export async function createPlayer(_: ActionState, fd: FormData): Promise<Action
     if (e2) return { error: `Jucătorul a fost adăugat (licența ${data.licence}), dar nu și la echipă: ${dbError(e2).error}` };
   }
   refresh();
-  return { ok: `${f.row.last_name} ${f.row.first_name} a fost adăugat. Licența: ${data.licence}` };
+  return {
+    ok: `${f.row.last_name} ${f.row.first_name} a fost adăugat. Licența: ${data.licence}. Nu uitați să cereți acordul părintelui (din pagina jucătorului).`,
+  };
 }
 
 export async function updatePlayer(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -208,4 +214,40 @@ export async function deletePlayerLicenceFile(_: ActionState, fd: FormData): Pro
   await createSupabaseAdmin().storage.from("player-licences").remove([p.frb_licence_file]);
   refresh();
   return { ok: "Fișierul legitimației a fost șters." };
+}
+
+/** The parent / guardian (or the adult player) signs the agreement on the coach's phone. */
+export async function savePlayerConsent(_: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireUser();
+  const playerId = str(fd, "player_id");
+  const signerName = str(fd, "signer_name");
+  const relationship = str(fd, "relationship");
+  const phone = str(fd, "signer_phone");
+  const image = str(fd, "image");
+  if (signerName.length < 3) return { error: "Completați numele celui care semnează." };
+  if (!["parent", "guardian", "player"].includes(relationship)) return { error: "Alegeți cine semnează." };
+  if (fd.get("agree") !== "on" || fd.get("health") !== "on") return { error: "Bifați ambele acorduri." };
+  if (!image.startsWith("data:image/png;base64,")) return { error: "Semnați în chenar." };
+  const supabase = await createSupabaseServer();
+  const { error } = await supabase.from("player_consents").insert({
+    player_id: playerId,
+    signer_name: signerName,
+    relationship,
+    signer_phone: phone || null,
+    version: CONSENT_VERSION,
+    image,
+    collected_by: user.id,
+  });
+  if (error) return dbError(error);
+  redirect(`/jucatori/${playerId}?acord=1`);
+}
+
+/** The parent withdrew the agreement: kept with the date, the player shows "fără acord". */
+export async function revokePlayerConsent(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireUser();
+  const supabase = await createSupabaseServer();
+  const { error } = await supabase.rpc("revoke_player_consent", { p_id: str(fd, "consent_id") });
+  if (error) return dbError(error);
+  refresh();
+  return { ok: "Acordul a fost retras." };
 }

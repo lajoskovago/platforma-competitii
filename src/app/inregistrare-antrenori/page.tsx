@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { TermsCheckbox } from "@/components/terms-checkbox";
 import { Card, Field, PageTitle, inputClass } from "@/components/ui";
 import { createSupabaseAdmin } from "@/lib/supabase/server";
 import { signUpClubMember } from "./actions";
@@ -46,6 +47,7 @@ export default async function ClubSignUpPage() {
             <input name="phone" type="tel" required autoComplete="tel" className={inputClass} />
           </Field>
           <ClubTeamFields clubs={clubs ?? []} teams={teamOptions} />
+          <TermsCheckbox />
           {/* honeypot */}
           <input name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
           <SubmitButton>Înregistrează-mă</SubmitButton>

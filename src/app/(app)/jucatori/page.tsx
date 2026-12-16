@@ -6,6 +6,7 @@ import { assignableTeams, clubTeams, playerClubs, teamLabel } from "@/lib/player
 import { fullName, medicalStatus, sortByJersey } from "@/lib/players";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { createPlayer } from "./actions";
+import { confirmClubData } from "../cont/actions";
 import { PlayerFields, TeamChecks } from "./player-form";
 
 export default async function PlayersPage({ searchParams }: PageProps<"/jucatori">) {
@@ -33,18 +34,27 @@ export default async function PlayersPage({ searchParams }: PageProps<"/jucatori
     clubTeams(club.id),
     supabase
       .from("players")
-      .select("id, licence, first_name, last_name, birth_date, jersey_number, medical_valid_until, player_teams(team_id)")
+      .select("id, licence, first_name, last_name, birth_date, jersey_number, medical_valid_until, player_teams(team_id), player_consents(revoked_at)")
       .eq("club_id", club.id)
       .order("last_name")
       .order("first_name"),
   ]);
   const all = players ?? [];
   const teamName = new Map(teams.map((t) => [t.id, `${t.category?.code ?? ""} ${t.name}`.trim()]));
+  const hasConsent = (p: (typeof all)[number]) => p.player_consents.some((c) => !c.revoked_at);
   const shown = all.filter((p) =>
-    teamFilter === "" ? true : teamFilter === "fara" ? p.player_teams.length === 0 : p.player_teams.some((t) => t.team_id === teamFilter),
+    teamFilter === ""
+      ? true
+      : teamFilter === "fara"
+        ? p.player_teams.length === 0
+        : teamFilter === "fara-acord"
+          ? !hasConsent(p)
+          : p.player_teams.some((t) => t.team_id === teamFilter),
   );
-  const list = teamFilter && teamFilter !== "fara" ? sortByJersey(shown) : shown;
+  const list = teamFilter && teamFilter !== "fara" && teamFilter !== "fara-acord" ? sortByJersey(shown) : shown;
   const noMedical = shown.filter((p) => !medicalStatus(p.medical_valid_until).ok).length;
+  const noConsent = shown.filter((p) => !hasConsent(p)).length;
+  const mustConfirm = !user.isAdmin && !user.clubDataConfirmedAt;
   const assignable = assignableTeams(user, club.id, teams).map((t) => ({ id: t.id, label: teamLabel(t) }));
 
   const href = (echipa: string) => `/jucatori?club=${club.id}${echipa ? `&echipa=${echipa}` : ""}`;
@@ -81,9 +91,34 @@ export default async function PlayersPage({ searchParams }: PageProps<"/jucatori
         {chip("", "Toți", all.length)}
         {teams.map((t) => chip(t.id, teamName.get(t.id)!, all.filter((p) => p.player_teams.some((x) => x.team_id === t.id)).length))}
         {chip("fara", "Fără echipă", all.filter((p) => p.player_teams.length === 0).length)}
+        {all.some((p) => !hasConsent(p)) && chip("fara-acord", "⚠ Fără acord", all.filter((p) => !hasConsent(p)).length)}
       </div>
 
-      <details className="mt-4" open={all.length === 0}>
+      {mustConfirm && (
+        <Card className="mt-4 border-amber-300! bg-amber-50!">
+          <p className="text-sm font-semibold text-amber-900">Înainte de a adăuga jucători</p>
+          <p className="mt-1 text-sm text-amber-900">
+            Puteți adăuga jucătorii acum, iar acordul părintelui îl cereți apoi: se semnează direct pe telefon, din
+            pagina fiecărui jucător („✍️ Semnează acordul”). Jucătorii fără acord sunt marcați în listă;{" "}
+            <Link href="/acord-parinti" target="_blank" className="font-semibold underline">
+              vezi textul acordului
+            </Link>
+            .
+          </p>
+          <ActionForm action={confirmClubData} className="mt-3 space-y-3">
+            <label className="flex items-start gap-2.5 text-sm text-amber-950">
+              <input type="checkbox" name="confirm" required className="mt-0.5 size-5 shrink-0 accent-brand-700" />
+              <span>
+                Confirm că pentru jucătorii pe care îi introduc clubul are acordul părintelui sau al tutorelui (ori al
+                jucătorului major), sau că îl voi obține prin semnarea acordului în platformă.
+              </span>
+            </label>
+            <SubmitButton>Confirm</SubmitButton>
+          </ActionForm>
+        </Card>
+      )}
+
+      <details className="mt-4" open={all.length === 0 && !mustConfirm}>
         <summary className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-brand-600 text-sm font-semibold text-white">
           + Adaugă un jucător
         </summary>
@@ -93,7 +128,7 @@ export default async function PlayersPage({ searchParams }: PageProps<"/jucatori
             <PlayerFields />
             <TeamChecks
               teams={assignable}
-              checked={new Set(teamFilter && teamFilter !== "fara" ? [teamFilter] : assignable.length === 1 ? [assignable[0].id] : [])}
+              checked={new Set(teamFilter && teamFilter !== "fara" && teamFilter !== "fara-acord" ? [teamFilter] : assignable.length === 1 ? [assignable[0].id] : [])}
             />
             <p className="text-xs text-slate-500">
               Licența se generează automat (anul nașterii + număr) și rămâne aceeași în toate sezoanele.
@@ -106,6 +141,7 @@ export default async function PlayersPage({ searchParams }: PageProps<"/jucatori
       <SectionTitle>
         {shown.length} {shown.length === 1 ? "jucător" : "jucători"}
         {noMedical > 0 && <span className="ml-2 normal-case text-amber-700">· {noMedical} fără viză medicală valabilă</span>}
+        {noConsent > 0 && <span className="ml-2 normal-case text-amber-700">· {noConsent} fără acordul părintelui</span>}
       </SectionTitle>
       {list.length === 0 ? (
         <Card>
@@ -116,7 +152,11 @@ export default async function PlayersPage({ searchParams }: PageProps<"/jucatori
           {list.map((p) => {
             const med = medicalStatus(p.medical_valid_until);
             return (
-              <Link key={p.id} href={`/jucatori/${p.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50">
+              <Link
+                key={p.id}
+                href={`/jucatori/${p.id}`}
+                className={`flex items-center gap-3 px-4 py-3 hover:bg-slate-50 ${hasConsent(p) ? "" : "border-l-4 border-l-amber-400"}`}
+              >
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-slate-900 font-mono text-sm font-bold text-white">
                   {p.jersey_number ?? "–"}
                 </span>
@@ -126,12 +166,15 @@ export default async function PlayersPage({ searchParams }: PageProps<"/jucatori
                     {p.licence && p.birth_date ? `${p.licence} · ${p.birth_date.slice(0, 4)}` : "Date incomplete"}
                     {p.player_teams.length > 0 && ` · ${p.player_teams.map((t) => teamName.get(t.team_id) ?? "").join(", ")}`}
                   </span>
+                  {(!hasConsent(p) || med.tone !== "green") && (
+                    <span className="mt-1 flex flex-wrap gap-1">
+                      {!hasConsent(p) && <Badge tone="amber">✍️ Cere acordul</Badge>}
+                      {med.tone !== "green" && (
+                        <Badge tone={med.tone}>{med.ok ? "Viza expiră" : p.medical_valid_until ? "Viză expirată" : "Fără viză"}</Badge>
+                      )}
+                    </span>
+                  )}
                 </span>
-                {med.tone !== "green" && (
-                  <span className="shrink-0">
-                    <Badge tone={med.tone}>{med.ok ? "Viza expiră" : p.medical_valid_until ? "Viză expirată" : "Fără viză"}</Badge>
-                  </span>
-                )}
               </Link>
             );
           })}

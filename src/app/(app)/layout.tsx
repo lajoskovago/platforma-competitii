@@ -5,6 +5,8 @@ import { isNominator, requireUser, type CurrentUser } from "@/lib/auth";
 import { decontAccess } from "@/lib/decont";
 import { getNominationTodo } from "@/lib/nomination-alerts";
 import { APP_HOME } from "@/lib/brand";
+import { TERMS_VERSION } from "@/lib/legal";
+import { AcceptTerms } from "@/components/accept-terms";
 import { isImpersonating } from "@/lib/impersonation";
 import { signOut } from "../login/actions";
 import { stopImpersonation } from "./impersonare/actions";
@@ -110,7 +112,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       </header>
       <AppNav items={items} signOut={signOut} variant="bottom" />
       {/* bottom padding leaves room for the phone tab bar */}
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-4 pb-28 sm:pb-16">{children}</main>
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-4 pb-28 sm:pb-16">
+        {/* the current Terms / Privacy Policy must be accepted once (not in support mode) */}
+        {!impersonating && user.termsVersion !== TERMS_VERSION ? <AcceptTerms again={!!user.termsVersion} /> : children}
+      </main>
     </>
   );
 }

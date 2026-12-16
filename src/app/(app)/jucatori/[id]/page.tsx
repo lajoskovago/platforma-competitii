@@ -1,17 +1,20 @@
 import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Badge, Card, Field, PageTitle, SectionTitle, inputClass } from "@/components/ui";
+import Link from "next/link";
+import { Badge, Card, Field, LinkButton, PageTitle, SectionTitle, inputClass } from "@/components/ui";
+import { RELATIONSHIP_LABEL, formatLegalDate } from "@/lib/legal";
 import { requireUser } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
 import { assignableTeams, clubTeams, teamLabel } from "@/lib/player-access";
 import { formatDay, frbLicenceStatus, fullName, medicalStatus } from "@/lib/players";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { LicenceUploadFields } from "@/components/licence-upload-fields";
-import { deletePlayer, deletePlayerLicenceFile, savePlayerLicence, savePlayerTeams, transferPlayer, updatePlayer } from "../actions";
+import { deletePlayer, deletePlayerLicenceFile, revokePlayerConsent, savePlayerLicence, savePlayerTeams, transferPlayer, updatePlayer } from "../actions";
 import { PlayerFields, TeamChecks } from "../player-form";
 
-export default async function PlayerPage({ params }: PageProps<"/jucatori/[id]">) {
+export default async function PlayerPage({ params, searchParams }: PageProps<"/jucatori/[id]">) {
   const { id } = await params;
+  const justSigned = (await searchParams).acord === "1";
   const user = await requireUser();
   const supabase = await createSupabaseServer();
   const { data: p } = await supabase
@@ -21,7 +24,7 @@ export default async function PlayerPage({ params }: PageProps<"/jucatori/[id]">
     .maybeSingle();
   if (!p || !p.club) notFound();
 
-  const [{ data: canEdit }, teams, { data: transfers }, { data: games }, { data: allClubs }] = await Promise.all([
+  const [{ data: canEdit }, teams, { data: transfers }, { data: games }, { data: allClubs }, { data: consents }] = await Promise.all([
     supabase.rpc("can_manage_club_players", { p_club_id: p.club_id }),
     clubTeams(p.club_id),
     supabase
@@ -34,7 +37,13 @@ export default async function PlayerPage({ params }: PageProps<"/jucatori/[id]">
       .select("jersey_number, game:games(id, starts_at, home:teams!games_home_team_id_fkey(name), away:teams!games_away_team_id_fkey(name))")
       .eq("player_id", id),
     user.isAdmin ? supabase.from("clubs").select("id, name").order("name") : Promise.resolve({ data: null }),
+    supabase
+      .from("player_consents")
+      .select("id, signer_name, relationship, signer_phone, version, image, signed_at, revoked_at")
+      .eq("player_id", id)
+      .order("signed_at", { ascending: false }),
   ]);
+  const consent = (consents ?? []).find((c) => !c.revoked_at);
 
   const med = medicalStatus(p.medical_valid_until);
   const frb = frbLicenceStatus(p);
@@ -71,6 +80,61 @@ export default async function PlayerPage({ params }: PageProps<"/jucatori/[id]">
 
       {canEdit && (
         <>
+          <SectionTitle>Acordul părintelui</SectionTitle>
+          <Card>
+            {justSigned && consent && (
+              <p className="mb-3 rounded-lg bg-emerald-50 p-2 text-sm font-semibold text-emerald-800">✓ Acordul a fost semnat.</p>
+            )}
+            {consent ? (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="text-sm">
+                  <Badge tone="green">Acord semnat</Badge>
+                  <p className="mt-1.5">
+                    {consent.signer_name} · {RELATIONSHIP_LABEL[consent.relationship] ?? consent.relationship}
+                    {consent.signer_phone ? ` · ${consent.signer_phone}` : ""}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Semnat la {formatDateTime(consent.signed_at)} · textul din {formatLegalDate(consent.version)}
+                  </p>
+                </div>
+                {/* eslint-disable-next-line @next/next/no-img-element -- a data URL from the database */}
+                <img src={consent.image} alt={`Semnătura: ${consent.signer_name}`} className="h-12 max-w-40 object-contain" />
+              </div>
+            ) : (
+              <>
+                <Badge tone="amber">Fără acord semnat</Badge>
+                <p className="mt-2 text-sm text-slate-600">
+                  Părintele (sau jucătorul, dacă e major) citește și semnează acordul pe acest telefon.
+                </p>
+                <div className="mt-3">
+                  <LinkButton href={`/jucatori/${p.id}/acord`} full>
+                    ✍️ Semnează acordul
+                  </LinkButton>
+                </div>
+              </>
+            )}
+            {consent && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                <Link href={`/jucatori/${p.id}/acord`} className="text-sm font-semibold text-brand-700 underline">
+                  Semnează din nou
+                </Link>
+                <ActionForm action={revokePlayerConsent} className="" confirm="Părintele a retras acordul?">
+                  <input type="hidden" name="consent_id" value={consent.id} />
+                  <button className="min-h-9 rounded px-2 text-xs text-red-700 hover:bg-red-50">Acordul a fost retras</button>
+                </ActionForm>
+              </div>
+            )}
+            {(consents ?? []).some((c) => c.revoked_at) && (
+              <p className="mt-2 text-xs text-slate-500">
+                Retrase:{" "}
+                {(consents ?? [])
+                  .filter((c) => c.revoked_at)
+                  .map((c) => `${c.signer_name} (retras la ${formatDateTime(c.revoked_at!)})`)
+                  .join(", ")}
+              </p>
+            )}
+          </Card>
+
           <SectionTitle>Date personale</SectionTitle>
           <Card>
             <ActionForm action={updatePlayer}>

@@ -3,6 +3,7 @@
 import { createSupabaseAdmin } from "@/lib/supabase/server";
 import { authEmailError, str, type ActionState } from "@/lib/action-state";
 import { readSkills } from "@/lib/format";
+import { TERMS_VERSION } from "@/lib/legal";
 
 /**
  * Public sign-up for referees / table officials. The account is active
@@ -28,6 +29,7 @@ export async function signUpOfficial(_: ActionState, fd: FormData): Promise<Acti
   if (!isReferee && !isTableOfficial) return { error: "Bifați cel puțin un rol: arbitru sau oficial de masă." };
   if (!city) return { error: "Completați orașul." };
   if (isTableOfficial && skills.length === 0) return { error: "Bifați ce puteți face ca oficial de masă." };
+  if (fd.get("terms") !== "on") return { error: "Acceptați Termenii și Politica de confidențialitate." };
 
   const admin = createSupabaseAdmin();
   const { data, error } = await admin.auth.admin.inviteUserByEmail(email, { data: { full_name: fullName } });
@@ -50,6 +52,8 @@ export async function signUpOfficial(_: ActionState, fd: FormData): Promise<Acti
       table_skills: skills,
       is_referee: isReferee,
       is_table_official: isTableOfficial,
+      terms_accepted_at: new Date().toISOString(),
+      terms_version: TERMS_VERSION,
     })
     .eq("id", data.user.id);
   if (pErr) {

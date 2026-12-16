@@ -245,7 +245,12 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
-                },"official_notices": {
+                },"player_consents": {
+        Row: { id: string; player_id: string; signer_name: string; relationship: string; signer_phone: string | null; version: string; image: string; collected_by: string | null; signed_at: string; revoked_at: string | null; revoked_by: string | null }
+        Insert: { id?: string; player_id: string; signer_name: string; relationship: string; signer_phone?: string | null; version: string; image: string; collected_by?: string | null; signed_at?: string; revoked_at?: string | null; revoked_by?: string | null }
+        Update: { id?: string; player_id?: string; signer_name?: string; relationship?: string; signer_phone?: string | null; version?: string; image?: string; collected_by?: string | null; signed_at?: string; revoked_at?: string | null; revoked_by?: string | null }
+        Relationships: [{ foreignKeyName: "player_consents_player_id_fkey"; columns: ["player_id"]; isOneToOne: false; referencedRelation: "players"; referencedColumns: ["id"] }]
+      },"official_notices": {
         Row: { game_id: string; user_id: string; kind: string; sent_at: string }
         Insert: { game_id: string; user_id: string; kind: string; sent_at?: string }
         Update: { game_id?: string; user_id?: string; kind?: string; sent_at?: string }
@@ -1030,14 +1035,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "can_nominate": boolean,"city": string | null,"created_at": string,"email": string,"full_name": string,"id": string,"is_referee": boolean,"is_table_official": boolean,"phone": string | null,"region": Database["public"]['Enums']["region"] | null,"role": Database["public"]['Enums']["user_role"],"table_skills": (string)[]
+                    "can_nominate": boolean,"city": string | null,"created_at": string,"email": string,"full_name": string,"id": string,"is_referee": boolean,"is_table_official": boolean,"phone": string | null,"region": Database["public"]['Enums']["region"] | null,"role": Database["public"]['Enums']["user_role"],"table_skills": (string)[],"terms_accepted_at": string | null,"terms_version": string | null,"club_data_confirmed_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "can_nominate"?: boolean,"city"?: string | null,"created_at"?: string,"email": string,"full_name"?: string,"id": string,"is_referee"?: boolean,"is_table_official"?: boolean,"phone"?: string | null,"region"?: Database["public"]['Enums']["region"] | null,"role"?: Database["public"]['Enums']["user_role"],"table_skills"?: (string)[]
+                    "can_nominate"?: boolean,"city"?: string | null,"created_at"?: string,"email": string,"full_name"?: string,"id": string,"is_referee"?: boolean,"is_table_official"?: boolean,"phone"?: string | null,"region"?: Database["public"]['Enums']["region"] | null,"role"?: Database["public"]['Enums']["user_role"],"table_skills"?: (string)[],"terms_accepted_at"?: string | null,"terms_version"?: string | null,"club_data_confirmed_at"?: string | null
                   }
                   Update: {
-                    "can_nominate"?: boolean,"city"?: string | null,"created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"is_referee"?: boolean,"is_table_official"?: boolean,"phone"?: string | null,"region"?: Database["public"]['Enums']["region"] | null,"role"?: Database["public"]['Enums']["user_role"],"table_skills"?: (string)[]
+                    "can_nominate"?: boolean,"city"?: string | null,"created_at"?: string,"email"?: string,"full_name"?: string,"id"?: string,"is_referee"?: boolean,"is_table_official"?: boolean,"phone"?: string | null,"region"?: Database["public"]['Enums']["region"] | null,"role"?: Database["public"]['Enums']["user_role"],"table_skills"?: (string)[],"terms_accepted_at"?: string | null,"terms_version"?: string | null,"club_data_confirmed_at"?: string | null
                   }
                   Relationships: [
                     
@@ -1487,6 +1492,15 @@ isOneToOne: false
                            },
 "can_manage_club_players":
 { Args: { "p_club_id": string }; Returns: boolean
+                           },
+"accept_terms":
+{ Args: { "p_version": string }; Returns: undefined
+                           },
+"confirm_club_data":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"revoke_player_consent":
+{ Args: { "p_id": string }; Returns: undefined
                            },
 "my_club_ids":
 { Args: Record<PropertyKey, never>; Returns: string[]

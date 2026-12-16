@@ -6,7 +6,9 @@ import { OfficialFields } from "@/components/official-fields";
 import { PushToggle } from "@/components/push-toggle";
 import { loadCoachDocuments } from "@/lib/coach-documents";
 import { signOut } from "../../login/actions";
-import { updateMyProfile } from "./actions";
+import { deleteMyAccount, updateMyProfile } from "./actions";
+import Link from "next/link";
+import { formatLegalDate } from "@/lib/legal";
 
 export default async function AccountPage() {
   const user = await requireUser();
@@ -55,6 +57,36 @@ export default async function AccountPage() {
           Ieșire din cont
         </button>
       </form>
+
+      <SectionTitle>Date personale</SectionTitle>
+      <Card>
+        <p className="text-sm text-slate-600">
+          Ați acceptat Termenii și Politica de confidențialitate
+          {user.termsVersion ? ` (versiunea din ${formatLegalDate(user.termsVersion)})` : ""}.{" "}
+          <Link href="/confidentialitate" className="font-semibold text-brand-700 underline">
+            Politica de confidențialitate
+          </Link>{" "}
+          ·{" "}
+          <Link href="/termeni" className="font-semibold text-brand-700 underline">
+            Termenii
+          </Link>
+        </p>
+        <details className="mt-3 border-t border-slate-100 pt-3">
+          <summary className="cursor-pointer text-sm font-semibold text-red-700">Șterge-mi contul</summary>
+          <p className="mt-2 text-sm text-slate-600">
+            Se șterg contul, datele de profil, documentele de antrenor și asocierile cu cluburile și echipele. Jucătorii
+            adăugați de dvs. rămân la club. Semnăturile de pe foile de joc finalizate rămân, ca parte a documentului
+            oficial al meciului. Pentru arbitri și oficiali cu nominalizări sau decont, cererea ajunge la
+            administratorul platformei, pentru că aceste date trebuie păstrate.
+          </p>
+          <ActionForm action={deleteMyAccount} confirm="Sigur ștergeți contul? Operația nu se poate anula.">
+            <Field label="Scrieți STERGE pentru a confirma">
+              <input name="confirm" autoComplete="off" required className={inputClass} />
+            </Field>
+            <SubmitButton variant="danger">Șterge definitiv contul</SubmitButton>
+          </ActionForm>
+        </details>
+      </Card>
     </>
   );
 }

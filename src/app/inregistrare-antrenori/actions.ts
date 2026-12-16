@@ -3,6 +3,7 @@
 import { notifyUsers } from "@/lib/notify";
 import { createSupabaseAdmin } from "@/lib/supabase/server";
 import { authEmailError, str, type ActionState } from "@/lib/action-state";
+import { TERMS_VERSION } from "@/lib/legal";
 
 /**
  * Public sign-up for coaches and club admins (active immediately).
@@ -22,6 +23,7 @@ export async function signUpClubMember(_: ActionState, fd: FormData): Promise<Ac
   if (!fullName || !/^\S+@\S+\.\S+$/.test(email)) return { error: "Completați numele și un email valid." };
   if (!phone) return { error: "Completați numărul de telefon." };
   if (!clubId) return { error: "Alegeți clubul." };
+  if (fd.get("terms") !== "on") return { error: "Acceptați Termenii și Politica de confidențialitate." };
 
   const admin = createSupabaseAdmin();
 
@@ -58,7 +60,8 @@ export async function signUpClubMember(_: ActionState, fd: FormData): Promise<Ac
   }
 
   const userId = data.user.id;
-  const { error: pErr } = await admin.from("profiles").update({ full_name: fullName, phone }).eq("id", userId);
+  const { error: pErr } = await admin.from("profiles").update({ full_name: fullName, phone, terms_accepted_at: new Date().toISOString(), terms_version: TERMS_VERSION })
+    .eq("id", userId);
 
   let managedClubId = clubId;
   if (newClub) {
