@@ -1,8 +1,8 @@
 import "server-only";
 import path from "node:path";
 import PDFDocument from "pdfkit";
-import { APP_NAME } from "@/lib/brand";
-import { drawBrandMark } from "@/lib/pdf-brand";
+import { APP_TAGLINE } from "@/lib/brand";
+import { drawBrandLogo } from "@/lib/pdf-brand";
 import { derive, sortEvents, sortPlayers, timeoutWindow, type Sheet, type SheetEvent, type SheetPlayer, type Side } from "@/lib/scoresheet";
 
 const FONT = path.join(process.cwd(), "node_modules/dejavu-fonts-ttf/ttf/DejaVuSansCondensed.ttf");
@@ -81,10 +81,11 @@ function draw(doc: Doc, input: SheetPdfInput) {
   const official = (label: string) => input.officials.find((o) => o.label === label)?.name ?? "";
 
   // ---------- header ----------
-  text(doc, "FOAIE DE JOC", M, M, { size: 18, bold: true });
-  const markW = drawBrandMark(doc, M, M + 20.5, 9);
-  text(doc, `${APP_NAME}${sheet.is_practice ? " · MECI DE TEST" : ""}`, M + markW, M + 22, { size: 7.5, color: GREY });
-  doctorBox(doc, input, M + W - 230, M - 6, 230, 44);
+  // title centred in the space left of the doctor's box, like FIBA's "OFFICIAL SCORESHEET"
+  const DW = 230;
+  text(doc, "FOAIE OFICIALĂ DE ARBITRAJ", M, M + 3, { size: 18, bold: true, w: W - DW - 8, align: "center" });
+  if (sheet.is_practice) text(doc, "MECI DE TEST · fără valoare oficială", M, M + 26, { size: 7.5, bold: true, color: RED, w: W - DW - 8, align: "center" });
+  doctorBox(doc, input, M + W - DW, M - 6, DW, 44);
   let y = M + 42;
 
   // game details, like the FIBA header: teams, then competition / date / time / referees
@@ -112,29 +113,31 @@ function draw(doc: Doc, input: SheetPdfInput) {
   y += 6;
 
   // ---------- teams + officials (left), running score + scores (right) ----------
+  // FIBA layout: teams on the left, running score on the right, all in one frame;
+  // below them officials (left) next to the scores (right), with matching heights
   const LW = 338;
   const top = y;
   const blockA = teamBlock(doc, input, d, "home", M, top, LW);
-  const blockB = teamBlock(doc, input, d, "away", M, blockA + 5, LW);
-  officialsBox(doc, input, M, blockB + 8, LW);
+  const blockB = teamBlock(doc, input, d, "away", M, blockA, LW);
 
-  const RX = M + LW + 5;
-  const RW = W - LW - 5;
-  const runEnd = runningScore(doc, sheet, events, new Map(players.map((p) => [p.id, p.jersey_number])), RX, top, RW);
-  scores(doc, sheet, d, RX, runEnd + 8, RW);
+  const RX = M + LW;
+  const RW = W - LW;
+  runningScore(doc, sheet, events, new Map(players.map((p) => [p.id, p.jersey_number])), RX, top, RW, blockB);
 
-  // legend
-  const ly = doc.page.height - M - 20;
-  doc.lineWidth(0.5).moveTo(M, ly - 4).lineTo(M + W, ly - 4).stroke(LINE);
-  text(doc, "Sfertul 1 și 3: roșu · Sfertul 2, 4 și prelungirile: albastru · ", M, ly, { size: 6, color: GREY });
-  text(
-    doc,
-    "Scor: / coș 2 puncte · ● aruncare liberă · nr. încercuit = coș 3 puncte · Greșeli: cifra mică = aruncări libere, încercuit = contează la descalificare (FL, T cat. 1, C, B, BD)",
-    M,
-    ly + 8,
-    { size: 6, color: GREY, w: W },
-  );
-  text(doc, `Generat ${input.generatedAt}`, M, ly, { size: 6, color: GREY, w: W, align: "right" });
+  const bottomTop = blockB;
+  const offEnd = officialsBox(doc, input, M, bottomTop, LW);
+  const scoreEnd = scores(doc, sheet, d, RX, bottomTop, RW, offEnd);
+  const end = Math.max(offEnd, scoreEnd);
+  doc.lineWidth(1.6).rect(M, top, W, end - top).stroke(BLACK);
+  doc.lineWidth(1.2).moveTo(RX, top).lineTo(RX, end).stroke(BLACK);
+
+  // footer: FiveCourt logo and slogan in the middle, generation time on the right
+  const fy = doc.page.height - 36;
+  const logoH = 15;
+  const logoW = drawBrandLogo(doc, M + W / 2, fy, logoH);
+  text(doc, APP_TAGLINE, M, fy + logoH + 3, { size: 6.5, color: GREY, w: W, align: "center" });
+  if (!logoW) text(doc, "FiveCourt", M, fy + 2, { size: 10, bold: true, w: W, align: "center" });
+  text(doc, `Generat ${input.generatedAt}`, M, fy + logoH + 3, { size: 6, color: GREY, w: W, align: "right" });
 }
 
 /** A drawn signature fitted into a box, with the signing time in small grey text. */
@@ -239,7 +242,7 @@ function teamBlock(doc: Doc, input: SheetPdfInput, d: ReturnType<typeof derive>,
   y += 15;
 
   const roster = sortPlayers(input.players.filter((p) => p.side === side));
-  const RH = 12;
+  const RH = 13;
   for (let r = 0; r < 12; r++) {
     const p = roster[r];
     cx = x;
@@ -249,9 +252,9 @@ function teamBlock(doc: Doc, input: SheetPdfInput, d: ReturnType<typeof derive>,
     }
     for (let i = 0; i < 5; i++) box(doc, cx + i * fw, y, fw, RH);
     if (p) {
-      text(doc, p.licence ?? "", x + 2, y + 3.5, { size: 6, w: 46 });
-      text(doc, `${p.name}${p.is_captain ? " (CAP)" : ""}`, x + 52, y + 2.5, { size: 7.5, w: 132 });
-      text(doc, p.jersey_number, x + 186, y + 2.5, { size: 8, bold: true, w: 20, align: "center" });
+      text(doc, p.licence ?? "", x + 2, y + 4.2, { size: 6, w: 46 });
+      text(doc, `${p.name}${p.is_captain ? " (CAP)" : ""}`, x + 52, y + 3.2, { size: 7.5, w: 132 });
+      text(doc, p.jersey_number, x + 186, y + 3, { size: 8, bold: true, w: 20, align: "center" });
       // player in: starters a blue ✕ in a red circle; others a ✕ in the colour of the period they entered
       const ix = x + 206 + 13;
       const iy = y + RH / 2;
@@ -311,18 +314,21 @@ function foulMark(doc: Doc, e: SheetEvent, x: number, y: number, w: number, h: n
 }
 
 /** FIBA running score: 4 groups of [A no. | A score | B score | B no.], 40 rows each = 160. */
-function runningScore(doc: Doc, sheet: Sheet, events: SheetEvent[], numbers: Map<string, string>, x: number, y: number, w: number): number {
+function runningScore(doc: Doc, sheet: Sheet, events: SheetEvent[], numbers: Map<string, string>, x: number, y: number, w: number, bottom: number): number {
   const frameTop = y;
-  text(doc, "SCOR PROGRESIV", x, y + 2, { size: 9, bold: true, w, align: "center" });
-  y += 14;
+  text(doc, "EVOLUȚIA SCORULUI", x, y + 3, { size: 11, bold: true, w, align: "center" });
+  y += 17;
   const gw = w / 4;
   const cw = gw / 4;
-  const RH = 11.15;
   for (let g = 0; g < 4; g++) {
     const gx = x + g * gw;
-    ["A", "", "", "B"].forEach((h, i) => text(doc, h, gx + i * cw, y, { w: cw, align: "center", size: 6, bold: true }));
+    text(doc, "A", gx, y, { w: 2 * cw, align: "center", size: 7, bold: true });
+    text(doc, "B", gx + 2 * cw, y, { w: 2 * cw, align: "center", size: 7, bold: true });
   }
-  y += 9;
+  y += 10;
+  doc.lineWidth(0.8).moveTo(x, y).lineTo(x + w, y).stroke(BLACK);
+  // 40 rows filling the height of the two team blocks, as on the FIBA sheet
+  const RH = (bottom - y) / 40;
 
   // what happens at each score number
   type Mark = { player: string; points: number; period: number };
@@ -374,16 +380,25 @@ function runningScore(doc: Doc, sheet: Sheet, events: SheetEvent[], numbers: Map
 }
 
 
-function scores(doc: Doc, sheet: Sheet, d: ReturnType<typeof derive>, x: number, y: number, w: number) {
+/** FIBA bottom right: scores per quarter, then final score, end time and winner; stretched to `minEnd`. */
+function scores(doc: Doc, sheet: Sheet, d: ReturnType<typeof derive>, x: number, y: number, w: number, minEnd: number) {
   const top = y;
-  text(doc, "Scor", x + 4, y + 3, { size: 8, bold: true });
-  y += 4;
-  const rh = 12;
+  doc.lineWidth(1.2).moveTo(x, y).lineTo(x + w, y).stroke(BLACK);
+  text(doc, "Scor", x + 5, y + 6, { size: 8, bold: true });
+  y += 5;
+  const rh = 13;
+  const val = (label: string, v: string, vx: number, vy: number, color: string) => {
+    text(doc, label, vx, vy + 3, { size: 6.5, bold: true });
+    text(doc, v, vx + 9, vy + 1.5, { size: 8.5, bold: true, color, w: 40, align: "center" });
+    doc.lineWidth(0.4).moveTo(vx + 9, vy + rh - 2).lineTo(vx + 49, vy + rh - 2).stroke(LINE);
+  };
   for (let p = 1; p <= 4; p++) {
     const s = d.byPeriod.get(p) ?? { home: 0, away: 0 };
-    text(doc, `Sfertul ${p}`, x + 40, y + 2, { size: 6.5 });
-    text(doc, `A  ${s.home}`, x + 92, y + 1.5, { size: 7.5, bold: true, color: periodColor(p) });
-    text(doc, `B  ${s.away}`, x + 150, y + 1.5, { size: 7.5, bold: true, color: periodColor(p) });
+    text(doc, "Sfertul", x + 50, y + 3, { size: 6.5 });
+    doc.lineWidth(0.6).circle(x + 86, y + rh / 2, 4.6).stroke(BLACK);
+    text(doc, String(p), x + 81.4, y + 3.2, { size: 6, w: 9.2, align: "center" });
+    val("A", String(s.home), x + 100, y, periodColor(p));
+    val("B", String(s.away), x + 160, y, periodColor(p));
     y += rh;
   }
   const ot = { home: 0, away: 0 };
@@ -394,27 +409,32 @@ function scores(doc: Doc, sheet: Sheet, d: ReturnType<typeof derive>, x: number,
       ot.away += s.away;
     }
   }
-  text(doc, "Prelungiri", x + 40, y + 2, { size: 6.5 });
-  text(doc, sheet.period > 4 ? `A  ${ot.home}` : "A  –", x + 92, y + 1.5, { size: 7.5, bold: true, color: BLUE });
-  text(doc, sheet.period > 4 ? `B  ${ot.away}` : "B  –", x + 150, y + 1.5, { size: 7.5, bold: true, color: BLUE });
+  text(doc, "Prelungiri", x + 50, y + 3, { size: 6.5 });
+  val("A", sheet.period > 4 ? String(ot.home) : "–", x + 100, y, BLUE);
+  val("B", sheet.period > 4 ? String(ot.away) : "–", x + 160, y, BLUE);
   y += rh + 3;
-  doc.lineWidth(1.2).rect(x, top, w, y - top).stroke(BLACK);
+  doc.lineWidth(1.2).moveTo(x, y).lineTo(x + w, y).stroke(BLACK);
 
-  const ftop = y;
   const ended = sheet.status === "ended";
-  text(doc, "Scor final:", x + 4, y + 4, { size: 8, bold: true });
-  text(doc, `Echipa A  ${d.score.home}`, x + 62, y + 4, { size: 8, bold: true });
-  text(doc, `Echipa B  ${d.score.away}`, x + 140, y + 4, { size: 8, bold: true });
-  y += 16;
-  text(doc, "Meci încheiat la (hh:mm)", x + 4, y + 2, { size: 6.5 });
-  text(doc, sheet.ended_at ? fmtTime(sheet.ended_at) : "", x + 110, y + 1, { size: 8, bold: true });
-  y += 13;
-  const winner = d.score.home === d.score.away ? "—" : d.score.home > d.score.away ? sheet.home_name : sheet.away_name;
-  text(doc, "Echipa câștigătoare", x + 4, y + 2, { size: 6.5 });
-  text(doc, ended ? winner : "meci neîncheiat", x + 80, y + 1, { size: 8, bold: true, w: w - 84 });
+  y += 2;
+  text(doc, "Scor final:", x + 5, y + 4, { size: 8, bold: true });
+  text(doc, "Echipa A", x + 62, y + 5, { size: 6.5 });
+  text(doc, String(d.score.home), x + 92, y + 3, { size: 9, bold: true, w: 30, align: "center" });
+  doc.lineWidth(0.4).moveTo(x + 92, y + 13).lineTo(x + 122, y + 13).stroke(LINE);
+  text(doc, "Echipa B", x + 130, y + 5, { size: 6.5 });
+  text(doc, String(d.score.away), x + 160, y + 3, { size: 9, bold: true, w: 30, align: "center" });
+  doc.lineWidth(0.4).moveTo(x + 160, y + 13).lineTo(x + 190, y + 13).stroke(LINE);
+  y += 17;
+  text(doc, "Meci încheiat la (hh:mm)", x + 5, y + 3, { size: 6.5 });
+  text(doc, sheet.ended_at ? fmtTime(sheet.ended_at) : "", x + 100, y + 1.5, { size: 8.5, bold: true });
+  doc.lineWidth(0.4).moveTo(x + 98, y + 12).lineTo(x + w - 5, y + 12).stroke(LINE);
   y += 15;
-  doc.lineWidth(1.2).rect(x, ftop, w, y - ftop).stroke(BLACK);
-  return y;
+  const winner = d.score.home === d.score.away ? "—" : d.score.home > d.score.away ? sheet.home_name : sheet.away_name;
+  text(doc, "Echipa câștigătoare", x + 5, y + 3, { size: 6.5 });
+  text(doc, ended ? winner : "meci neîncheiat", x + 100, y + 1.5, { size: 8.5, bold: true, w: w - 105 });
+  doc.lineWidth(0.4).moveTo(x + 98, y + 12).lineTo(x + w - 5, y + 12).stroke(LINE);
+  y += 17;
+  return Math.max(y, minEnd, top);
 }
 
 /** Table officials and referees: name and signature on one line each, like the bottom of the FIBA sheet. */
@@ -432,7 +452,7 @@ function officialsBox(doc: Doc, input: SheetPdfInput, x: number, y: number, w: n
   // nominated games: only the nominated positions; typed sheets (practice, regions without nominations): all of them
   const typed = input.typedOfficials || input.sheet.is_practice;
   const rows = typed ? all : all.filter(([, key]) => input.officials.some((o) => o.label === key));
-  const RH = 15;
+  const RH = 13.5;
   rows.forEach(([label, key, role], i) => {
     if (i > 0 && role.startsWith("referee") && !rows[i - 1][2].startsWith("referee")) {
       doc.lineWidth(1).moveTo(x, y + 1).lineTo(x + w, y + 1).stroke(BLACK);
@@ -452,7 +472,7 @@ function officialsBox(doc: Doc, input: SheetPdfInput, x: number, y: number, w: n
   text(doc, "Semnătura căpitanului în caz de contestație:", x + 4, y + 3, { size: 6, color: GREY });
   doc.lineWidth(0.4).moveTo(x + 150, y + 10).lineTo(x + w - 4, y + 10).stroke(LINE);
   y += 14;
-  doc.lineWidth(1.2).rect(x, top, w, y - top).stroke(BLACK);
+  void top;
   return y;
 }
 
