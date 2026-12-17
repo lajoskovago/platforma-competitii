@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { Badge, Card, LinkButton, PageTitle } from "@/components/ui";
-import { requireAdmin } from "@/lib/auth";
+import { requireNewsEditor } from "@/lib/auth";
 import { longDay, type News } from "@/lib/public-site";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
 /** Admin: the news of the public site. */
 export default async function AdminNewsPage() {
-  await requireAdmin();
+  await requireNewsEditor();
   const supabase = await createSupabaseServer();
   const { data } = await supabase.from("news").select("*").order("published_at", { ascending: false });
   const news = (data ?? []) as News[];

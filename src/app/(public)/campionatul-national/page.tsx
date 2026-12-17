@@ -1,3 +1,4 @@
+import { RelatedNews } from "@/components/public/related-news";
 import { GameGrid } from "@/components/public/game-card";
 import { ChipLinks, SiteSection } from "@/components/public/tabs";
 import { upcomingCutoff } from "@/lib/format";
@@ -25,6 +26,16 @@ export default async function NationalPage({ searchParams }: PageProps<"/campion
   const cutoff = new Date(upcomingCutoff()).toISOString();
   const upcoming = games.filter((g) => !g.is_done && g.starts_at! >= cutoff);
   const results = games.filter((g) => g.is_done).reverse();
+  const { data: catRow } = cat
+    ? await supabase
+        .from("public_categories")
+        .select("category_id")
+        .eq("category_code", cat)
+        .eq("category_scope", "national")
+        .limit(1)
+        .maybeSingle()
+    : { data: null };
+  const catId = catRow?.category_id ?? null;
   const title = cat ? categories.find((c) => c.category_code === cat)!.category_name : null;
 
   return (
@@ -56,6 +67,7 @@ export default async function NationalPage({ searchParams }: PageProps<"/campion
       <SiteSection title="Rezultate">
         <GameGrid games={results} showCategory={!cat} live={live} empty="Niciun rezultat încă." />
       </SiteSection>
+      {catId && <RelatedNews categoryId={catId} />}
     </>
   );
 }

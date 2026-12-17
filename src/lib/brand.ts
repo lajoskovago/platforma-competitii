@@ -10,3 +10,9 @@ export const THEME_COLOR = "#0A1628";
 
 /** Home of the logged-in app ("Echipele mele"); "/" is the public schedule. */
 export const APP_HOME = "/echipe";
+
+/**
+ * Last line of messages shared from the site (WhatsApp program / results / news).
+ * Free plan: always on. Later a paying organiser may turn it off.
+ */
+export const SHARE_FOOTER = `_Powered by ${APP_NAME}_ · scor live, rezultate și clasamente`;

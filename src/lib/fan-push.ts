@@ -168,3 +168,44 @@ export async function remindFans(gameIds: string[]) {
   }
   return sent;
 }
+
+/**
+ * A news article linked to teams was published: tell their followers, once per article.
+ * `ids` empty = every published article still waiting (scheduled ones, from the hourly job).
+ */
+export async function notifyFansNews(ids: string[] = []) {
+  let sent = 0;
+  try {
+    const admin = createSupabaseAdmin();
+    let q = admin
+      .from("news")
+      .select("id, slug, title, summary, team_ids")
+      .eq("published", true)
+      .lte("published_at", new Date().toISOString())
+      .is("notified_at", null)
+      .not("team_ids", "eq", "{}");
+    if (ids.length) q = q.in("id", ids);
+    const { data } = await q;
+    for (const n of data ?? []) {
+      // claim it first, so two runs never send the same article twice
+      const { data: claimed } = await admin
+        .from("news")
+        .update({ notified_at: new Date().toISOString() })
+        .eq("id", n.id)
+        .is("notified_at", null)
+        .select("id");
+      if (!claimed?.length) continue;
+      const fans = await followersOf(n.team_ids);
+      await deliver(fans, {
+        title: `📰 ${n.title}`,
+        body: n.summary ?? "O știre nouă despre echipa ta.",
+        url: `/stiri/${n.slug}`,
+        tag: `fan-news-${n.id}`,
+      });
+      sent += fans.length;
+    }
+  } catch (e) {
+    console.error("[fans] news", e);
+  }
+  return sent;
+}

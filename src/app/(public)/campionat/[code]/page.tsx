@@ -2,11 +2,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarDays, Home, MapPin } from "lucide-react";
 import { GameGrid } from "@/components/public/game-card";
+import { RelatedNews } from "@/components/public/related-news";
+import { WhatsAppShare } from "@/components/public/share-buttons";
 import { StandingsTable } from "@/components/public/standings";
 import { ChipLinks, LinkTabs } from "@/components/public/tabs";
 import { formatDateRange, mapsLink } from "@/lib/format";
 import { getLiveScores, publicGroupName, toRankGame, type PublicGame, type PublicGroup } from "@/lib/public-site";
-import { rankGroup } from "@/lib/ranking";
+import { rankGroup, type GroupRanking } from "@/lib/ranking";
+import { groupProgramText, groupResultsText } from "@/lib/share-text";
+import { siteOrigin } from "@/lib/site-url";
 import { createSupabasePublic } from "@/lib/supabase/public";
 
 export async function generateMetadata({ params }: PageProps<"/campionat/[code]">) {
@@ -53,6 +57,16 @@ export default async function ChampionshipPage({ params, searchParams }: PagePro
     supabase.from("public_games").select("*").in("group_id", groupIds).order("starts_at"),
   ]);
   const games = (gamesData ?? []) as PublicGame[];
+  const [origin, { data: cat }] = await Promise.all([
+    siteOrigin(),
+    supabase
+      .from("public_categories")
+      .select("category_id")
+      .eq("category_code", code)
+      .neq("category_scope", "national")
+      .limit(1)
+      .maybeSingle(),
+  ]);
 
   const href = (over: { turneu?: number; tab?: string }) => {
     const p = new URLSearchParams();
@@ -65,6 +79,20 @@ export default async function ChampionshipPage({ params, searchParams }: PagePro
   };
 
   const played = games.filter((g) => g.is_done).length;
+  const pageUrl = (t: string) => `${origin}${href({ tab: t })}`;
+  /** Standings of a group (seed order before the first result) and team names. */
+  const rankingOf = (g: PublicGroup): { ranking: GroupRanking; name: (id: string) => string } => {
+    const gTeams = (teams ?? []).filter((t) => t.group_id === g.group_id);
+    const names = new Map(gTeams.map((t) => [t.team_id!, t.team_name!]));
+    const name = (id: string) => names.get(id) ?? "?";
+    const gGames = games.filter((x) => x.group_id === g.group_id);
+    const ranking = rankGroup([...names.keys()], gGames.map(toRankGame), name);
+    if (!ranking.placings.some((p) => p.played > 0)) {
+      const seed = new Map(gTeams.map((t) => [t.team_id!, t.seed ?? 99]));
+      ranking.placings.sort((a, b) => seed.get(a.teamId)! - seed.get(b.teamId)! || name(a.teamId).localeCompare(name(b.teamId), "ro"));
+    }
+    return { ranking, name };
+  };
 
   return (
     <>
@@ -98,16 +126,8 @@ export default async function ChampionshipPage({ params, searchParams }: PagePro
         {tab === "clasamente" && (
           <div className="grid gap-4 lg:grid-cols-2">
             {groups.map((g) => {
-              const gTeams = (teams ?? []).filter((t) => t.group_id === g.group_id);
-              const names = new Map(gTeams.map((t) => [t.team_id!, t.team_name!]));
-              const name = (id: string) => names.get(id) ?? "?";
+              const { ranking, name } = rankingOf(g);
               const gGames = games.filter((x) => x.group_id === g.group_id);
-              const ranking = rankGroup([...names.keys()], gGames.map(toRankGame), name);
-              // before the first result: the seed order (then by name)
-              if (!ranking.placings.some((p) => p.played > 0)) {
-                const seed = new Map(gTeams.map((t) => [t.team_id!, t.seed ?? 99]));
-                ranking.placings.sort((a, b) => seed.get(a.teamId)! - seed.get(b.teamId)! || name(a.teamId).localeCompare(name(b.teamId), "ro"));
-              }
               return (
                 <section key={g.group_id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                   <GroupHeader g={g} status={ranking.complete ? "Încheiată" : gGames.some((x) => x.is_done) ? "În desfășurare" : null} />
@@ -115,6 +135,14 @@ export default async function ChampionshipPage({ params, searchParams }: PagePro
                     <StandingsTable ranking={ranking} teamName={name} />
                   </div>
                   {ranking.byFinals && <p className="mt-2 text-xs text-slate-400">Locurile 1–4 sunt decise de finale.</p>}
+                  {gGames.some((x) => x.is_done) && (
+                    <div className="mt-3">
+                      <WhatsAppShare
+                        label="Trimite rezultatele și clasamentul"
+                        text={groupResultsText({ ...g, category_code: code }, gGames, ranking, name, pageUrl("clasamente"))}
+                      />
+                    </div>
+                  )}
                 </section>
               );
             })}
@@ -130,6 +158,30 @@ export default async function ChampionshipPage({ params, searchParams }: PagePro
                 <section key={g.group_id}>
                   <div className="mb-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
                     <GroupHeader g={g} status={null} />
+                    <div className="mt-3">
+                      {tab === "program" ? (
+                        <WhatsAppShare
+                          label="Trimite programul pe WhatsApp"
+                          text={groupProgramText({ ...g, category_code: code }, list, pageUrl("program"))}
+                        />
+                      ) : (
+                        (() => {
+                          const { ranking, name } = rankingOf(g);
+                          return (
+                            <WhatsAppShare
+                              label="Trimite rezultatele și clasamentul"
+                              text={groupResultsText(
+                                { ...g, category_code: code },
+                                games.filter((x) => x.group_id === g.group_id),
+                                ranking,
+                                name,
+                                pageUrl("rezultate"),
+                              )}
+                            />
+                          );
+                        })()
+                      )}
+                    </div>
                   </div>
                   <GameGrid games={tab === "rezultate" ? [...list].reverse() : list} showCategory={false} live={live} empty="" />
                 </section>
@@ -156,6 +208,8 @@ export default async function ChampionshipPage({ params, searchParams }: PagePro
           </div>
         )}
       </div>
+
+      <RelatedNews categoryId={cat?.category_id} />
     </>
   );
 }

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FollowButton } from "@/components/public/follow";
 import { GameGrid } from "@/components/public/game-card";
+import { RelatedNews } from "@/components/public/related-news";
 import { SiteSection } from "@/components/public/tabs";
 import { TeamMark } from "@/components/public/team-mark";
 import { getLiveScores, type PublicGame } from "@/lib/public-site";
@@ -82,6 +83,7 @@ export default async function PublicTeamPage({ params }: PageProps<"/echipa/[id]
       <SiteSection title="Rezultate">
         <GameGrid games={results} byDay live={live} showCategory={false} empty="Nu a jucat încă niciun meci." />
       </SiteSection>
+      <RelatedNews teamId={team.team_id} />
     </>
   );
 }

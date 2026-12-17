@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
@@ -7,6 +8,7 @@ import { confirmClub, createTeam, deleteClub, deleteTeam, mergeClub, updateClub,
 
 /** Admins: edit a club (name, city, region) and its teams. */
 export default async function ClubPage({ params, searchParams }: PageProps<"/admin/cluburi/[id]">) {
+  await requireAdmin();
   const { id } = await params;
   const { mutata, unit } = (await searchParams) as { mutata?: string; unit?: string };
   const supabase = await createSupabaseServer();

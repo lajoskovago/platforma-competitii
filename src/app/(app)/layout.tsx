@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BrandLogo, BrandMark } from "@/components/brand-logo";
 import { AppNav, CurrentSection, type NavItem } from "@/components/app-nav";
-import { isNominator, requireUser, type CurrentUser } from "@/lib/auth";
+import { canEditNews, isNominator, requireUser, type CurrentUser } from "@/lib/auth";
 import { decontAccess } from "@/lib/decont";
 import { getNominationTodo } from "@/lib/nomination-alerts";
 import { APP_HOME } from "@/lib/brand";
@@ -60,7 +60,7 @@ function navItems(user: CurrentUser): NavItem[] {
   add(user.isAdmin, { href: "/admin/cluburi", label: "Cluburi", icon: "shirt", also: ["/admin/echipe"] });
   add(user.isAdmin, { href: "/jucatori", label: "Jucători", icon: "players" });
   add(user.canManageUsers, { href: "/admin/utilizatori", label: "Utilizatori", icon: "userCog", also: ["/admin/roluri"] });
-  add(user.isAdmin, { href: "/admin/stiri", label: "Știri", icon: "news" });
+  add(canEditNews(user), { href: "/admin/stiri", label: "Știri", icon: "news" });
   add(true, { href: "/cont", label: "Contul meu", short: "Cont", icon: "account" });
   return items;
 }

@@ -22,6 +22,7 @@ insert into auth.users (id, email, instance_id, aud, role) values
 update profiles set role='master_admin' where email='master@t.ro';
 update profiles set region = 'SR5' where email='reg5@t.ro';
 insert into organiser_roles (organiser, user_id, role) select 'SR5', id, 'competition_manager' from profiles where email='reg5@t.ro';
+insert into organiser_roles (organiser, user_id, role) select 'SR5', id, r from profiles, unnest(array['nominations_referees','nominations_table']::organiser_role[]) r where email='reg5@t.ro';
 update profiles set is_referee=true, region='SR5' where email in ('delegate5@t.ro','ref5@t.ro');
 update profiles set is_referee=true, region='SR6' where email='ref6@t.ro';
 

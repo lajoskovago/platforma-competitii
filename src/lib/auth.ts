@@ -164,15 +164,50 @@ export function canAdminRegion(user: CurrentUser, region: Region | null | undefi
   return region == null ? user.adminRegions.length > 0 : user.adminRegions.includes(region);
 }
 
-/** Mirrors public.can_nominate_region(): managers of the region, or a nominations role there. */
+const isOrgAdmin = (user: CurrentUser, region: Region | null | undefined) =>
+  user.orgRoles.some((r) => r.role === "organiser_admin" && (region == null || r.organiser === region));
+
+/** Mirrors public.can_nominate_region(): owner, organiser admin, or a nominations role in the region. */
 export function canNominateRegion(user: CurrentUser, region: Region | null | undefined) {
-  if (canAdminRegion(user, region)) return true;
+  if (user.isMaster || isOrgAdmin(user, region)) return true;
   return region == null ? user.nominationRegions.length > 0 : user.nominationRegions.includes(region);
+}
+
+const cityKey = (c: string | null | undefined) =>
+  (c ?? "")
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .replace(/[-\s]+/g, " ")
+    .toLowerCase()
+    .trim();
+
+/** Mirrors public.can_nominate_position(): which kinds this user may nominate for a game. */
+export function nominationKinds(user: CurrentUser, region: Region | null | undefined, city: string | null | undefined) {
+  if (user.isMaster || isOrgAdmin(user, region)) return { referees: true, table: true };
+  const here = user.orgRoles.filter((r) => region == null || r.organiser === region);
+  return {
+    referees: here.some((r) => r.role === "nominations_referees"),
+    table: here.some((r) => r.role === "nominations_table" && (!r.city || cityKey(r.city) === cityKey(city))),
+  };
+}
+
+/** Publishes news: owner, organiser admins, competition managers, news editors. */
+export function canEditNews(user: CurrentUser) {
+  return (
+    user.isMaster ||
+    user.orgRoles.some((r) => r.role === "organiser_admin" || r.role === "competition_manager" || r.role === "news_editor")
+  );
+}
+
+export async function requireNewsEditor() {
+  const user = await requireUser();
+  if (!canEditNews(user)) redirect(APP_HOME);
+  return user;
 }
 
 /** Anyone who nominates somewhere (admins, delegates). */
 export function isNominator(user: CurrentUser) {
-  return user.isMaster || ((user.isAdmin || user.canNominate) && user.regionNominations);
+  return user.isMaster || ((isOrgAdmin(user, null) || user.canNominate) && user.regionNominations);
 }
 
 /**

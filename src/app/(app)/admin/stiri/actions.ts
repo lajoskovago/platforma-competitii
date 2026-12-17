@@ -1,10 +1,12 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth";
+import { requireNewsEditor } from "@/lib/auth";
 import { dbError, str, type ActionState } from "@/lib/action-state";
 import { bucharestToISO, isoToBucharest } from "@/lib/format";
 import { slugify } from "@/lib/public-site";
+import { notifyFansNews } from "@/lib/fan-push";
+import { parseTags } from "@/lib/news-tags";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
 const IMAGE_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
@@ -21,7 +23,7 @@ async function freeSlug(supabase: Awaited<ReturnType<typeof createSupabaseServer
 
 /** Creates or updates a news item (with its optional image). */
 export async function saveNews(_: ActionState, fd: FormData): Promise<ActionState> {
-  const me = await requireAdmin();
+  const me = await requireNewsEditor();
   const supabase = await createSupabaseServer();
   const id = str(fd, "id");
   const title = str(fd, "title");
@@ -55,8 +57,16 @@ export async function saveNews(_: ActionState, fd: FormData): Promise<ActionStat
     imagePath = null;
   }
 
+  const { data: tagRows } = await supabase.rpc("news_tag_counts");
+  const isUuid = (v: FormDataEntryValue) => typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v);
+  const organiser = str(fd, "organiser");
+
   const row = {
     title,
+    tags: parseTags(str(fd, "tags"), (tagRows ?? []).map((t) => t.tag)),
+    organiser: ["SR5", "SR6", "NAT"].includes(organiser) ? organiser : null,
+    category_ids: [...new Set(fd.getAll("category_ids").filter(isUuid))] as string[],
+    team_ids: [...new Set(fd.getAll("team_ids").filter(isUuid))] as string[],
     summary: str(fd, "summary") || null,
     body,
     image_path: imagePath,
@@ -66,14 +76,18 @@ export async function saveNews(_: ActionState, fd: FormData): Promise<ActionStat
     updated_at: new Date().toISOString(),
   };
 
+  let savedId = id;
   if (id) {
     const { error } = await supabase.from("news").update(row).eq("id", id);
     if (error) return dbError(error);
   } else {
     const slug = await freeSlug(supabase, title);
-    const { error } = await supabase.from("news").insert({ ...row, slug, created_by: me.id });
+    const { data, error } = await supabase.from("news").insert({ ...row, slug, created_by: me.id }).select("id").single();
     if (error) return dbError(error);
+    savedId = data.id;
   }
+  // followers of linked teams: now if it is published today; scheduled ones from the hourly job
+  if (row.published && row.team_ids.length) await notifyFansNews([savedId]);
   if (old?.image_path && old.image_path !== imagePath) {
     await supabase.storage.from("news").remove([old.image_path]);
   }
@@ -81,7 +95,7 @@ export async function saveNews(_: ActionState, fd: FormData): Promise<ActionStat
 }
 
 export async function deleteNews(_: ActionState, fd: FormData): Promise<ActionState> {
-  await requireAdmin();
+  await requireNewsEditor();
   const supabase = await createSupabaseServer();
   const { data: item } = await supabase.from("news").select("image_path").eq("id", str(fd, "id")).maybeSingle();
   const { error } = await supabase.from("news").delete().eq("id", str(fd, "id"));

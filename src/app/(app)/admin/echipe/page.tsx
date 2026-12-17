@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Card, Field, PageTitle, SectionTitle, inputClass } from "@/components/ui";
@@ -13,6 +14,7 @@ import {
 } from "../actions";
 
 export default async function AdminTeamsPage({ searchParams }: PageProps<"/admin/echipe">) {
+  await requireAdmin();
   const { categorie } = (await searchParams) as Record<string, string | undefined>;
   const supabase = await createSupabaseServer();
 

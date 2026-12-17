@@ -20,6 +20,14 @@ insert into auth.users (id, email, instance_id, aud, role) values
  ('00000000-0000-0000-0000-0000000001a5','plain.r@t.ro','00000000-0000-0000-0000-000000000000','authenticated','authenticated');
 update profiles set role = 'master_admin' where id = '00000000-0000-0000-0000-0000000001a1';
 
+-- two SR5 games without a group (national): one in an Oradea gym, one in another city
+create temp table g (k text, v uuid);
+insert into gyms (id, name, city) values ('00000000-0000-0000-0000-0000000001c1', 'Sala Test O', 'ORADEA'),
+  ('00000000-0000-0000-0000-0000000001c2', 'Sala Test B', 'Baia Mare');
+with x as (insert into games (competition, category_id, region, home_external, away_external, starts_at, gym_id) values ('national', (select id from categories where scope = 'national' limit 1), 'SR5', 'A', 'B', now() + interval '3 days', '00000000-0000-0000-0000-0000000001c1') returning id) insert into g select 'oradea', id from x;
+with x as (insert into games (competition, category_id, region, home_external, away_external, starts_at, gym_id) values ('national', (select id from categories where scope = 'national' limit 1), 'SR5', 'A', 'B', now() + interval '3 days', '00000000-0000-0000-0000-0000000001c2') returning id) insert into g select 'other', id from x;
+grant select on g to authenticated;
+
 set local role authenticated;
 
 -- only the owner names organiser admins
@@ -47,7 +55,8 @@ set local role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000001a3');
 select pg_temp.check(is_admin(), 'manager is admin');
 select pg_temp.check(can_admin_region('SR5') and not can_admin_region('SR6'), 'manager: SR5 only');
-select pg_temp.check(can_nominate_region('SR5'), 'manager nominates in SR5');
+select pg_temp.check(not can_nominate_region('SR5'), 'manager needs a nominations role to nominate');
+select pg_temp.check(can_edit_news(), 'manager edits news');
 select pg_temp.check(not can_manage_users(), 'manager does not manage accounts');
 select pg_temp.expect_fail($q$select grant_organiser_role('00000000-0000-0000-0000-0000000001a5', 'SR5', 'nominations_referees')$q$, 'manager grants');
 update profiles set full_name = 'x' where id = '00000000-0000-0000-0000-0000000001a5';
@@ -57,6 +66,22 @@ select pg_temp.check((select count(*) from organiser_roles) = 1, 'manager sees o
 select pg_temp.as_user('00000000-0000-0000-0000-0000000001a4');
 select pg_temp.check(can_nominate_region('SR5') and not can_nominate_region('SR6'), 'nominator: SR5 only');
 select pg_temp.check(not is_admin() and not can_admin_region('SR5'), 'nominator is not an admin');
+select pg_temp.check(not can_edit_news(), 'nominator does not edit news');
+-- by kind and city: table positions in Oradea only, no referees
+select pg_temp.check(can_nominate_position((select v from g where k = 'oradea'), 'scorer'), 'table in Oradea');
+select pg_temp.check(not can_nominate_position((select v from g where k = 'oradea'), 'referee_1'), 'no referees');
+select pg_temp.check(not can_nominate_position((select v from g where k = 'other'), 'scorer'), 'table elsewhere');
+
+-- a news editor publishes news, nothing else
+select pg_temp.as_user('00000000-0000-0000-0000-0000000001a1');
+select grant_organiser_role('00000000-0000-0000-0000-0000000001a5', 'SR5', 'news_editor');
+select pg_temp.as_user('00000000-0000-0000-0000-0000000001a5');
+select pg_temp.check(can_edit_news() and not is_admin() and not can_nominate_region('SR5'), 'news editor: news only');
+insert into news (slug, title, body, published) values ('test-roluri', 'Test', 'Text', false);
+select pg_temp.check((select count(*) from news where slug = 'test-roluri') = 1, 'news editor sees drafts');
+reset role;
+delete from organiser_roles where role = 'news_editor';
+set local role authenticated;
 
 -- the organiser admin edits an account; the owner revokes; everything is logged
 select pg_temp.as_user('00000000-0000-0000-0000-0000000001a2');
@@ -68,7 +93,7 @@ reset role;
 select pg_temp.check((select full_name from profiles where id = '00000000-0000-0000-0000-0000000001a5') = 'Plain Renamed', 'organiser admin edited the account');
 select pg_temp.check((select count(*) from organiser_roles where user_id = '00000000-0000-0000-0000-0000000001a3') = 0, 'role revoked');
 select pg_temp.check((select count(*) from role_changes where target_id in
-  ('00000000-0000-0000-0000-0000000001a2','00000000-0000-0000-0000-0000000001a3','00000000-0000-0000-0000-0000000001a4')) = 4, 'changes logged');
+  ('00000000-0000-0000-0000-0000000001a2','00000000-0000-0000-0000-0000000001a3','00000000-0000-0000-0000-0000000001a4','00000000-0000-0000-0000-0000000001a5')) = 5, 'changes logged');
 select pg_temp.check((select actor_id = '00000000-0000-0000-0000-0000000001a1' from role_changes where action = 'revoke'
   and target_id = '00000000-0000-0000-0000-0000000001a3'), 'log names who did it');
 

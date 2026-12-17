@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { AutoFilterForm } from "@/components/auto-filter-form";
@@ -14,6 +15,7 @@ const norm = (s: string | null | undefined) =>
 
 /** Admins: all clubs, with search; each opens the club's page (name, teams). */
 export default async function ClubsPage({ searchParams }: PageProps<"/admin/cluburi">) {
+  await requireAdmin();
   const { q = "", regiune = "" } = (await searchParams) as Record<string, string | undefined>;
   const supabase = await createSupabaseServer();
   const [{ data: clubs }, { data: teams }, { data: managers }] = await Promise.all([

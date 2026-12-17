@@ -4,7 +4,7 @@ import { ActionForm, SubmitButton } from "@/components/action-form";
 import { NominationLine } from "@/components/officials";
 import { OfficialCombobox } from "@/components/official-combobox";
 import { Badge, Card, Field, LinkButton, PageTitle, SectionTitle, buttonClass, inputClass } from "@/components/ui";
-import { canAdminRegion, canNominateRegion, regionUsesNominations, requireUser } from "@/lib/auth";
+import { canAdminRegion, nominationKinds, regionUsesNominations, requireUser } from "@/lib/auth";
 import {
   NOMINATION_STATUS,
   POSITION_LABEL,
@@ -50,7 +50,10 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
   // mixed SR5/SR6 championships: the region of the host club decides (same rule as the database)
   const { data: officialsRegion } = await (await createSupabaseServer()).rpc("game_officials_region", { p_game_id: g.id });
   const nominationsUsed = await regionUsesNominations(officialsRegion ?? g.gameRegion);
-  const canNominate = nominationsUsed && canNominateRegion(user, g.gameRegion);
+  const kinds = nominationKinds(user, officialsRegion ?? g.gameRegion, g.gym?.city);
+  const nominateReferees = nominationsUsed && kinds.referees && !international;
+  const nominateTable = nominationsUsed && kinds.table;
+  const canNominate = nominateReferees || nominateTable;
   const regionOfficial = !nominationsUsed && user.isOfficial && user.region === officialsRegion;
   const canEditNational =
     standalone &&
@@ -179,14 +182,14 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
         <>
           <SectionTitle>Oficiali de masă</SectionTitle>
           <p className="-mt-1 mb-2 text-sm text-slate-500">Arbitrii sunt delegați de FIBA; aici se nominalizează doar oficialii de masă.</p>
-          <OfficialsGrid positions={[...TABLE_POSITIONS]} g={g} admin={canNominate} />
+          <OfficialsGrid positions={[...TABLE_POSITIONS]} g={g} admin={nominateTable} />
         </>
       ) : nominationsUsed ? (
         <>
           <SectionTitle>Arbitri</SectionTitle>
-          <OfficialsGrid positions={[...REFEREE_POSITIONS]} g={g} admin={canNominate} />
+          <OfficialsGrid positions={[...REFEREE_POSITIONS]} g={g} admin={nominateReferees} />
           <SectionTitle>Oficiali de masă</SectionTitle>
-          <OfficialsGrid positions={[...TABLE_POSITIONS]} g={g} admin={canNominate} />
+          <OfficialsGrid positions={[...TABLE_POSITIONS]} g={g} admin={nominateTable} />
         </>
       ) : (
         <>
@@ -198,7 +201,7 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
         </>
       )}
 
-      {canNominate && <NominationEditor g={g} tableOnly={international} />}
+      {canNominate && <NominationEditor g={g} referees={nominateReferees} table={nominateTable} />}
 
       {/* Result for national / friendly games (regional results go through the group program page) */}
       {!canEditNational && bothSidesKnown && officiating && !started && (
@@ -293,7 +296,7 @@ function NominationAnswer({ nominationId, status }: { nominationId: string; stat
 }
 
 /** Admin: pick a person for each position, with availability warnings. */
-async function NominationEditor({ g, tableOnly = false }: { g: G; tableOnly?: boolean }) {
+async function NominationEditor({ g, referees, table }: { g: G; referees: boolean; table: boolean }) {
   const supabase = await createSupabaseServer();
   const { date, time } = isoToBucharest(g.starts_at);
 
@@ -351,11 +354,11 @@ async function NominationEditor({ g, tableOnly = false }: { g: G; tableOnly?: bo
     return { warnings, notes };
   };
 
-  const all: OfficialPosition[] = tableOnly ? [...TABLE_POSITIONS] : [...REFEREE_POSITIONS, ...TABLE_POSITIONS];
+  const all: OfficialPosition[] = [...(referees ? REFEREE_POSITIONS : []), ...(table ? TABLE_POSITIONS : [])];
   return (
     <details id="nominalizari" className="mt-4 scroll-mt-24">
       <summary className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-court-orange hover:bg-court-orange-hover text-sm font-bold text-white">
-        {tableOnly ? "Nominalizează oficiali de masă" : "Nominalizează arbitri și oficiali"}
+        {referees && table ? "Nominalizează arbitri și oficiali" : referees ? "Nominalizează arbitri" : "Nominalizează oficiali de masă"}
       </summary>
       <Card className="mt-2 space-y-4">
         <p className="text-xs text-slate-500">

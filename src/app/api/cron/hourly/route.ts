@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { notifyFansNews } from "@/lib/fan-push";
 import { remindMissingResults, remindUnanswered } from "@/lib/nomination-alerts";
 
 export const runtime = "nodejs";
@@ -15,10 +16,11 @@ function authorized(request: NextRequest) {
  * Hourly reminders for referees / table officials (each sent once, see official_notices):
  *   - nomination still unanswered 48 hours before the game
  *   - game finished about 2 hours ago (start + 4 h) and still without a result
+ * and, for fans, news scheduled for today that are linked to the teams they follow.
  * Called by the scheduled GitHub Action (Authorization: Bearer CRON_SECRET).
  */
 export async function POST(request: NextRequest) {
   if (!authorized(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  const [unanswered, results] = await Promise.all([remindUnanswered(), remindMissingResults()]);
-  return NextResponse.json({ unanswered, results });
+  const [unanswered, results, news] = await Promise.all([remindUnanswered(), remindMissingResults(), notifyFansNews()]);
+  return NextResponse.json({ unanswered, results, news });
 }

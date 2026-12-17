@@ -39,6 +39,15 @@ export function NewsCard({ item, featured = false, compact = false }: { item: Ne
           {item.title}
         </h3>
         {item.summary && <p className={`mt-2 text-sm text-slate-600 ${compact ? "line-clamp-2" : "line-clamp-3"}`}>{item.summary}</p>}
+        {!compact && (item.tags ?? []).length > 0 && (
+          <div className="mt-auto flex flex-wrap gap-1 pt-3">
+            {(item.tags ?? []).slice(0, 3).map((t) => (
+              <span key={t} className="rounded-full bg-subtle-fill px-2 py-0.5 text-[11px] font-semibold text-navy">
+                #{t}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
     </Link>
   );
