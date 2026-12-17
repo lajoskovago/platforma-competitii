@@ -132,7 +132,6 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
         g={g}
         canEdit={
           user.isAdmin ||
-          asOfficial ||
           canEditNational ||
           canAdminRegion(user, g.gameRegion) ||
           (!!g.home_team_id && user.teamIds.has(g.home_team_id)) ||
@@ -256,7 +255,7 @@ function OfficialsGrid({ positions, g, admin }: { positions: OfficialPosition[];
     <Card className="space-y-2">
       {filled.map((p) => {
         const n = g.nominations.find((x) => x.position === p)!;
-        return <NominationLine key={p} n={n} />;
+        return <NominationLine key={p} n={n} showReason={admin} />;
       })}
     </Card>
   );

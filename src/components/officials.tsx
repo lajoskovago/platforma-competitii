@@ -17,13 +17,14 @@ export function OfficialsSummary({ nominations }: { nominations: NominationWithN
   );
 }
 
-export function NominationLine({ n }: { n: NominationWithName }) {
+/** `showReason`: the refusal reason is for the people who nominate, not for the rest of the crew. */
+export function NominationLine({ n, showReason = false }: { n: NominationWithName; showReason?: boolean }) {
   const st = NOMINATION_STATUS[n.status];
   return (
     <div className="text-sm">
       <span className="text-slate-500">{POSITION_LABEL[n.position as OfficialPosition]}:</span>{" "}
       <span className="font-medium">{n.name}</span> <span title={st.label}>{st.icon}</span>
-      {n.status === "rejected" && n.reason && <div className="pl-4 text-xs text-red-700">Motiv refuz: {n.reason}</div>}
+      {showReason && n.status === "rejected" && n.reason && <div className="pl-4 text-xs text-red-700">Motiv refuz: {n.reason}</div>}
     </div>
   );
 }
