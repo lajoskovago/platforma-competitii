@@ -20,8 +20,10 @@ insert into auth.users (id, email, instance_id, aud, role) values
  ('00000000-0000-0000-0000-0000000000c2','coach.other@t.ro','00000000-0000-0000-0000-000000000000','authenticated','authenticated'),
  ('00000000-0000-0000-0000-0000000000f5','ref5@t.ro','00000000-0000-0000-0000-000000000000','authenticated','authenticated'),
  ('00000000-0000-0000-0000-0000000000f6','ref6@t.ro','00000000-0000-0000-0000-000000000000','authenticated','authenticated');
-update profiles set role='regional_admin', region='SR5' where email='reg5@t.ro';
-update profiles set role='regional_admin', region='SR6' where email='reg6@t.ro';
+update profiles set region = 'SR5' where email='reg5@t.ro';
+insert into organiser_roles (organiser, user_id, role) select 'SR5', id, 'competition_manager' from profiles where email='reg5@t.ro';
+update profiles set region = 'SR6' where email='reg6@t.ro';
+insert into organiser_roles (organiser, user_id, role) select 'SR6', id, 'competition_manager' from profiles where email='reg6@t.ro';
 update profiles set is_referee=true, region='SR5' where email='ref5@t.ro';
 update profiles set is_referee=true, region='SR6' where email='ref6@t.ro';
 

@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, requireUserManager } from "@/lib/auth";
 import { normaliseEidUrl } from "@/lib/eid-qr";
 import { refreshEid } from "@/lib/frb-eid";
 import { createSupabaseAdmin, createSupabaseMailer, createSupabaseServer } from "@/lib/supabase/server";
@@ -207,41 +207,36 @@ export async function createCategory(_: ActionState, fd: FormData): Promise<Acti
 // ---------------------------------------------------------------------------
 // Users (auth admin API needs the secret key -> server only)
 // ---------------------------------------------------------------------------
-type Role = "master_admin" | "regional_admin" | "user";
-
-/** Reads role / region / official flags from a user form, applying who may set what. */
-function readUserFields(fd: FormData, me: Awaited<ReturnType<typeof requireAdmin>>) {
-  const roleIn = str(fd, "role");
-  const role: Role = me.isMaster && (roleIn === "master_admin" || roleIn === "regional_admin") ? roleIn : "user";
+/** Reads region / official flags from a user form. Roles are granted on the roles page. */
+type UserFields = {
+  region: "SR5" | "SR6" | null;
+  is_referee: boolean;
+  is_table_official: boolean;
+  city: string | null;
+  table_skills: ReturnType<typeof readSkills>;
+};
+function readUserFields(fd: FormData): { error: string; fields?: undefined } | { error?: undefined; fields: UserFields } {
   const isReferee = fd.get("is_referee") === "on";
   const isTableOfficial = fd.get("is_table_official") === "on";
-  const regionIn = region(str(fd, "region"));
-  // regional admins create people in their own region
-  const reg = me.isMaster ? regionIn : (regionIn ?? me.region);
-  const canNominate = me.isMaster && fd.get("can_nominate") === "on";
-  if (role === "regional_admin" && !reg) return { error: "Alegeți regiunea administratorului regional." };
+  const reg = region(str(fd, "region"));
   if ((isReferee || isTableOfficial) && !reg) return { error: "Alegeți regiunea arbitrului / oficialului." };
-  if (canNominate && !reg) return { error: "Alegeți regiunea în care poate face nominalizări." };
   return {
     fields: {
-      role,
-      region: role === "regional_admin" || isReferee || isTableOfficial || canNominate ? reg : null,
+      region: isReferee || isTableOfficial ? reg : null,
       is_referee: isReferee,
       is_table_official: isTableOfficial,
       city: str(fd, "city") || null,
       table_skills: isTableOfficial ? readSkills(fd) : [],
-      // only the master admin changes the delegation (also enforced in the DB)
-      ...(me.isMaster ? { can_nominate: canNominate } : {}),
     },
   };
 }
 
 export async function inviteUser(_: ActionState, fd: FormData): Promise<ActionState> {
-  const me = await requireAdmin();
+  await requireUserManager();
   const email = str(fd, "email").toLowerCase();
   const fullName = str(fd, "full_name");
   if (!email || !fullName) return { error: "Completați emailul și numele." };
-  const parsed = readUserFields(fd, me);
+  const parsed = readUserFields(fd);
   if (parsed.error) return { error: parsed.error };
 
   const admin = createSupabaseAdmin();
@@ -264,7 +259,7 @@ export async function inviteUser(_: ActionState, fd: FormData): Promise<ActionSt
 }
 
 export async function resendInvite(_: ActionState, fd: FormData): Promise<ActionState> {
-  await requireAdmin();
+  await requireUserManager();
   const admin = createSupabaseAdmin();
   const email = str(fd, "email");
   const { data } = await admin.auth.admin.getUserById(str(fd, "user_id"));
@@ -278,15 +273,11 @@ export async function resendInvite(_: ActionState, fd: FormData): Promise<Action
 }
 
 export async function updateUser(_: ActionState, fd: FormData): Promise<ActionState> {
-  const me = await requireAdmin();
+  await requireUserManager();
   const userId = str(fd, "user_id");
-  const parsed = readUserFields(fd, me);
+  const parsed = readUserFields(fd);
   if (parsed.error) return { error: parsed.error };
-  const fields: Partial<NonNullable<typeof parsed.fields>> = { ...parsed.fields };
-  if (!me.isMaster) delete fields.role; // only the master admin changes roles (also enforced in the DB)
-  if (userId === me.id && me.isMaster && fields.role !== "master_admin") {
-    return { error: "Nu vă puteți retrage singur rolul de administrator principal." };
-  }
+  const fields = { ...parsed.fields };
   const supabase = await createSupabaseServer();
   const { data, error } = await supabase
     .from("profiles")
@@ -300,12 +291,12 @@ export async function updateUser(_: ActionState, fd: FormData): Promise<ActionSt
 }
 
 export async function deleteUser(_: ActionState, fd: FormData): Promise<ActionState> {
-  const me = await requireAdmin();
+  const me = await requireUserManager();
   const userId = str(fd, "user_id");
   if (userId === me.id) return { error: "Nu vă puteți șterge propriul cont." };
   const admin = createSupabaseAdmin();
   const { data: target } = await admin.from("profiles").select("role").eq("id", userId).single();
-  if (!me.isMaster && target?.role !== "user") return { error: "Doar administratorul principal poate șterge administratori." };
+  if (!me.isMaster && target?.role !== "user") return { error: "Doar proprietarul platformei poate șterge acest cont." };
   const { error } = await admin.auth.admin.deleteUser(userId);
   if (error) return { error: error.message };
   redirect("/admin/utilizatori");

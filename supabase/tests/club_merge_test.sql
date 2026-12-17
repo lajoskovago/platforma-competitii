@@ -16,7 +16,8 @@ begin if not coalesce(cond, false) then raise exception 'FAIL: %', label; end if
 insert into auth.users (id, email, instance_id, aud, role) values
  ('00000000-0000-0000-0000-0000000000b1','admin.merge@t.ro','00000000-0000-0000-0000-000000000000','authenticated','authenticated'),
  ('00000000-0000-0000-0000-0000000000b2','mgr.merge@t.ro','00000000-0000-0000-0000-000000000000','authenticated','authenticated');
-update profiles set role = 'regional_admin', region = 'SR5' where id = '00000000-0000-0000-0000-0000000000b1';
+update profiles set region = 'SR5' where id = '00000000-0000-0000-0000-0000000000b1';
+insert into organiser_roles (organiser, user_id, role) select 'SR5', id, 'competition_manager' from profiles where id = '00000000-0000-0000-0000-0000000000b1';
 
 -- a duplicate club from the sign-up, with a national team, a player and its manager
 insert into clubs (id, name, city, region, needs_review) values

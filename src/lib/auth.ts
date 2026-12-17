@@ -7,6 +7,8 @@ import { APP_HOME } from "@/lib/brand";
 
 export type Region = Database["public"]["Enums"]["region"];
 export type Role = Database["public"]["Enums"]["user_role"];
+export type OrganiserRole = Database["public"]["Enums"]["organiser_role"];
+export type OrganiserRoleRow = { id: string; organiser: string; role: OrganiserRole; city: string | null };
 
 export type CurrentUser = {
   id: string;
@@ -15,14 +17,24 @@ export type CurrentUser = {
   phone: string | null;
   role: Role;
   region: Region | null;
+  /** platform owner: every right */
   isMaster: boolean;
+  /** organiser admin or competition manager of at least one organiser (not the owner) */
   isRegionalAdmin: boolean;
-  /** master or regional admin */
+  /** owner, organiser admin or competition manager */
   isAdmin: boolean;
+  /** the user's roles per organiser (SR5, SR6, NAT…) */
+  orgRoles: OrganiserRoleRow[];
+  /** regions where the user is organiser admin or competition manager */
+  adminRegions: Region[];
+  /** regions where the user nominates (nominations roles) */
+  nominationRegions: Region[];
+  /** owner or organiser admin: invites and edits accounts, grants roles */
+  canManageUsers: boolean;
   isReferee: boolean;
   isTableOfficial: boolean;
   isOfficial: boolean;
-  /** delegated by the master admin to nominate referees / officials in their region */
+  /** has a nominations role (referees and/or table officials) */
   canNominate: boolean;
   city: string | null;
   /** table official skills (see TABLE_SKILLS) */
@@ -61,15 +73,24 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return null;
 
-  const [{ data: profile }, { data: clubs }, { data: teamIds }] = await Promise.all([
+  const [{ data: profile }, { data: clubs }, { data: teamIds }, { data: roleRows }] = await Promise.all([
     supabase
       .from("profiles")
-      .select("email, full_name, phone, role, region, is_referee, is_table_official, can_nominate, city, table_skills, terms_version, club_data_confirmed_at")
+      .select("email, full_name, phone, role, region, is_referee, is_table_official, city, table_skills, terms_version, club_data_confirmed_at")
       .eq("id", auth.user.id)
       .single(),
     supabase.from("club_managers").select("club_id").eq("user_id", auth.user.id),
     supabase.rpc("my_team_ids"),
+    supabase.from("organiser_roles").select("id, organiser, role, city").eq("user_id", auth.user.id),
   ]);
+  const orgRoles = (roleRows ?? []) as OrganiserRoleRow[];
+  const isRegion = (o: string): o is Region => o === "SR5" || o === "SR6";
+  const regionsWith = (roles: OrganiserRole[]) => [
+    ...new Set(orgRoles.filter((r) => roles.includes(r.role) && isRegion(r.organiser)).map((r) => r.organiser as Region)),
+  ];
+  const adminRegions = regionsWith(["organiser_admin", "competition_manager"]);
+  const nominationRegions = regionsWith(["nominations_referees", "nominations_table"]);
+  const anyAdminRole = orgRoles.some((r) => r.role === "organiser_admin" || r.role === "competition_manager");
 
   const ids = (teamIds as unknown as string[] | null) ?? [];
   const { data: national } = ids.length
@@ -77,7 +98,9 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     : { data: [] };
 
   const role: Role = profile?.role ?? "user";
-  const regionNominations = await regionUsesNominations(profile?.region ?? null);
+  const isMaster = role === "master_admin";
+  const region = profile?.region ?? adminRegions[0] ?? nominationRegions[0] ?? null;
+  const regionNominations = await regionUsesNominations(region);
   const isReferee = !!profile?.is_referee;
   const isTableOfficial = !!profile?.is_table_official;
   return {
@@ -86,14 +109,18 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     fullName: profile?.full_name ?? "",
     phone: profile?.phone ?? null,
     role,
-    region: profile?.region ?? null,
-    isMaster: role === "master_admin",
-    isRegionalAdmin: role === "regional_admin",
-    isAdmin: role === "master_admin" || role === "regional_admin",
+    region,
+    isMaster,
+    isRegionalAdmin: !isMaster && anyAdminRole,
+    isAdmin: isMaster || anyAdminRole,
+    orgRoles,
+    adminRegions,
+    nominationRegions,
+    canManageUsers: isMaster || orgRoles.some((r) => r.role === "organiser_admin"),
     isReferee,
     isTableOfficial,
     isOfficial: isReferee || isTableOfficial,
-    canNominate: !!profile?.can_nominate,
+    canNominate: nominationRegions.length > 0,
     city: profile?.city ?? null,
     tableSkills: profile?.table_skills ?? [],
     managedClubIds: (clubs ?? []).map((c) => c.club_id),
@@ -111,10 +138,17 @@ export async function requireUser() {
   return user;
 }
 
-/** Master or regional admin */
+/** Owner, organiser admin or competition manager */
 export async function requireAdmin() {
   const user = await requireUser();
   if (!user.isAdmin) redirect(APP_HOME);
+  return user;
+}
+
+/** Owner or organiser admin: account management and roles */
+export async function requireUserManager() {
+  const user = await requireUser();
+  if (!user.canManageUsers) redirect(APP_HOME);
   return user;
 }
 
@@ -124,16 +158,16 @@ export async function requireMaster() {
   return user;
 }
 
-/** Mirrors public.can_admin_region(): null region = mixed group, both regional admins. */
+/** Mirrors public.can_admin_region(): null region = mixed group, any region's managers. */
 export function canAdminRegion(user: CurrentUser, region: Region | null | undefined) {
   if (user.isMaster) return true;
-  return user.isRegionalAdmin && (region == null || region === user.region);
+  return region == null ? user.adminRegions.length > 0 : user.adminRegions.includes(region);
 }
 
-/** Mirrors public.can_nominate_region(): admins of the region, or a nomination delegate of that region. */
+/** Mirrors public.can_nominate_region(): managers of the region, or a nominations role there. */
 export function canNominateRegion(user: CurrentUser, region: Region | null | undefined) {
   if (canAdminRegion(user, region)) return true;
-  return user.canNominate && (region == null || region === user.region);
+  return region == null ? user.nominationRegions.length > 0 : user.nominationRegions.includes(region);
 }
 
 /** Anyone who nominates somewhere (admins, delegates). */
@@ -151,7 +185,7 @@ export function canActForTeam(user: CurrentUser, team: { id: string } | null | u
 }
 
 export const ROLE_LABEL: Record<Role, string> = {
-  master_admin: "Administrator principal",
+  master_admin: "Proprietarul platformei",
   regional_admin: "Administrator regional",
   user: "Utilizator",
 };

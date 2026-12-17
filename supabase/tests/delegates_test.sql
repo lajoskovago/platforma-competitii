@@ -20,7 +20,8 @@ insert into auth.users (id, email, instance_id, aud, role) values
  ('00000000-0000-0000-0000-0000000000f5','ref5@t.ro','00000000-0000-0000-0000-000000000000','authenticated','authenticated'),
  ('00000000-0000-0000-0000-0000000000f6','ref6@t.ro','00000000-0000-0000-0000-000000000000','authenticated','authenticated');
 update profiles set role='master_admin' where email='master@t.ro';
-update profiles set role='regional_admin', region='SR5' where email='reg5@t.ro';
+update profiles set region = 'SR5' where email='reg5@t.ro';
+insert into organiser_roles (organiser, user_id, role) select 'SR5', id, 'competition_manager' from profiles where email='reg5@t.ro';
 update profiles set is_referee=true, region='SR5' where email in ('delegate5@t.ro','ref5@t.ro');
 update profiles set is_referee=true, region='SR6' where email='ref6@t.ro';
 
@@ -46,13 +47,15 @@ set local role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000d5');
 select pg_temp.expect_fail(format($q$insert into game_officials (game_id, position, user_id) values (%L,'referee_1','00000000-0000-0000-0000-0000000000f5')$q$,
   (select v from ids where k='g5')), 'non-delegate nominates');
--- cannot grant it to himself, regional admin cannot grant it either
-select pg_temp.expect_fail($q$update profiles set can_nominate=true where id=auth.uid()$q$, 'self-grant');
+-- cannot grant it to himself; a competition manager cannot grant it either
+select pg_temp.expect_fail($q$select grant_organiser_role(auth.uid(), 'SR5', 'nominations_referees')$q$, 'self-grant');
+select pg_temp.expect_fail($q$insert into organiser_roles (organiser, user_id, role) values ('SR5', auth.uid(), 'nominations_referees')$q$, 'direct insert');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000e5');
-select pg_temp.expect_fail($q$update profiles set can_nominate=true where email='delegate5@t.ro'$q$, 'regional admin grants');
--- master grants
+select pg_temp.expect_fail($q$select grant_organiser_role((select id from profiles where email='delegate5@t.ro'), 'SR5', 'nominations_referees')$q$, 'competition manager grants');
+-- the owner grants
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000e1');
-update profiles set can_nominate=true where email='delegate5@t.ro';
+select grant_organiser_role((select id from profiles where email='delegate5@t.ro'), 'SR5', 'nominations_referees');
+select grant_organiser_role((select id from profiles where email='delegate5@t.ro'), 'SR5', 'nominations_table');
 
 -- delegate nominates in own region, not in the other one
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000d5');

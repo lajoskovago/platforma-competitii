@@ -1,10 +1,12 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Field, PageTitle, SectionTitle, inputClass } from "@/components/ui";
 import { TeamSelect } from "@/components/team-select";
 import { UserRoleFields } from "@/components/user-role-fields";
 import { CoachDocumentsView } from "@/components/coach-documents";
-import { ROLE_LABEL, requireAdmin } from "@/lib/auth";
+import { ROLE_LABEL, requireUserManager } from "@/lib/auth";
+import { ORG_ROLE_LABEL } from "@/lib/roles";
 import { loadCoachDocuments } from "@/lib/coach-documents";
 import { formatDateTime } from "@/lib/format";
 import { startImpersonation } from "../../../impersonare/actions";
@@ -21,7 +23,7 @@ import {
 
 export default async function AdminUserPage({ params }: PageProps<"/admin/utilizatori/[id]">) {
   const { id } = await params;
-  const me = await requireAdmin();
+  const me = await requireUserManager();
   const supabase = await createSupabaseServer();
 
   const [{ data: profile }, { data: myTeams }, { data: myClubs }, { data: teams }, { data: clubs }, { data: authUser }] =
@@ -36,6 +38,11 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/utiliz
       supabase.from("clubs").select("id, name").order("name"),
       createSupabaseAdmin().auth.admin.getUserById(id),
     ]);
+  const { data: orgRoles } = await createSupabaseAdmin()
+    .from("organiser_roles")
+    .select("organiser, role, city")
+    .eq("user_id", id)
+    .order("organiser");
   if (!profile) notFound();
   const { data: impLog } = me.isMaster
     ? await supabase
@@ -51,7 +58,7 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/utiliz
   const assignedClubIds = new Set((myClubs ?? []).map((c) => c.club?.id));
   const freeTeams = (teams ?? []).filter((t) => !assignedTeamIds.has(t.id));
   const active = !!authUser?.user?.last_sign_in_at;
-  // regional admins cannot edit other administrators (also enforced in the DB)
+  // only the owner edits the owner (also enforced in the DB)
   const canEdit = me.isMaster || profile.role === "user";
 
   return (
@@ -61,13 +68,32 @@ export default async function AdminUserPage({ params }: PageProps<"/admin/utiliz
         sub={
           <span className="flex flex-wrap items-center gap-2">
             {profile.email}
-            {profile.role !== "user" && <Badge tone="blue">{ROLE_LABEL[profile.role]}{profile.region ? ` ${profile.region}` : ""}</Badge>}
+            {profile.role === "master_admin" && <Badge tone="blue">{ROLE_LABEL[profile.role]}</Badge>}
             {active ? <Badge tone="green">activ</Badge> : <Badge tone="amber">invitat – nu s-a conectat încă</Badge>}
           </span>
         }
       >
         {profile.full_name || profile.email}
       </PageTitle>
+
+      <SectionTitle>Roluri</SectionTitle>
+      <Card className="space-y-2 text-sm">
+        {(orgRoles ?? []).length === 0 ? (
+          <p className="text-slate-500">Niciun rol de administrare sau nominalizare.</p>
+        ) : (
+          <ul className="space-y-1">
+            {(orgRoles ?? []).map((r) => (
+              <li key={r.organiser + r.role}>
+                <strong>{r.organiser}</strong> · {ORG_ROLE_LABEL[r.role]}
+                {r.city && <> · doar {r.city}</>}
+              </li>
+            ))}
+          </ul>
+        )}
+        <Link href="/admin/roluri" className="inline-block font-semibold text-brand-700 underline">
+          Oameni și roluri →
+        </Link>
+      </Card>
 
       <SectionTitle>Echipe antrenate</SectionTitle>
       <Card className="space-y-3">

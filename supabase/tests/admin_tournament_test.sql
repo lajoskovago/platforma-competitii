@@ -19,7 +19,8 @@ insert into auth.users (id, email, instance_id, aud, role) values
  ('00000000-0000-0000-0000-0000000000a6','reg6@t.ro','00000000-0000-0000-0000-000000000000','authenticated','authenticated'),
  ('00000000-0000-0000-0000-0000000000c1','coach@t.ro','00000000-0000-0000-0000-000000000000','authenticated','authenticated');
 update profiles set role='master_admin' where email='master@t.ro';
-update profiles set role='regional_admin', region='SR6' where email='reg6@t.ro';
+update profiles set region = 'SR6' where email='reg6@t.ro';
+insert into organiser_roles (organiser, user_id, role) select 'SR6', id, 'competition_manager' from profiles where email='reg6@t.ro';
 
 create temp table ids (k text primary key, v uuid);
 grant all on ids to authenticated;

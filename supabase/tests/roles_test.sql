@@ -32,8 +32,10 @@ insert into auth.users (id, email, instance_id, aud, role) values
  ('00000000-0000-0000-0000-0000000000f5','ref5@t.ro','00000000-0000-0000-0000-000000000000','authenticated','authenticated'),
  ('00000000-0000-0000-0000-0000000000f6','to6@t.ro','00000000-0000-0000-0000-000000000000','authenticated','authenticated');
 update profiles set role='master_admin' where email='master@t.ro';
-update profiles set role='regional_admin', region='SR5' where email='reg5@t.ro';
-update profiles set role='regional_admin', region='SR6' where email='reg6@t.ro';
+update profiles set region = 'SR5' where email='reg5@t.ro';
+insert into organiser_roles (organiser, user_id, role) select 'SR5', id, 'competition_manager' from profiles where email='reg5@t.ro';
+update profiles set region = 'SR6' where email='reg6@t.ro';
+insert into organiser_roles (organiser, user_id, role) select 'SR6', id, 'competition_manager' from profiles where email='reg6@t.ro';
 update profiles set is_referee=true, region='SR5' where email='ref5@t.ro';
 update profiles set is_table_official=true, region='SR6' where email='to6@t.ro';
 
@@ -192,7 +194,10 @@ select pg_temp.expect_fail($q$insert into official_unavailability (start_date, e
 -- ---------------- profile protection
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a5');
 select pg_temp.expect_fail($q$update profiles set role='master_admin' where id=auth.uid()$q$, 'regional promotes self');
-select pg_temp.expect_fail($q$update profiles set full_name='x' where email='master@t.ro'$q$, 'regional edits master');
+-- competition managers do not manage accounts at all (no rows change)
+update profiles set full_name='x' where email='master@t.ro';
+update profiles set full_name='x' where email='reg6@t.ro';
+select pg_temp.check((select count(*) from profiles where full_name='x')=0, 'competition manager edits accounts');
 update profiles set is_table_official=true where email='ref5@t.ro';  -- allowed: admin manages officials
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f5');
 select pg_temp.expect_fail($q$update profiles set region='SR6' where id=auth.uid()$q$, 'official changes own region');

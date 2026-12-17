@@ -5,7 +5,8 @@ import { Chips } from "@/components/game-list";
 import { Badge, Card, Field, PageTitle, SectionTitle, inputClass } from "@/components/ui";
 import { TeamSelect } from "@/components/team-select";
 import { UserRoleFields } from "@/components/user-role-fields";
-import { requireAdmin } from "@/lib/auth";
+import { requireUserManager } from "@/lib/auth";
+import { ORG_ROLE_SHORT } from "@/lib/roles";
 import { TABLE_SKILLS, TABLE_SKILL_LABEL, formatDateTime, sevenDaysAgo, type TableSkill } from "@/lib/format";
 import { createSupabaseAdmin, createSupabaseServer } from "@/lib/supabase/server";
 import { inviteUser } from "../actions";
@@ -13,16 +14,15 @@ import { inviteUser } from "../actions";
 const TYPES = [
   { key: "", label: "Toți" },
   { key: "new", label: "Noi (7 zile)" },
-  { key: "admin", label: "Administratori" },
+  { key: "admin", label: "Cu roluri" },
   { key: "club", label: "Admin club" },
   { key: "coach", label: "Antrenori" },
   { key: "referee", label: "Arbitri" },
   { key: "table", label: "Oficiali de masă" },
-  { key: "delegates", label: "Pot nominaliza" },
 ];
 
 export default async function AdminUsersPage({ searchParams }: PageProps<"/admin/utilizatori">) {
-  const me = await requireAdmin();
+  const me = await requireUserManager();
   const { q = "", tip = "", regiune = "", oras = "", calificare = "" } = (await searchParams) as Record<
     string,
     string | undefined
@@ -30,15 +30,24 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
   const supabase = await createSupabaseServer();
   const admin = createSupabaseAdmin();
 
-  const [{ data: profiles }, { data: coaches }, { data: managers }, { data: authUsers }, { data: clubs }, { data: teams }] =
-    await Promise.all([
+  const [
+    { data: profiles },
+    { data: coaches },
+    { data: managers },
+    { data: authUsers },
+    { data: clubs },
+    { data: teams },
+    { data: orgRoles },
+  ] = await Promise.all([
       supabase.from("profiles").select("*").order("full_name"),
       supabase.from("team_coaches").select("user_id, team:teams(name, category:categories(code, scope))"),
       supabase.from("club_managers").select("user_id, club:clubs(name)"),
       admin.auth.admin.listUsers({ perPage: 1000 }),
       supabase.from("clubs").select("id, name").order("name"),
       supabase.from("teams").select("id, name, category:categories(name, sort_order, scope)").order("name"),
+      admin.from("organiser_roles").select("user_id, organiser, role, city"),
     ]);
+  const rolesOf = (id: string) => (orgRoles ?? []).filter((r) => r.user_id === id);
 
   const lastSignIn = new Map((authUsers?.users ?? []).map((u) => [u.id, u.last_sign_in_at]));
   const needle = q.toLowerCase();
@@ -58,12 +67,11 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
     if (oras && norm(p.city ?? "") !== norm(oras)) return false;
     if (calificare && !(p.table_skills ?? []).includes(calificare)) return false;
     if (tip === "new") return new Date(p.created_at).getTime() > weekAgo;
-    if (tip === "admin") return p.role !== "user";
+    if (tip === "admin") return p.role !== "user" || rolesOf(p.id).length > 0;
     if (tip === "club") return (managers ?? []).some((m) => m.user_id === p.id);
     if (tip === "coach") return (coaches ?? []).some((c) => c.user_id === p.id);
     if (tip === "referee") return p.is_referee;
     if (tip === "table") return p.is_table_official;
-    if (tip === "delegates") return p.can_nominate;
     return true;
   });
   if (tip === "new") list.sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -71,6 +79,14 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
   return (
     <>
       <PageTitle sub={`${profiles?.length ?? 0} conturi`}>Utilizatori</PageTitle>
+
+      <Link
+        href="/admin/roluri"
+        className="mb-3 flex items-center justify-between rounded-xl border border-subtle bg-surface px-4 py-3 text-sm font-semibold text-navy shadow-sm"
+      >
+        <span>🛡️ Oameni și roluri: administratori și nominalizări pe organizatori</span>
+        <span aria-hidden>→</span>
+      </Link>
 
       <Card>
         <details>
@@ -168,11 +184,14 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
               <div className="flex items-center justify-between gap-2">
                 <span className="font-medium">{p.full_name || p.email}</span>
                 <span className="flex flex-wrap justify-end gap-1">
-                  {p.role === "master_admin" && <Badge tone="blue">admin principal</Badge>}
-                  {p.role === "regional_admin" && <Badge tone="blue">admin {p.region}</Badge>}
+                  {p.role === "master_admin" && <Badge tone="blue">proprietar</Badge>}
+                  {rolesOf(p.id).map((r) => (
+                    <Badge key={r.organiser + r.role} tone={r.role.startsWith("nominations") ? "amber" : "blue"}>
+                      {ORG_ROLE_SHORT[r.role]} {r.organiser}
+                    </Badge>
+                  ))}
                   {p.is_referee && <Badge tone="green">arbitru {p.region}</Badge>}
                   {p.is_table_official && <Badge tone="green">oficial {p.region}</Badge>}
-                  {p.can_nominate && <Badge tone="amber">nominalizează {p.region}</Badge>}
                   {!active && <Badge tone="amber">invitat</Badge>}
                 </span>
               </div>

@@ -8,27 +8,16 @@ export function UserRoleFields({
 }: {
   isMaster: boolean;
   defaults?: {
-    role?: string;
     region?: string | null;
     is_referee?: boolean;
     is_table_official?: boolean;
-    can_nominate?: boolean;
     city?: string | null;
     table_skills?: string[];
   };
 }) {
   return (
     <>
-      {isMaster && (
-        <Field label="Rol">
-          <select name="role" defaultValue={defaults?.role ?? "user"} className={inputClass}>
-            <option value="user">Utilizator (club / antrenor / arbitru / oficial)</option>
-            <option value="regional_admin">Administrator regional</option>
-            <option value="master_admin">Administrator principal</option>
-          </select>
-        </Field>
-      )}
-      <Field label="Regiune" hint="Obligatorie pentru administrator regional, arbitri și oficiali">
+      <Field label="Regiune" hint="Obligatorie pentru arbitri și oficiali">
         <select name="region" defaultValue={defaults?.region ?? ""} className={inputClass}>
           <option value="">—</option>
           <option value="SR5">SR5</option>
@@ -51,20 +40,9 @@ export function UserRoleFields({
           Oficial de masă
         </label>
         {isMaster && (
-          <label className="flex min-h-11 items-start gap-3 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm">
-            <input
-              type="checkbox"
-              name="can_nominate"
-              defaultChecked={defaults?.can_nominate}
-              className="mt-0.5 h-5 w-5 shrink-0 accent-brand-600"
-            />
-            <span>
-              <strong>Poate face nominalizări</strong>
-              <span className="block text-xs text-slate-600">
-                Nominalizează arbitri și oficiali la meciurile din regiunea lui și vede indisponibilitățile regiunii.
-              </span>
-            </span>
-          </label>
+          <p className="text-xs text-slate-500">
+            Administratorii și cei care fac nominalizări se numesc din <strong>Admin → Oameni și roluri</strong>.
+          </p>
         )}
       </fieldset>
       <details className="rounded-lg border border-slate-200 px-3" open={!!(defaults?.city || defaults?.table_skills?.length)}>

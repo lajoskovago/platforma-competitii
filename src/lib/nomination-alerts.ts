@@ -9,10 +9,10 @@ import type { Database } from "@/lib/database.types";
 type Region = Database["public"]["Enums"]["region"];
 
 /**
- * Who follows which nominations:
- *   referee positions -> everyone who nominates in the game's region
- *   table positions   -> only those nominators whose city is the game's city
- *                        (table officials are organised locally, city by city)
+ * Who follows which nominations (organiser roles):
+ *   referee positions -> "nominations_referees" in the game's region
+ *   table positions   -> "nominations_table" in the game's region, limited to
+ *                        the role's city when it has one
  */
 export const cityKey = (c: string | null | undefined) =>
   (c ?? "")
@@ -24,11 +24,16 @@ export const cityKey = (c: string | null | undefined) =>
 
 const isReferee = (p: string) => (REFEREE_POSITIONS as readonly string[]).includes(p);
 
-type Nominator = { region: Region | null; city: string | null };
-function covers(n: Nominator, gameRegion: Region | null, gameCity: string | null | undefined, kind: "referee" | "table") {
-  if (!gameRegion || n.region !== gameRegion) return false;
-  if (kind === "referee") return true;
-  return !!n.city && cityKey(n.city) === cityKey(gameCity);
+/** One nominations role: where and what it follows. */
+type Scope = { organiser: string; role: string; city: string | null };
+function covers(scopes: Scope[], gameRegion: Region | null, gameCity: string | null | undefined, kind: "referee" | "table") {
+  if (!gameRegion) return false;
+  return scopes.some(
+    (s) =>
+      s.organiser === gameRegion &&
+      s.role === (kind === "referee" ? "nominations_referees" : "nominations_table") &&
+      (!s.city || cityKey(s.city) === cityKey(gameCity)),
+  );
 }
 
 async function regionsOf(gameIds: string[]) {
@@ -88,12 +93,12 @@ export async function alertRefusal(nominationId: string) {
     if (!g) return;
     const game = g as unknown as GameRow;
     const region = (await regionsOf([game.id])).get(game.id) ?? null;
-    const { data: people } = await admin
-      .from("profiles")
-      .select("id, region, city, role, can_nominate")
-      .or("role.in.(master_admin,regional_admin),can_nominate.eq.true");
+    const { data: roles } = await admin
+      .from("organiser_roles")
+      .select("user_id, organiser, role, city")
+      .in("role", ["nominations_referees", "nominations_table"]);
     const kind = isReferee(n.position) ? "referee" : "table";
-    const to = (people ?? []).filter((p) => covers(p, region, game.gym?.city, kind)).map((p) => p.id);
+    const to = [...new Set((roles ?? []).filter((r) => covers([r], region, game.gym?.city, kind)).map((r) => r.user_id))];
     if (!to.length) return;
     await sendPush(to, {
       title: `❌ Nominalizare refuzată · ${POSITION_LABEL[n.position as OfficialPosition]}`,
@@ -120,7 +125,8 @@ export type TodoItem = {
 const HOUR = 3600_000;
 
 export const getNominationTodo = cache(async (user: CurrentUser): Promise<TodoItem[]> => {
-  if (!(user.isMaster || user.isRegionalAdmin || user.canNominate) || !user.region) return [];
+  const me: Scope[] = user.orgRoles.filter((r) => r.role === "nominations_referees" || r.role === "nominations_table");
+  if (!me.length) return [];
   const admin = createSupabaseAdmin();
   const now = Date.now();
   const { data } = await admin
@@ -132,7 +138,6 @@ export const getNominationTodo = cache(async (user: CurrentUser): Promise<TodoIt
     .order("starts_at");
   const games = (data ?? []) as unknown as GameRow[];
   const [regions, usesNominations] = await Promise.all([regionsOf(games.map((g) => g.id)), regionsWithNominations()]);
-  const me = { region: user.region, city: user.city };
   const { data: names } = await admin
     .from("profile_names")
     .select("id, full_name")

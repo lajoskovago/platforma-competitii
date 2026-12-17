@@ -88,12 +88,16 @@ export async function signUpClubMember(_: ActionState, fd: FormData): Promise<Ac
 
   if (newClub) {
     // the admins of the club's region (and the master admins) check it: real club or a duplicate
-    const { data: admins } = await admin
-      .from("profiles")
-      .select("id")
-      .or(`role.eq.master_admin,and(role.eq.regional_admin,region.eq.${newClubRegion})`);
+    const [{ data: owners }, { data: managers }] = await Promise.all([
+      admin.from("profiles").select("id").eq("role", "master_admin"),
+      admin
+        .from("organiser_roles")
+        .select("user_id")
+        .eq("organiser", newClubRegion)
+        .in("role", ["organiser_admin", "competition_manager"]),
+    ]);
     await notifyUsers(
-      (admins ?? []).map((a) => a.id),
+      [...new Set([...(owners ?? []).map((a) => a.id), ...(managers ?? []).map((m) => m.user_id)])],
       `Club nou înregistrat: ${newClubName}`,
       `${fullName} (${email}, ${phone}) a înregistrat clubul „${newClubName}” (${newClubCity}, ${newClubRegion}). ` +
         "Verificați-l în platformă, la Cluburi: confirmați-l sau uniți-l cu clubul existent, dacă este un duplicat.",

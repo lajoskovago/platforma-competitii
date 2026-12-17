@@ -119,7 +119,7 @@ export async function setSheetDoctor(_: ActionState, fd: FormData): Promise<Acti
     if (error) return dbError(error);
   }
   if (fd.get("remove_stamp") === "1") {
-    const { error } = await supabase.rpc("set_sheet_doctor_stamp", { p_sheet_id: sheetId, p_stamp: null });
+    const { error } = await supabase.rpc("set_sheet_doctor_stamp", { p_sheet_id: sheetId, p_stamp: null as unknown as string /* null removes it */ });
     if (error) return dbError(error);
     refresh();
     return { ok: "Ștampila a fost ștearsă." };
