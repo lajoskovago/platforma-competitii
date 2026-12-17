@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { publicDataChanged } from "@/lib/supabase/public";
 import { requireUser } from "@/lib/auth";
 import { createSupabaseAdmin, createSupabaseServer } from "@/lib/supabase/server";
 import { authEmailError, dbError, str, type ActionState } from "@/lib/action-state";
@@ -48,6 +49,7 @@ export async function inviteCoach(_: ActionState, fd: FormData): Promise<ActionS
     if (error.code === "23505") return { error: "Antrenorul este deja asociat acestei echipe." };
     return dbError(error);
   }
+  publicDataChanged();
   refresh();
   return { ok: existing ? "Antrenorul existent a fost asociat echipei." : "Invitația a fost trimisă și antrenorul a fost asociat." };
 }
@@ -61,6 +63,7 @@ export async function removeCoach(_: ActionState, fd: FormData): Promise<ActionS
     .eq("team_id", ctx.team.id)
     .eq("user_id", str(fd, "user_id"));
   if (error) return dbError(error);
+  publicDataChanged();
   refresh();
   return {};
 }
@@ -79,6 +82,7 @@ export async function createNationalTeam(_: ActionState, fd: FormData): Promise<
     if (error.code === "23505") return { error: "Există deja o echipă cu acest nume în această categorie." };
     return dbError(error);
   }
+  publicDataChanged();
   refresh();
   return { ok: `Echipa „${name}” a fost adăugată.` };
 }
@@ -96,6 +100,7 @@ export async function deleteNationalTeam(_: ActionState, fd: FormData): Promise<
   const { data, error } = await supabase.from("teams").delete().eq("id", teamId).select("id");
   if (error) return dbError(error);
   if (!data?.length) return { error: "Nu puteți șterge această echipă." };
+  publicDataChanged();
   refresh();
   return {};
 }

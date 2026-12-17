@@ -1,6 +1,7 @@
 "use server";
 
 import { after } from "next/server";
+import { publicDataChanged } from "@/lib/supabase/public";
 import { notifyFansResult } from "@/lib/fan-push";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
@@ -113,6 +114,7 @@ export async function withdrawProposal(_: ActionState, fd: FormData): Promise<Ac
   const supabase = await createSupabaseServer();
   const { error } = await supabase.rpc("withdraw_proposal", { p_proposal_id: str(fd, "proposal_id") });
   if (error) return dbError(error);
+  publicDataChanged();
   refresh();
   return { ok: "Propunerea a fost retrasă." };
 }
@@ -136,6 +138,7 @@ export async function respondToProposal(_: ActionState, fd: FormData): Promise<A
   if (response === "reject") {
     await notifyGroup(str(fd, "group_id"), "Propunere de organizare respinsă", `Motiv: ${reason}`, user.id);
   }
+  publicDataChanged();
   refresh();
   return { ok: response === "accept" ? "Ați acceptat propunerea." : "Ați respins propunerea." };
 }
@@ -146,6 +149,7 @@ export async function adminConfirmProposal(_: ActionState, fd: FormData): Promis
   const { error } = await supabase.rpc("admin_confirm_proposal", { p_proposal_id: str(fd, "proposal_id") });
   if (error) return dbError(error);
   await notifyGroup(str(fd, "group_id"), "Organizator confirmat", "Administratorul a confirmat organizatorul turneului.");
+  publicDataChanged();
   refresh();
   return { ok: "Organizatorul a fost confirmat." };
 }
@@ -155,6 +159,7 @@ export async function adminUnconfirmGroup(_: ActionState, fd: FormData): Promise
   const supabase = await createSupabaseServer();
   const { error } = await supabase.rpc("admin_unconfirm_group", { p_group_id: str(fd, "group_id") });
   if (error) return dbError(error);
+  publicDataChanged();
   refresh();
   return { ok: "Confirmarea a fost anulată." };
 }
@@ -197,6 +202,7 @@ export async function addGame(_: ActionState, fd: FormData): Promise<ActionState
     gym_id: str(fd, "gym_id") || null,
   });
   if (error) return dbError(error);
+  publicDataChanged();
   refresh();
   return { ok: "Meciul a fost adăugat." };
 }
@@ -211,6 +217,7 @@ export async function updateGame(_: ActionState, fd: FormData): Promise<ActionSt
   if (error) return dbError(error);
   if (!data?.length) return { error: "Nu aveți drepturi pentru acest meci." };
   await notifyGameChanges(before);
+  publicDataChanged();
   refresh();
   return { ok: "Meciul a fost salvat." };
 }
@@ -223,6 +230,7 @@ export async function deleteGame(_: ActionState, fd: FormData): Promise<ActionSt
   if (error) return dbError(error);
   if (!data?.length) return { error: "Nu aveți drepturi pentru acest meci." };
   await sendCancellation();
+  publicDataChanged();
   refresh();
   return { ok: "Meciul a fost șters." };
 }
@@ -271,6 +279,7 @@ export async function saveResult(_: ActionState, fd: FormData): Promise<ActionSt
     }
   }
   if (status !== "scheduled") after(() => notifyFansResult(gameId)); // fans following the teams
+  publicDataChanged();
   refresh();
   return { ok: "Rezultatul a fost salvat." };
 }
@@ -354,6 +363,7 @@ export async function generateGames(_: ActionState, fd: FormData): Promise<Actio
     rows.map((r, i) => ({ ...r, group_id: groupId, starts_at: at(i), gym_id: prop?.gym_id ?? null })),
   );
   if (error) return dbError(error);
+  publicDataChanged();
   refresh();
   return { ok: "Programul a fost generat. Verificați orele și echipele." };
 }

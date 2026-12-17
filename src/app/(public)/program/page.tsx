@@ -23,7 +23,7 @@ export default async function ProgramPage({ searchParams }: PageProps<"/program"
   const oras = sp.oras ?? "";
 
   const supabase = createSupabasePublic();
-  const live = await getLiveScores(supabase);
+  const live = await getLiveScores();
   const cutoff = new Date(upcomingCutoff()).toISOString();
 
   /** public_games with the visitor's filters applied */

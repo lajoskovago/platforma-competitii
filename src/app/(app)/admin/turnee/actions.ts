@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { publicDataChanged } from "@/lib/supabase/public";
 import { canAdminRegion, requireAdmin } from "@/lib/auth";
 import { dbError, str, type ActionState } from "@/lib/action-state";
 import { getNextRound } from "@/lib/next-round";
@@ -63,6 +64,7 @@ export async function createNextRound(_: ActionState, fd: FormData): Promise<Act
       user.id,
     );
   }
+  publicDataChanged();
   refresh();
   return { ok: `Au fost create ${groups.length} grupe pentru Turneul 2.` };
 }
@@ -87,6 +89,7 @@ export async function deleteNextRound(_: ActionState, fd: FormData): Promise<Act
   }
   const { error } = await supabase.from("groups").delete().in("id", ids);
   if (error) return dbError(error);
+  publicDataChanged();
   refresh();
   return { ok: "Grupele Turneului 2 au fost șterse. Le puteți crea din nou." };
 }

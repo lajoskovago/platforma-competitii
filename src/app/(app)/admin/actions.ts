@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { publicDataChanged } from "@/lib/supabase/public";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireUserManager } from "@/lib/auth";
 import { normaliseEidUrl } from "@/lib/eid-qr";
@@ -23,6 +24,7 @@ export async function createClub(_: ActionState, fd: FormData): Promise<ActionSt
     .from("clubs")
     .insert({ name, city: str(fd, "city") || null, region: region(str(fd, "region")) });
   if (error) return dbError(error);
+  publicDataChanged();
   refresh();
   return { ok: `Clubul „${name}” a fost adăugat.` };
 }
@@ -37,6 +39,7 @@ export async function updateClub(_: ActionState, fd: FormData): Promise<ActionSt
     .update({ name, city: str(fd, "city") || null, region: region(str(fd, "region")) })
     .eq("id", str(fd, "club_id"));
   if (error) return dbError(error);
+  publicDataChanged();
   refresh();
   return { ok: "Salvat." };
 }
@@ -47,6 +50,7 @@ export async function confirmClub(_: ActionState, fd: FormData): Promise<ActionS
   const supabase = await createSupabaseServer();
   const { error } = await supabase.from("clubs").update({ needs_review: false }).eq("id", str(fd, "club_id"));
   if (error) return dbError(error);
+  publicDataChanged();
   refresh();
   return { ok: "Clubul a fost confirmat." };
 }
@@ -94,12 +98,14 @@ export async function createTeam(_: ActionState, fd: FormData): Promise<ActionSt
   if (groupId && cat?.scope === "regional") {
     const { data: grp } = await supabase.from("group_overview").select("category_id").eq("group_id", groupId).maybeSingle();
     if (grp?.category_id !== categoryId) {
+      publicDataChanged();
       refresh();
       return { error: `Echipa „${name}” a fost adăugată, dar grupa aleasă este din altă categorie – nu a fost pusă în grupă.` };
     }
     const { error: gErr } = await supabase.from("group_teams").insert({ group_id: groupId, team_id: data.id });
     if (gErr) return dbError(gErr);
   }
+  publicDataChanged();
   refresh();
   return {
     ok: cat?.scope === "national" ? `Echipa „${name}” a fost adăugată în Campionatul Național.` : `Echipa „${name}” a fost adăugată.`,
@@ -133,6 +139,7 @@ export async function updateTeam(_: ActionState, fd: FormData): Promise<ActionSt
       if (iErr) return dbError(iErr);
     }
   }
+  publicDataChanged();
   refresh();
   // from a club's page: the team is no longer listed there, so continue on the new club's page
   if (oldClubId && oldClubId !== clubId) redirect(`/admin/cluburi/${clubId}?mutata=${encodeURIComponent(name)}`);
@@ -154,6 +161,7 @@ export async function deleteTeam(_: ActionState, fd: FormData): Promise<ActionSt
   if (proposals) return { error: "Echipa are propuneri de organizare și nu poate fi ștearsă. Mutați-o în altă grupă." };
   const { error } = await supabase.from("teams").delete().eq("id", teamId);
   if (error) return dbError(error);
+  publicDataChanged();
   refresh();
   return { ok: "Echipa a fost ștearsă." };
 }
@@ -187,6 +195,7 @@ export async function createGroup(_: ActionState, fd: FormData): Promise<ActionS
     sort_order: 99,
   });
   if (error) return dbError(error);
+  publicDataChanged();
   refresh();
   return { ok: `Grupa „${name}” a fost creată.` };
 }
@@ -200,6 +209,7 @@ export async function createCategory(_: ActionState, fd: FormData): Promise<Acti
   const { data, error } = await supabase.from("categories").insert({ code, name, sort_order: 50 }).select("id").single();
   if (error) return dbError(error);
   await supabase.from("tournaments").insert({ category_id: data.id, number: 1, name: "Turneul 1" });
+  publicDataChanged();
   refresh();
   return { ok: `Categoria ${code} a fost creată.` };
 }
@@ -286,6 +296,7 @@ export async function updateUser(_: ActionState, fd: FormData): Promise<ActionSt
     .select("id");
   if (error) return dbError(error);
   if (!data?.length) return { error: "Nu aveți drepturi pentru acest utilizator." };
+  publicDataChanged();
   refresh();
   return { ok: "Utilizatorul a fost salvat." };
 }
@@ -309,6 +320,7 @@ export async function assignTeam(_: ActionState, fd: FormData): Promise<ActionSt
   const supabase = await createSupabaseServer();
   const { error } = await supabase.from("team_coaches").insert({ team_id: teamId, user_id: str(fd, "user_id") });
   if (error) return dbError(error);
+  publicDataChanged();
   refresh();
   return { ok: "Echipa a fost asociată." };
 }
@@ -322,6 +334,7 @@ export async function unassignTeam(_: ActionState, fd: FormData): Promise<Action
     .eq("team_id", str(fd, "team_id"))
     .eq("user_id", str(fd, "user_id"));
   if (error) return dbError(error);
+  publicDataChanged();
   refresh();
   return {};
 }
@@ -333,6 +346,7 @@ export async function assignClub(_: ActionState, fd: FormData): Promise<ActionSt
   const supabase = await createSupabaseServer();
   const { error } = await supabase.from("club_managers").insert({ club_id: clubId, user_id: str(fd, "user_id") });
   if (error) return dbError(error);
+  publicDataChanged();
   refresh();
   return { ok: "Clubul a fost asociat." };
 }
@@ -346,6 +360,7 @@ export async function unassignClub(_: ActionState, fd: FormData): Promise<Action
     .eq("club_id", str(fd, "club_id"))
     .eq("user_id", str(fd, "user_id"));
   if (error) return dbError(error);
+  publicDataChanged();
   refresh();
   return {};
 }
@@ -372,6 +387,7 @@ export async function setAutoConfirm(_: ActionState, fd: FormData): Promise<Acti
     .update({ auto_confirm_until: until, updated_by: me.id, updated_at: new Date().toISOString() })
     .eq("id", true);
   if (error) return dbError(error);
+  publicDataChanged();
   refresh();
   return { ok: stop ? "Confirmarea automată a fost oprită." : "Perioada de confirmare automată a fost salvată." };
 }
@@ -389,6 +405,7 @@ export async function setRegionNominations(_: ActionState, fd: FormData): Promis
     .update({ nominations: on, updated_at: new Date().toISOString() })
     .eq("region", region);
   if (error) return dbError(error);
+  publicDataChanged();
   refresh();
   return { ok: on ? `${region}: nominalizările sunt pornite.` : `${region}: fără nominalizări în aplicație.` };
 }

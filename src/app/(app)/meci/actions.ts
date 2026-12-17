@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { publicDataChanged } from "@/lib/supabase/public";
 import { after } from "next/server";
 import { alertRefusal } from "@/lib/nomination-alerts";
 import { redirect } from "next/navigation";
@@ -94,6 +95,7 @@ export async function saveNominations(_: ActionState, fd: FormData): Promise<Act
       .from("game_officials")
       .insert(added.map((c) => ({ game_id: gameId, position: c.position, user_id: c.userId })));
     if (error) {
+      publicDataChanged();
       refresh();
       if (error.code === "23505") return { error: "O persoană este deja nominalizată la acest meci." };
       return dbError(error);
@@ -108,6 +110,7 @@ export async function saveNominations(_: ActionState, fd: FormData): Promise<Act
       .filter((r) => r.status !== "rejected" && !stillOn.has(r.user_id))
       .map((r) => notifyNominationCancelled(r.user_id, gameId, r.position as OfficialPosition)),
   ]);
+  publicDataChanged();
   refresh();
   return {
     ok: `Nominalizările au fost salvate (${changes.length} ${changes.length === 1 ? "modificare" : "modificări"}).`,
@@ -130,6 +133,7 @@ export async function respondNomination(_: ActionState, fd: FormData): Promise<A
   // nominators following this game (referees: whole region; table officials: same city) get a push
   const nominationId = str(fd, "nomination_id");
   if (response === "rejected") after(() => alertRefusal(nominationId));
+  publicDataChanged();
   refresh();
   return { ok: response === "accepted" ? "Ați confirmat nominalizarea." : "Ați refuzat nominalizarea." };
 }
@@ -315,6 +319,7 @@ export async function addUnavailability(_: ActionState, fd: FormData): Promise<A
     note: str(fd, "note") || null,
   });
   if (error) return dbError(error);
+  publicDataChanged();
   refresh();
   return { ok: "Indisponibilitatea a fost adăugată." };
 }
@@ -324,6 +329,7 @@ export async function deleteUnavailability(_: ActionState, fd: FormData): Promis
   const supabase = await createSupabaseServer();
   const { error } = await supabase.from("official_unavailability").delete().eq("id", str(fd, "id"));
   if (error) return dbError(error);
+  publicDataChanged();
   refresh();
   return {};
 }
@@ -339,6 +345,7 @@ export async function setGameStream(_: ActionState, fd: FormData): Promise<Actio
   const supabase = await createSupabaseServer();
   const { error } = await supabase.rpc("set_game_stream", { p_game_id: gameId, p_url: clean.url ?? "" });
   if (error) return dbError(error);
+  publicDataChanged();
   refresh();
   return { ok: clean.url ? "Linkul transmisiunii a fost salvat." : "Linkul transmisiunii a fost șters." };
 }

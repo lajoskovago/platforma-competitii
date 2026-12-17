@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { publicDataChanged } from "@/lib/supabase/public";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { notifyFansResult, notifyFansStart } from "@/lib/fan-push";
@@ -22,6 +23,7 @@ export async function deletePracticeSheet(_: ActionState, fd: FormData): Promise
   const { data, error } = await supabase.from("scoresheets").delete().eq("id", str(fd, "sheet_id")).eq("is_practice", true).select("id");
   if (error) return dbError(error);
   if (!data?.length) return { error: "Puteți șterge doar meciurile de test create de dvs." };
+  publicDataChanged();
   refresh();
   return {};
 }
@@ -68,6 +70,7 @@ export async function rosterQuickAdd(_: ActionState, fd: FormData): Promise<Acti
     if (error.code === "23505") return { error: `Numărul ${nr} este deja folosit în această listă.` };
     return dbError(error);
   }
+  publicDataChanged();
   refresh();
   return { ok: `${last} ${first} (#${nr}) a fost adăugat pe listă.` };
 }
@@ -81,6 +84,7 @@ export async function signSheet(_: ActionState, fd: FormData): Promise<ActionSta
   const supabase = await createSupabaseServer();
   const { error } = await supabase.rpc("sign_sheet", { p_sheet_id: str(fd, "sheet_id"), p_role: str(fd, "role"), p_image: image });
   if (error) return dbError(error);
+  publicDataChanged();
   refresh();
   return { ok: "Semnătura a fost salvată." };
 }
@@ -91,6 +95,7 @@ export async function unsignSheet(_: ActionState, fd: FormData): Promise<ActionS
   const supabase = await createSupabaseServer();
   const { error } = await supabase.rpc("unsign_sheet", { p_sheet_id: str(fd, "sheet_id"), p_role: str(fd, "role") });
   if (error) return dbError(error);
+  publicDataChanged();
   refresh();
   return { ok: "Semnătura a fost retrasă." };
 }
@@ -105,6 +110,7 @@ export async function setSheetOfficialName(_: ActionState, fd: FormData): Promis
     p_name: str(fd, "name"),
   });
   if (error) return dbError(error);
+  publicDataChanged();
   refresh();
   return { ok: "Numele a fost salvat." };
 }
@@ -121,6 +127,7 @@ export async function setSheetDoctor(_: ActionState, fd: FormData): Promise<Acti
   if (fd.get("remove_stamp") === "1") {
     const { error } = await supabase.rpc("set_sheet_doctor_stamp", { p_sheet_id: sheetId, p_stamp: null as unknown as string /* null removes it */ });
     if (error) return dbError(error);
+    publicDataChanged();
     refresh();
     return { ok: "Ștampila a fost ștearsă." };
   }
@@ -130,9 +137,11 @@ export async function setSheetDoctor(_: ActionState, fd: FormData): Promise<Acti
     if (stamp.length > 390_000) return { error: "Imaginea ștampilei este prea mare. Încercați din nou, mai aproape." };
     const { error } = await supabase.rpc("set_sheet_doctor_stamp", { p_sheet_id: sheetId, p_stamp: stamp });
     if (error) return dbError(error);
+    publicDataChanged();
     refresh();
     return { ok: "Ștampila a fost salvată." };
   }
+  publicDataChanged();
   refresh();
   return { ok: "Numele medicului a fost salvat." };
 }

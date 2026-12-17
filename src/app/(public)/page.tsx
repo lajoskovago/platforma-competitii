@@ -37,7 +37,7 @@ export default async function PublicHomePage() {
     supabase.from("public_clubs").select("id", { count: "exact", head: true }),
   ]);
   // digital scoresheet: games being played now
-  const live = await getLiveScores(supabase);
+  const live = await getLiveScores();
   const liveIds = Object.keys(live).filter((id) => live[id].status === "live");
   const { data: liveRows } = liveIds.length
     ? await supabase.from("public_games").select("*").in("id", liveIds).order("starts_at")

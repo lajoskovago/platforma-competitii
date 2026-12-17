@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { publicDataChanged } from "@/lib/supabase/public";
 import { requireNewsEditor } from "@/lib/auth";
 import { dbError, str, type ActionState } from "@/lib/action-state";
 import { bucharestToISO, isoToBucharest } from "@/lib/format";
@@ -91,6 +92,7 @@ export async function saveNews(_: ActionState, fd: FormData): Promise<ActionStat
   if (old?.image_path && old.image_path !== imagePath) {
     await supabase.storage.from("news").remove([old.image_path]);
   }
+  publicDataChanged();
   redirect("/admin/stiri");
 }
 
@@ -101,5 +103,6 @@ export async function deleteNews(_: ActionState, fd: FormData): Promise<ActionSt
   const { error } = await supabase.from("news").delete().eq("id", str(fd, "id"));
   if (error) return dbError(error);
   if (item?.image_path) await supabase.storage.from("news").remove([item.image_path]);
+  publicDataChanged();
   redirect("/admin/stiri");
 }

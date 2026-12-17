@@ -1,4 +1,4 @@
-import type { createSupabasePublic } from "@/lib/supabase/public";
+import { createSupabasePublic, LIVE_TTL } from "@/lib/supabase/public";
 import type { Database } from "@/lib/database.types";
 import type { RankGame } from "@/lib/ranking";
 import { supabaseUrl } from "@/lib/supabase/url";
@@ -95,8 +95,9 @@ export function periodLabel(period: number) {
 }
 
 /** Games with a digital scoresheet being kept now (or ended in the last hours), by game id. */
-export async function getLiveScores(supabase: ReturnType<typeof createSupabasePublic>): Promise<Record<string, LiveScore>> {
-  const { data } = await supabase.rpc("public_live_games");
+/** Live scores, reused for a few seconds across all visitors. */
+export async function getLiveScores(): Promise<Record<string, LiveScore>> {
+  const { data } = await createSupabasePublic({ revalidate: LIVE_TTL }).rpc("public_live_games");
   const out: Record<string, LiveScore> = {};
   for (const r of data ?? []) {
     out[r.game_id] = { status: r.sheet_status === "live" ? "live" : "ended", period: r.period, home: r.home_points, away: r.away_points };

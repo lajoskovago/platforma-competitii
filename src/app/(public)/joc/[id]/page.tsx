@@ -8,7 +8,7 @@ import { TeamMark } from "@/components/public/team-mark";
 import { formatTime, mapsLink } from "@/lib/format";
 import { gameScore, longDay, periodLabel, publicGroupName, streamOnAir, type PublicGame } from "@/lib/public-site";
 import { streamSite, youtubeEmbedUrl } from "@/lib/stream";
-import { createSupabasePublic } from "@/lib/supabase/public";
+import { createSupabasePublic, LIVE_TTL } from "@/lib/supabase/public";
 
 type Live = {
   status: "live" | "ended";
@@ -38,7 +38,8 @@ type BoxPlayer = {
 
 async function load(id: string) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
-  const supabase = createSupabasePublic();
+  // the game page is polled every few seconds while playing: keep its reads short-lived
+  const supabase = createSupabasePublic({ revalidate: LIVE_TTL });
   const [{ data: g }, { data: live }] = await Promise.all([
     supabase.from("public_games").select("*").eq("id", id).maybeSingle(),
     supabase.rpc("public_game_live", { p_game_id: id }),

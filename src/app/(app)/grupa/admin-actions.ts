@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { publicDataChanged } from "@/lib/supabase/public";
 import { redirect } from "next/navigation";
 import { canAdminRegion, requireUser } from "@/lib/auth";
 import { dbError, str, type ActionState } from "@/lib/action-state";
@@ -153,6 +154,7 @@ async function placeTeam(
       user.id,
     );
   }
+  publicDataChanged();
   refresh();
   const { count: games } = await supabase.from("games").select("id", { count: "exact", head: true }).eq("group_id", groupId);
   const note = games ? " Grupa are deja meciuri: adăugați și meciurile echipei în program." : "";
@@ -172,6 +174,7 @@ export async function updateGroup(_: ActionState, fd: FormData): Promise<ActionS
     : { name, notes: str(fd, "notes") || null };
   const { error } = await ctx.supabase.from("groups").update(changes).eq("id", ctx.group.group_id!);
   if (error) return dbError(error);
+  publicDataChanged();
   refresh();
   return { ok: "Grupa a fost salvată." };
 }
@@ -208,6 +211,7 @@ export async function moveSeed(_: ActionState, fd: FormData): Promise<ActionStat
   [ids[i], ids[j]] = [ids[j], ids[i]];
   const error = await writeSeeds(ctx.supabase, groupId, ids);
   if (error) return dbError(error);
+  publicDataChanged();
   refresh();
   return {};
 }
@@ -225,6 +229,7 @@ export async function removeTeamFromGroup(_: ActionState, fd: FormData): Promise
   if (error) return dbError(error);
   const sErr = await compactSeeds(ctx.supabase, groupId);
   if (sErr) return dbError(sErr);
+  publicDataChanged();
   refresh();
   return { ok: "Echipa a fost scoasă din grupă." };
 }

@@ -32,7 +32,7 @@ export default async function ChampionshipPage({ params, searchParams }: PagePro
   const sp = (await searchParams) as Record<string, string | undefined>;
   const code = decodeURIComponent(raw).toUpperCase();
   const supabase = createSupabasePublic();
-  const live = await getLiveScores(supabase);
+  const live = await getLiveScores();
 
   const { data: all } = await supabase
     .from("public_groups")

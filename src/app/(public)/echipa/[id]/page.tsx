@@ -17,7 +17,7 @@ async function load(id: string) {
     supabase.from("public_games").select("*").or(`home_team_id.eq.${id},away_team_id.eq.${id}`).order("starts_at").limit(200),
   ]);
   if (!team) return null;
-  return { team, games: (games ?? []) as PublicGame[], live: await getLiveScores(supabase) };
+  return { team, games: (games ?? []) as PublicGame[], live: await getLiveScores() };
 }
 
 export async function generateMetadata({ params }: PageProps<"/echipa/[id]">): Promise<Metadata> {
