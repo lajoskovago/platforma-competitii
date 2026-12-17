@@ -118,5 +118,16 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000005a1');
 select pg_temp.check(not ('doctor' = any (public.sheet_sign_roles((select id from sh)))), 'coach cannot sign for the doctor');
 select pg_temp.expect_fail($q$select public.set_sheet_doctor_stamp((select id from sh), null)$q$, 'coach removes the stamp');
 
+-- practice sheet after the end: every line and the doctor, on the keeper's phone (once failed with an error)
+select pg_temp.as_user('00000000-0000-0000-0000-0000000005a3');
+create temp table pr as select public.create_practice_sheet() as id;
+grant select on pr to authenticated;
+reset role;
+update scoresheets set status = 'ended', ended_at = now() where id = (select id from pr);
+set local role authenticated;
+select pg_temp.check(cardinality(public.sheet_sign_roles((select id from pr))) = 8
+                     and 'doctor' = any (public.sheet_sign_roles((select id from pr))), 'ended practice: all lines + doctor');
+select public.sign_sheet((select id from pr), 'doctor', (select v from img));
+
 select 'sheet signatures ok';
 rollback;
