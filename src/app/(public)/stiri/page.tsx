@@ -1,10 +1,9 @@
 import { NewsCard } from "@/components/public/news-card";
-import { APP_NAME } from "@/lib/brand";
 import type { News } from "@/lib/public-site";
 import { createSupabasePublic } from "@/lib/supabase/public";
 
 export const metadata = {
-  title: `Știri – ${APP_NAME}`,
+  title: `Știri`,
   description: "Noutăți din campionatele de baschet ale Regiunilor 5 și 6.",
 };
 

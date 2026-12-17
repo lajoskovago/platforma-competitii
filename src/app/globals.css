@@ -1,36 +1,71 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-barlow), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Brand: navy/blue base, yellow and red accents (Romanian tricolour, close to FRB). */
+/*
+ * FiveCourt Light-First palette.
+ * Semantic tokens (use these in new code): bg-page, bg-surface, text-ink, text-muted, border-subtle,
+ * bg-court-orange / hover:bg-court-orange-hover, bg-navy, text-live …
+ */
 @theme {
-  --color-brand-50: #eef3fc;
-  --color-brand-100: #dce6fa;
-  --color-brand-200: #b9cdf4;
-  --color-brand-300: #8aabec;
-  --color-brand-400: #4f7fdf;
-  --color-brand-500: #2563d6;
-  --color-brand-600: #1452cc;
-  --color-brand-700: #0f3fa3;
-  --color-brand-800: #0c3280;
-  --color-brand-900: #0a2a66;
-  --color-brand-950: #061a40;
-  --color-accent-300: #ffd866;
-  --color-accent-400: #ffc21a;
-  --color-accent-500: #f0ae00;
-  --color-live-600: #d21f2a;
-  --color-live-700: #b0141f;
+  --color-navy: #0a1628; /* Midnight Navy: primary ink, headings, active tabs, footer */
+  --color-court-orange: #ff5e1a; /* Court Orange: primary buttons, live, active borders */
+  --color-court-orange-hover: #e04d0e;
+  --color-page: #f8fafc; /* page canvas */
+  --color-surface: #ffffff; /* cards, tables, modals, top bar */
+  --color-ink: #0f172a; /* body text, table data, scores */
+  --color-muted: #475569; /* secondary labels, timestamps, venues */
+  --color-subtle: #e2e8f0; /* card outlines, row dividers */
+  --color-subtle-fill: #f1f5f9; /* subtle secondary buttons, table headers */
+  --color-live: #ff5e1a; /* live pulse badge */
+
+  /* navy scale used across the existing pages; 900 = Midnight Navy */
+  --color-brand-50: #eef2f8;
+  --color-brand-100: #dbe3ef;
+  --color-brand-200: #b8c6dc;
+  --color-brand-300: #8ea2c2;
+  --color-brand-400: #5f779e;
+  --color-brand-500: #3e567e;
+  --color-brand-600: #253c63;
+  --color-brand-700: #1a2d4d;
+  --color-brand-800: #11203a;
+  --color-brand-900: #0a1628;
+  --color-brand-950: #050c17;
+  /* Court Orange scale: 400 = #FF5E1A, 500 = hover #E04D0E */
+  --color-accent-300: #ff8a57;
+  --color-accent-400: #ff5e1a;
+  --color-accent-500: #e04d0e;
+  /* live = Court Orange */
+  --color-live-600: #ff5e1a;
+  --color-live-700: #e04d0e;
+}
+
+/* the same palette as plain CSS variables (inline styles, third-party widgets) */
+:root {
+  --color-brand-navy: #0a1628;
+  --color-brand-orange: #ff5e1a;
+  --color-brand-orange-hover: #e04d0e;
+  --color-bg-page: #f8fafc;
+  --color-bg-surface: #ffffff;
+  --color-text-primary: #0f172a;
+  --color-text-muted: #475569;
+  --color-border-subtle: #e2e8f0;
+  --color-status-live: #ff5e1a;
 }
 
 html {
   -webkit-tap-highlight-color: transparent;
+  /* scores, clocks, schedules, jersey numbers and standings: every digit the same width, columns line up */
+  font-variant-numeric: tabular-nums;
 }
 
 body {
   font-family: var(--font-sans);
+  background-color: var(--color-bg-page);
+  color: var(--color-text-primary);
 }
 
 /* horizontal scrollers (public site menu, category chips) without a visible scrollbar */

@@ -3,9 +3,9 @@ import { BrandMark } from "@/components/brand-logo";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Card, PageTitle } from "@/components/ui";
 import { confirmEmailLink } from "./actions";
-import { APP_HOME, APP_NAME } from "@/lib/brand";
+import { APP_HOME } from "@/lib/brand";
 
-export const metadata = { title: `Confirmare – ${APP_NAME}` };
+export const metadata = { title: `Confirmare` };
 
 /** Landing page for links in invitation / password reset emails (token is used on button press). */
 export default async function ConfirmPage({ searchParams }: PageProps<"/auth/confirm">) {

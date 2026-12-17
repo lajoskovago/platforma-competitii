@@ -5,7 +5,6 @@ import { FollowButton } from "@/components/public/follow";
 import { GameGrid } from "@/components/public/game-card";
 import { SiteSection } from "@/components/public/tabs";
 import { TeamMark } from "@/components/public/team-mark";
-import { APP_NAME } from "@/lib/brand";
 import { getLiveScores, type PublicGame } from "@/lib/public-site";
 import { createSupabasePublic } from "@/lib/supabase/public";
 
@@ -22,8 +21,8 @@ async function load(id: string) {
 
 export async function generateMetadata({ params }: PageProps<"/echipa/[id]">): Promise<Metadata> {
   const data = await load((await params).id);
-  if (!data) return { title: `Echipă – ${APP_NAME}` };
-  return { title: `${data.team.team_name} · ${data.team.category_code} – ${APP_NAME}` };
+  if (!data) return { title: `Echipă` };
+  return { title: `${data.team.team_name} · ${data.team.category_code}` };
 }
 
 /** Public team page: its games and results, and the ⭐ follow button for notifications. */

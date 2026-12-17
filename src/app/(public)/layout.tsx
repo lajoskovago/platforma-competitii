@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { SiteNav } from "@/components/public/site-nav";
 import { getCurrentUser } from "@/lib/auth";
-import { APP_HOME, APP_NAME } from "@/lib/brand";
-import { BrandLogo, TricolourStripe } from "@/components/brand-logo";
+import { APP_HOME, APP_NAME, APP_TAGLINE } from "@/lib/brand";
+import { BrandLogo } from "@/components/brand-logo";
 import { OPERATOR } from "@/lib/legal";
 
 /** Layout of the public site (no login needed): results, standings, program and news. */
@@ -10,73 +10,73 @@ export default async function PublicLayout({ children }: LayoutProps<"/">) {
   const user = await getCurrentUser();
   return (
     <>
-      <header className="sticky top-0 z-20 bg-brand-900 text-white shadow-md">
+      <header className="sticky top-0 z-20 border-b border-subtle bg-surface">
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4">
           <Link href="/" aria-label={APP_NAME} className="min-w-0">
-            <BrandLogo tone="light" />
+            <BrandLogo size={30} />
           </Link>
           <SiteNav variant="desktop" />
           <Link
             href={user ? APP_HOME : "/login"}
-            className="shrink-0 rounded-lg bg-accent-400 px-4 py-2 text-sm font-bold text-brand-900 shadow-sm hover:bg-accent-300"
+            className="shrink-0 rounded-lg bg-court-orange px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-court-orange-hover"
           >
             {user ? "Aplicația mea" : "Intră în cont"}
           </Link>
         </div>
         <SiteNav variant="mobile" />
-        <TricolourStripe />
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-5 pb-16 sm:py-8">{children}</main>
-      <footer className="border-t border-slate-200 bg-white">
-        <div className="mx-auto grid max-w-5xl gap-6 px-4 py-8 text-sm text-slate-500 sm:grid-cols-3">
+      <footer className="bg-navy text-slate-300">
+        <div className="mx-auto grid max-w-5xl gap-6 px-4 py-8 text-sm text-slate-300 sm:grid-cols-3">
           <div>
-            <BrandLogo size={30} />
-            <p className="mt-3">Baschet juvenil · campionate regionale și Campionatul Național.</p>
+            <BrandLogo size={30} tone="white" />
+            <p className="mt-3 font-semibold text-white">{APP_TAGLINE}</p>
+            <p className="mt-1">Rezultate, clasamente, scor live și foaia de joc digitală.</p>
           </div>
           <div className="space-y-1.5">
-            <div className="font-semibold text-slate-800">Competiții</div>
-            <Link href="/regional" className="block hover:text-slate-800">
+            <div className="font-semibold text-white">Competiții</div>
+            <Link href="/regional" className="block hover:text-white">
               Campionate regionale
             </Link>
-            <Link href="/campionatul-national" className="block hover:text-slate-800">
+            <Link href="/campionatul-national" className="block hover:text-white">
               Campionatul Național
             </Link>
-            <Link href="/program" className="block hover:text-slate-800">
+            <Link href="/program" className="block hover:text-white">
               Program și rezultate
             </Link>
-            <Link href="/stiri" className="block hover:text-slate-800">
+            <Link href="/stiri" className="block hover:text-white">
               Știri
             </Link>
-            <Link href="/urmaresc" className="block hover:text-slate-800">
+            <Link href="/urmaresc" className="block hover:text-white">
               ⭐ Notificări pentru echipa ta
             </Link>
           </div>
           <div className="space-y-1.5">
-            <div className="font-semibold text-slate-800">Pentru cluburi și oficiali</div>
-            <Link href="/inregistrare-antrenori" className="block hover:text-slate-800">
+            <div className="font-semibold text-white">Pentru cluburi și oficiali</div>
+            <Link href="/inregistrare-antrenori" className="block hover:text-white">
               Înregistrare antrenori și cluburi
             </Link>
-            <Link href="/inregistrare-oficiali" className="block hover:text-slate-800">
+            <Link href="/inregistrare-oficiali" className="block hover:text-white">
               Înregistrare arbitri și oficiali
             </Link>
-            <Link href={user ? APP_HOME : "/login"} className="block hover:text-slate-800">
+            <Link href={user ? APP_HOME : "/login"} className="block hover:text-white">
               {user ? "Aplicația mea" : "Intră în cont"}
             </Link>
           </div>
         </div>
-        <div className="border-t border-slate-100">
-          <div className="mx-auto flex max-w-5xl flex-wrap gap-x-5 gap-y-1 px-4 py-4 text-xs text-slate-500">
-            <span>© {new Date().getFullYear()} {APP_NAME}</span>
-            <Link href="/confidentialitate" className="hover:text-slate-800">
+        <div className="border-t border-white/10">
+          <div className="mx-auto flex max-w-5xl flex-wrap gap-x-5 gap-y-1 px-4 py-4 text-xs text-slate-400">
+            <span>© {new Date().getFullYear()} {APP_NAME} · Toate drepturile rezervate.</span>
+            <Link href="/confidentialitate" className="hover:text-white">
               Politica de confidențialitate
             </Link>
-            <Link href="/termeni" className="hover:text-slate-800">
+            <Link href="/termeni" className="hover:text-white">
               Termeni și condiții
             </Link>
-            <Link href="/acord-parinti" className="hover:text-slate-800">
+            <Link href="/acord-parinti" className="hover:text-white">
               Acordul părinților
             </Link>
-            <a href={`mailto:${OPERATOR.email}`} className="hover:text-slate-800">
+            <a href={`mailto:${OPERATOR.email}`} className="hover:text-white">
               Contact
             </a>
           </div>

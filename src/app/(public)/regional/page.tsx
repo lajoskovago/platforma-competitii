@@ -1,11 +1,10 @@
 import Link from "next/link";
-import { APP_NAME } from "@/lib/brand";
 import { upcomingCutoff } from "@/lib/format";
 import { shortDay } from "@/lib/public-site";
 import { createSupabasePublic } from "@/lib/supabase/public";
 
 export const metadata = {
-  title: `Campionate regionale – ${APP_NAME}`,
+  title: `Campionate regionale`,
   description: "Grupele, clasamentele și rezultatele campionatelor regionale de baschet.",
 };
 

@@ -59,7 +59,7 @@ export function SiteSection({
   return (
     <section className="mt-10">
       <div className="mb-3 flex items-end justify-between gap-3">
-        <h2 className="font-display text-2xl leading-none font-extrabold tracking-wide text-brand-900 uppercase sm:text-3xl">{title}</h2>
+        <h2 className="font-display text-2xl leading-tight font-extrabold tracking-tight text-brand-900 sm:text-3xl">{title}</h2>
         {link && (
           <Link href={link.href} className="shrink-0 text-sm font-semibold text-brand-700 hover:text-brand-800">
             {link.label} →

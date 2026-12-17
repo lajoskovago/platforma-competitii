@@ -2,13 +2,12 @@ import { AutoFilterForm } from "@/components/auto-filter-form";
 import { GameGrid } from "@/components/public/game-card";
 import { LinkTabs } from "@/components/public/tabs";
 import { inputClass } from "@/components/ui";
-import { APP_NAME } from "@/lib/brand";
 import { upcomingCutoff } from "@/lib/format";
 import { getLiveScores, type PublicGame } from "@/lib/public-site";
 import { createSupabasePublic } from "@/lib/supabase/public";
 
 export const metadata = {
-  title: `Program și rezultate – ${APP_NAME}`,
+  title: `Program și rezultate`,
   description: "Programul și rezultatele meciurilor de baschet juvenil.",
 };
 

@@ -2,6 +2,7 @@ import "server-only";
 import path from "node:path";
 import PDFDocument from "pdfkit";
 import { APP_NAME } from "@/lib/brand";
+import { drawBrandMark } from "@/lib/pdf-brand";
 import { derive, sortEvents, sortPlayers, timeoutWindow, type Sheet, type SheetEvent, type SheetPlayer, type Side } from "@/lib/scoresheet";
 
 const FONT = path.join(process.cwd(), "node_modules/dejavu-fonts-ttf/ttf/DejaVuSansCondensed.ttf");
@@ -81,7 +82,8 @@ function draw(doc: Doc, input: SheetPdfInput) {
 
   // ---------- header ----------
   text(doc, "FOAIE DE JOC", M, M, { size: 18, bold: true });
-  text(doc, `${APP_NAME}${sheet.is_practice ? " · MECI DE TEST" : ""}`, M, M + 22, { size: 7.5, color: GREY });
+  const markW = drawBrandMark(doc, M, M + 20.5, 9);
+  text(doc, `${APP_NAME}${sheet.is_practice ? " · MECI DE TEST" : ""}`, M + markW, M + 22, { size: 7.5, color: GREY });
   doctorBox(doc, input, M + W - 230, M - 6, 230, 44);
   let y = M + 42;
 

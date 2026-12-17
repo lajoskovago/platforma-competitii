@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import { APP_NAME } from "@/lib/brand";
 import { createSupabasePublic } from "@/lib/supabase/public";
 import { FollowPicker } from "./follow-picker";
 
-export const metadata: Metadata = { title: `Echipele urmărite – ${APP_NAME}` };
+export const metadata: Metadata = { title: `Echipele urmărite` };
 
 /** Choose the teams this device follows (push notifications, no account). */
 export default async function FollowPage() {

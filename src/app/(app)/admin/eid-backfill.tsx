@@ -47,7 +47,7 @@ export function EidBackfill() {
         type="button"
         onClick={run}
         disabled={busy}
-        className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 disabled:opacity-60"
+        className="min-h-11 w-full rounded-lg border border-navy bg-surface text-navy hover:bg-subtle-fill px-4 text-sm font-semibold disabled:opacity-60"
       >
         {busy ? "Se lucrează…" : "Citește codurile QR din legitimațiile încărcate"}
       </button>

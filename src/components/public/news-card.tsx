@@ -27,7 +27,7 @@ export function NewsCard({ item, featured = false, compact = false }: { item: Ne
           <div
             className="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-950 via-brand-900 to-brand-700"
           >
-            <BrandMark size={compact ? 40 : 72} ring />
+            <BrandMark size={compact ? 40 : 72} tone="light" />
           </div>
         )}
       </div>

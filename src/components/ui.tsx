@@ -17,7 +17,7 @@ export function PageTitle({ children, back, sub }: { children: ReactNode; back?:
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-xl border border-slate-200 bg-white p-4 shadow-sm ${className}`}>{children}</div>;
+  return <div className={`rounded-xl border border-subtle bg-surface p-4 shadow-sm ${className}`}>{children}</div>;
 }
 
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
@@ -46,15 +46,19 @@ export function Badge({ tone = "gray", children }: { tone?: Tone; children: Reac
 }
 
 const btn = {
-  primary: "bg-brand-600 text-white hover:bg-brand-700 disabled:bg-brand-300",
-  secondary: "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 disabled:opacity-50",
-  danger: "border border-red-300 bg-white text-red-700 hover:bg-red-50 disabled:opacity-50",
-  success: "bg-emerald-600 text-white hover:bg-emerald-700 disabled:bg-emerald-300",
+  /** Court Orange, white bold text */
+  primary: "bg-court-orange font-bold text-white hover:bg-court-orange-hover disabled:bg-accent-300",
+  /** Midnight Navy outline */
+  secondary: "border border-navy bg-surface font-semibold text-navy hover:bg-subtle-fill disabled:opacity-50",
+  /** subtle grey fill, for low-emphasis actions */
+  subtle: "bg-subtle-fill font-semibold text-navy hover:bg-subtle disabled:opacity-50",
+  danger: "border border-red-300 bg-surface font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50",
+  success: "bg-emerald-600 font-bold text-white hover:bg-emerald-700 disabled:bg-emerald-300",
 };
 export type ButtonVariant = keyof typeof btn;
 
 export function buttonClass(variant: ButtonVariant = "primary", full = false) {
-  return `inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition ${btn[variant]} ${full ? "w-full" : ""}`;
+  return `inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2 text-sm transition ${btn[variant]} ${full ? "w-full" : ""}`;
 }
 
 export function LinkButton({

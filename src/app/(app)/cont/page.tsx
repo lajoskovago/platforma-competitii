@@ -53,7 +53,7 @@ export default async function AccountPage() {
         </LinkButton>
       </div>
       <form action={signOut} className="mt-3">
-        <button className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700">
+        <button className="min-h-11 w-full rounded-lg border border-navy bg-surface text-navy hover:bg-subtle-fill px-4 text-sm font-semibold">
           Ieșire din cont
         </button>
       </form>

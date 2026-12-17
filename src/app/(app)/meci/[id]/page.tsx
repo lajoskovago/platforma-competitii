@@ -354,7 +354,7 @@ async function NominationEditor({ g, tableOnly = false }: { g: G; tableOnly?: bo
   const all: OfficialPosition[] = tableOnly ? [...TABLE_POSITIONS] : [...REFEREE_POSITIONS, ...TABLE_POSITIONS];
   return (
     <details id="nominalizari" className="mt-4 scroll-mt-24">
-      <summary className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-brand-600 text-sm font-semibold text-white">
+      <summary className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-court-orange hover:bg-court-orange-hover text-sm font-bold text-white">
         {tableOnly ? "Nominalizează oficiali de masă" : "Nominalizează arbitri și oficiali"}
       </summary>
       <Card className="mt-2 space-y-4">

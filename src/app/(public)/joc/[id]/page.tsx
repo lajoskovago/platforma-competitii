@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CourtLines } from "@/components/court-lines";
 import { notFound } from "next/navigation";
 import { MapPin } from "lucide-react";
 import { AutoRefresh } from "@/components/public/auto-refresh";
 import { TeamMark } from "@/components/public/team-mark";
-import { APP_NAME } from "@/lib/brand";
 import { formatTime, mapsLink } from "@/lib/format";
-import { gameScore, longDay, periodLabel, publicGroupName, type PublicGame } from "@/lib/public-site";
+import { gameScore, longDay, periodLabel, publicGroupName, streamOnAir, type PublicGame } from "@/lib/public-site";
 import { streamSite, youtubeEmbedUrl } from "@/lib/stream";
 import { createSupabasePublic } from "@/lib/supabase/public";
 
@@ -49,9 +49,9 @@ async function load(id: string) {
 
 export async function generateMetadata({ params }: PageProps<"/joc/[id]">): Promise<Metadata> {
   const data = await load((await params).id);
-  if (!data) return { title: `Meci – ${APP_NAME}` };
+  if (!data) return { title: `Meci` };
   const { g } = data;
-  return { title: `${g.home_name} – ${g.away_name} · ${g.category_code} – ${APP_NAME}` };
+  return { title: `${g.home_name} – ${g.away_name} · ${g.category_code}` };
 }
 
 /** Public page of one game: live score from the digital scoresheet, quarters and the latest baskets. */
@@ -60,6 +60,10 @@ export default async function PublicGamePage({ params }: PageProps<"/joc/[id]">)
   if (!data) notFound();
   const { g, live } = data;
   const playing = live?.status === "live";
+  // Video on air without the digital sheet: still a live game for the header.
+  // eslint-disable-next-line react-hooks/purity -- server component, rendered per request
+  const onAir = !playing && streamOnAir(g, Date.now());
+  const liveNow = playing || onAir;
   const final = gameScore(g);
   const score = playing || (live && !final) ? { home: live!.home, away: live!.away } : final;
   const national = g.category_scope === "national";
@@ -84,48 +88,60 @@ export default async function PublicGamePage({ params }: PageProps<"/joc/[id]">)
         ← {international ? "Meciuri internaționale" : national ? g.category_name : g.category_code}
       </Link>
 
-      <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-brand-950 via-brand-900 to-brand-800 p-5 text-white shadow-xl">
-        <div className="flex items-center justify-between gap-2 text-xs text-brand-100">
+      {/* Match Center header: white surface, navy ink, Court Orange accent bar while live */}
+      <section
+        className={`relative overflow-hidden rounded-3xl border bg-surface p-5 text-navy shadow-sm ${
+          liveNow ? "border-court-orange" : "border-subtle"
+        }`}
+      >
+        {liveNow && <div aria-hidden className="absolute inset-x-0 top-0 h-1.5 bg-court-orange" />}
+        <CourtLines className="pointer-events-none absolute inset-0 h-full w-full opacity-60" />
+        <div className="relative flex items-center justify-between gap-2 text-xs text-muted">
           <span className="truncate">
-            <span className="mr-1.5 rounded bg-white/15 px-1.5 py-0.5 font-bold text-white">
+            <span className="mr-1.5 rounded bg-navy px-1.5 py-0.5 font-bold text-white">
               {international ? `🌍 ${g.category_code}` : national ? g.category_name : g.category_code}
             </span>
             {stage}
           </span>
           {playing ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-live-600 px-2 py-0.5 font-bold uppercase">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-court-orange px-2 py-0.5 font-bold text-white uppercase">
               <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
               Live · {periodLabel(live!.period)}
             </span>
+          ) : onAir ? (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-court-orange px-2 py-0.5 font-bold text-white uppercase">
+              <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
+              Live acum
+            </span>
           ) : score ? (
-            <span className="shrink-0 rounded-md bg-white/15 px-2 py-0.5 font-bold uppercase">
+            <span className="shrink-0 rounded-md bg-subtle-fill px-2 py-0.5 font-bold text-navy uppercase">
               {final?.forfeit ? "Neprezentare" : "Final"}
             </span>
           ) : (
-            <span className="shrink-0 rounded-md bg-accent-400 px-2 py-0.5 font-display text-base font-bold text-brand-900">
+            <span className="shrink-0 rounded-md bg-brand-900 px-2 py-0.5 font-display text-base font-bold text-white">
               {formatTime(g.starts_at!)}
             </span>
           )}
         </div>
 
-        <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+        <div className="relative mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
           <Side name={g.home_name} teamId={g.home_team_id} dim={awayWon} />
-          <div className="text-center font-display text-5xl font-extrabold tabular-nums sm:text-6xl">
+          <div className="text-center font-display text-5xl font-extrabold tracking-tight text-navy tabular-nums sm:text-6xl">
             {score ? (
               <>
-                <span className={awayWon ? "text-white/50" : ""}>{score.home}</span>
-                <span className="mx-1 text-white/40">–</span>
-                <span className={homeWon ? "text-white/50" : ""}>{score.away}</span>
+                <span className={awayWon ? "text-slate-400" : ""}>{score.home}</span>
+                <span className="mx-1 text-slate-300">–</span>
+                <span className={homeWon ? "text-slate-400" : ""}>{score.away}</span>
               </>
             ) : (
-              <span className="text-3xl text-white/60">vs</span>
+              <span className="text-3xl text-slate-400">vs</span>
             )}
           </div>
           <Side name={g.away_name} teamId={g.away_team_id} dim={homeWon} />
         </div>
 
         {playing && (
-          <p className="mt-3 text-center text-xs text-brand-100">
+          <p className="relative mt-3 text-center text-xs text-muted">
             Greșeli de echipă în {periodLabel(live!.period)}: {live!.home_fouls} – {live!.away_fouls} · se actualizează automat
           </p>
         )}
@@ -351,7 +367,7 @@ function Side({ name, teamId, dim }: { name: string | null; teamId: string | nul
   const body = (
     <>
       <TeamMark name={name ?? "?"} />
-      <span className="line-clamp-2 text-sm font-semibold leading-tight sm:text-base">{name ?? "—"}</span>
+      <span className="line-clamp-2 text-sm font-bold leading-tight text-navy sm:text-base">{name ?? "—"}</span>
     </>
   );
   const cls = `flex min-w-0 flex-col items-center gap-2 text-center ${dim ? "opacity-60" : ""}`;

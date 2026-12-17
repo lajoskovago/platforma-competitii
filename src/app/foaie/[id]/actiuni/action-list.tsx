@@ -207,7 +207,7 @@ function Editor({ e, s, close }: { e: SheetEvent; s: ReturnType<typeof useSheet>
         <button onClick={close} className="min-h-11 rounded-lg bg-white text-sm ring-1 ring-slate-300">
           Renunță
         </button>
-        <button onClick={save} disabled={busy} className="min-h-11 rounded-lg bg-brand-600 text-sm font-semibold text-white">
+        <button onClick={save} disabled={busy} className="min-h-11 rounded-lg bg-court-orange hover:bg-court-orange-hover text-sm font-bold text-white">
           Salvează
         </button>
       </div>

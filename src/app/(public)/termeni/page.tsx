@@ -4,7 +4,7 @@ import { LegalDoc } from "@/components/public/legal-doc";
 import { APP_NAME } from "@/lib/brand";
 import { OPERATOR, TERMS_VERSION } from "@/lib/legal";
 
-export const metadata: Metadata = { title: `Termeni și condiții · ${APP_NAME}` };
+export const metadata: Metadata = { title: `Termeni și condiții` };
 
 export default function TermsPage() {
   return (

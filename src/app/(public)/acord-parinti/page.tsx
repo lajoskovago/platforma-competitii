@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { ConsentText } from "@/components/consent-text";
 import { LegalDoc } from "@/components/public/legal-doc";
-import { APP_NAME } from "@/lib/brand";
 import { CONSENT_VERSION } from "@/lib/legal";
 
-export const metadata: Metadata = { title: `Acordul părinților · ${APP_NAME}` };
+export const metadata: Metadata = { title: `Acordul părinților` };
 
 /** The text parents sign on the coach's phone, public so they can read it in advance. */
 export default function ParentalAgreementPage() {

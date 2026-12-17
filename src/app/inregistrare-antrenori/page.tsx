@@ -6,9 +6,8 @@ import { Card, Field, PageTitle, inputClass } from "@/components/ui";
 import { createSupabaseAdmin } from "@/lib/supabase/server";
 import { signUpClubMember } from "./actions";
 import { ClubTeamFields } from "./club-team-fields";
-import { APP_NAME } from "@/lib/brand";
 
-export const metadata = { title: `Înregistrare antrenori și cluburi – ${APP_NAME}` };
+export const metadata = { title: `Înregistrare antrenori și cluburi` };
 
 export default async function ClubSignUpPage() {
   await connection(); // render on every request: the club / team lists change

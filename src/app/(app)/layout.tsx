@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BrandLogo, BrandMark, TricolourStripe } from "@/components/brand-logo";
+import { BrandLogo, BrandMark } from "@/components/brand-logo";
 import { AppNav, CurrentSection, type NavItem } from "@/components/app-nav";
 import { isNominator, requireUser, type CurrentUser } from "@/lib/auth";
 import { decontAccess } from "@/lib/decont";
@@ -88,14 +88,14 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           </div>
         </div>
       )}
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-10 border-b border-subtle bg-surface">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-2 px-4 py-2">
           <Link href={APP_HOME} className="flex min-w-0 items-center gap-2 py-1 font-bold">
             <span className="sm:hidden">
               <BrandMark size={32} />
             </span>
             <span className="hidden sm:block">
-              <BrandLogo size={32} />
+              <BrandLogo size={30} />
             </span>
           </Link>
           {/* phone: name of the current page instead of the app name */}
@@ -108,7 +108,6 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           </form>
         </div>
         <AppNav items={items} signOut={signOut} variant="top" />
-        <TricolourStripe />
       </header>
       <AppNav items={items} signOut={signOut} variant="bottom" />
       {/* bottom padding leaves room for the phone tab bar */}

@@ -126,7 +126,7 @@ export function AppNav({
               href={item.href}
               aria-current={isActive ? "page" : undefined}
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition ${
-                isActive ? "bg-brand-600 font-semibold text-white" : "text-slate-700 hover:bg-slate-100"
+                isActive ? "bg-brand-900 font-semibold text-white" : "text-slate-700 hover:bg-slate-100"
               }`}
             >
               <Icon className="h-4 w-4" aria-hidden />
@@ -160,7 +160,7 @@ export function AppNav({
                 activeInMore ? "font-semibold text-brand-600" : "text-slate-500"
               }`}
             >
-              {activeInMore && <span className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-brand-600" />}
+              {activeInMore && <span className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-accent-400" />}
               <span className="relative">
                 <Menu className="h-5 w-5" aria-hidden />
                 <Badge n={items.slice(4).reduce((t, i) => t + (i.badge ?? 0), 0)} className="absolute -right-3 -top-1.5" />
@@ -241,7 +241,7 @@ function Tab({ item, active }: { item: NavItem; active: boolean }) {
         active ? "font-semibold text-brand-600" : "text-slate-500"
       }`}
     >
-      {active && <span className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-brand-600" />}
+      {active && <span className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-accent-400" />}
       <span className="relative">
         <Icon className="h-5 w-5" aria-hidden />
         <Badge n={item.badge} className="absolute -right-3 -top-1.5" />

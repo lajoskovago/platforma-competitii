@@ -7,15 +7,15 @@ self.addEventListener("push", (event) => {
   try {
     data = event.data ? event.data.json() : {};
   } catch {
-    data = { title: "Platforma Competiții", body: event.data ? event.data.text() : "" };
+    data = { title: "FiveCourt", body: event.data ? event.data.text() : "" };
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || "Platforma Competiții", {
+    self.registration.showNotification(data.title || "FiveCourt", {
       body: data.body || "",
       tag: data.tag,
       renotify: !!data.tag,
-      icon: "/pwa-icon/192",
-      badge: "/pwa-icon/192",
+      icon: "/brand/icons/icon-192.png",
+      badge: "/brand/icons/badge-96.png",
       data: { url: data.url || "/nominalizari" },
     }),
   );

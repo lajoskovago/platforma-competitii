@@ -39,17 +39,19 @@ export function GameCard({
 
   return (
     <article
-      className={`flex flex-col rounded-2xl border bg-white p-4 shadow-sm ${
-        liveNow ? "border-live-600 ring-2 ring-live-600/20" : "border-slate-200"
+      className={`relative flex flex-col overflow-hidden rounded-2xl border bg-surface p-4 shadow-sm ${
+        liveNow ? "border-court-orange" : "border-subtle"
       }`}
     >
+      {/* Court Orange accent bar on live games */}
+      {liveNow && <div aria-hidden className="absolute inset-y-0 left-0 w-1.5 bg-court-orange" />}
       <div className="flex items-start justify-between gap-2">
         <Link href={categoryHref(g)} className="min-w-0 text-xs text-slate-500 hover:text-slate-800">
           <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
             {showCategory && (
               <span
                 className={`inline-flex rounded-md px-1.5 py-0.5 text-[11px] font-bold ${
-                  international ? "bg-accent-400 text-brand-900" : national ? "bg-live-600/10 text-live-700" : "bg-brand-100 text-brand-800"
+                  international ? "bg-brand-900 text-white" : national ? "bg-slate-200 text-slate-800" : "bg-brand-100 text-brand-800"
                 }`}
               >
                 {international ? `🌍 Internațional · ${g.category_code}` : national ? g.category_name : g.category_code}
@@ -60,19 +62,19 @@ export function GameCard({
           {g.label && <span className="mt-0.5 block truncate font-medium text-slate-600">{g.label}</span>}
         </Link>
         {playing ? (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-live-600 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-court-orange px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
             <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
             Live · {periodLabel(live.period)}
           </span>
         ) : onAir ? (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-live-600 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-court-orange px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
             <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
             Live acum
           </span>
         ) : score ? (
           <span
             className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
-              score.forfeit ? "bg-amber-100 text-amber-800" : "bg-brand-900 text-white"
+              score.forfeit ? "bg-amber-100 text-amber-800" : "bg-slate-200 text-slate-700"
             }`}
           >
             {score.forfeit ? "Neprezentare" : "Final"}
@@ -80,7 +82,7 @@ export function GameCard({
         ) : g.is_done ? (
           <span className="shrink-0 text-[11px] font-semibold uppercase text-slate-400">Jucat</span>
         ) : (
-          <span className="shrink-0 rounded-md bg-accent-400 px-2 py-0.5 font-display text-base font-bold text-brand-900 tabular-nums">
+          <span className="shrink-0 rounded-md bg-brand-900 px-2 py-0.5 font-display text-base font-bold text-white tabular-nums">
             {formatTime(g.starts_at!)}
           </span>
         )}
@@ -91,7 +93,7 @@ export function GameCard({
           name={g.home_name}
           score={score?.home}
           won={homeWon}
-          lost={awayWon}
+          lost={!liveNow && awayWon}
           absent={score?.forfeit === "home"}
           placeholder={isPlaceholderSide(g, "home")}
         />
@@ -99,7 +101,7 @@ export function GameCard({
           name={g.away_name}
           score={score?.away}
           won={awayWon}
-          lost={homeWon}
+          lost={!liveNow && homeWon}
           absent={score?.forfeit === "away"}
           placeholder={isPlaceholderSide(g, "away")}
         />
@@ -195,12 +197,12 @@ function TeamLine({
   return (
     <div className="flex items-center gap-3">
       <TeamMark name={name ?? "?"} />
-      <span className={`min-w-0 flex-1 truncate ${won ? "font-semibold text-slate-900" : lost ? "text-slate-500" : "font-medium text-slate-800"}`}>
+      <span className={`min-w-0 flex-1 truncate ${won ? "font-bold text-navy" : lost ? "text-slate-500" : "font-semibold text-navy"}`}>
         {name ?? "—"}
         {absent && <span className="ml-1 text-xs font-normal text-amber-700">(neprezentare)</span>}
       </span>
       {score != null && (
-        <span className={`font-display text-2xl font-extrabold tabular-nums ${won ? "text-brand-900" : "text-slate-400"}`}>{score}</span>
+        <span className={`font-display text-2xl font-extrabold tabular-nums ${lost ? "text-slate-400" : "text-navy"}`}>{score}</span>
       )}
     </div>
   );

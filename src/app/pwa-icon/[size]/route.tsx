@@ -1,13 +1,7 @@
-import { ImageResponse } from "next/og";
-import { AppIconArt } from "@/lib/app-icon";
+import { NextResponse } from "next/server";
 
-/** App icon (brand ball on navy) at 192 or 512 px, for the manifest. */
-export async function GET(_: Request, { params }: { params: Promise<{ size: string }> }) {
-  const { size: raw } = await params;
-  const size = raw === "512" ? 512 : 192;
-  return new ImageResponse(<AppIconArt size={size} />, {
-    width: size,
-    height: size,
-    headers: { "Cache-Control": "public, max-age=604800" },
-  });
+/** Old icon address (phones that installed the app before the FiveCourt icons): the static icons now. */
+export async function GET(request: Request, { params }: { params: Promise<{ size: string }> }) {
+  const { size } = await params;
+  return NextResponse.redirect(new URL(size === "512" ? "/brand/icons/icon-512.png" : "/brand/icons/icon-192.png", request.url), 308);
 }

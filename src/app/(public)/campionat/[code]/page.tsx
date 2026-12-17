@@ -4,7 +4,6 @@ import { CalendarDays, Home, MapPin } from "lucide-react";
 import { GameGrid } from "@/components/public/game-card";
 import { StandingsTable } from "@/components/public/standings";
 import { ChipLinks, LinkTabs } from "@/components/public/tabs";
-import { APP_NAME } from "@/lib/brand";
 import { formatDateRange, mapsLink } from "@/lib/format";
 import { getLiveScores, publicGroupName, toRankGame, type PublicGame, type PublicGroup } from "@/lib/public-site";
 import { rankGroup } from "@/lib/ranking";
@@ -13,7 +12,7 @@ import { createSupabasePublic } from "@/lib/supabase/public";
 export async function generateMetadata({ params }: PageProps<"/campionat/[code]">) {
   const { code } = await params;
   return {
-    title: `${decodeURIComponent(code).toUpperCase()} – clasamente, rezultate și program – ${APP_NAME}`,
+    title: `${decodeURIComponent(code).toUpperCase()} – clasamente, rezultate și program`,
   };
 }
 

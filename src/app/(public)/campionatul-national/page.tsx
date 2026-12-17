@@ -1,12 +1,11 @@
 import { GameGrid } from "@/components/public/game-card";
 import { ChipLinks, SiteSection } from "@/components/public/tabs";
-import { APP_NAME } from "@/lib/brand";
 import { upcomingCutoff } from "@/lib/format";
 import { getLiveScores, type PublicGame } from "@/lib/public-site";
 import { createSupabasePublic } from "@/lib/supabase/public";
 
 export const metadata = {
-  title: `Campionatul Național – ${APP_NAME}`,
+  title: `Campionatul Național`,
   description: "Programul și rezultatele echipelor de pe platformă în Campionatul Național de baschet.",
 };
 

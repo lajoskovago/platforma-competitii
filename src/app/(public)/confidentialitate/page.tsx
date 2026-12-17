@@ -4,7 +4,7 @@ import { LegalDoc } from "@/components/public/legal-doc";
 import { APP_NAME } from "@/lib/brand";
 import { OPERATOR, TERMS_VERSION } from "@/lib/legal";
 
-export const metadata: Metadata = { title: `Politica de confidențialitate · ${APP_NAME}` };
+export const metadata: Metadata = { title: `Politica de confidențialitate` };
 
 export default function PrivacyPage() {
   const mail = <a href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a>;

@@ -2,17 +2,12 @@ import Link from "next/link";
 import { GameGrid } from "@/components/public/game-card";
 import { NewsCard } from "@/components/public/news-card";
 import { SiteSection } from "@/components/public/tabs";
-import { APP_NAME } from "@/lib/brand";
 import { upcomingCutoff } from "@/lib/format";
 import { getLiveScores, streamOnAir, type News, type PublicGame } from "@/lib/public-site";
 import { AutoRefresh } from "@/components/public/auto-refresh";
 import { createSupabasePublic } from "@/lib/supabase/public";
 
-export const metadata = {
-  title: `Baschet juvenil – rezultate, clasamente, program – ${APP_NAME}`,
-  description:
-    "Rezultatele, clasamentele și programul meciurilor de baschet juvenil: campionate regionale și Campionatul Național.",
-};
+// title and description: the site defaults (root layout)
 
 /** "2026–2027": the season starts in August. */
 function season() {
@@ -143,7 +138,7 @@ export default async function PublicHomePage() {
         {nationalCount > 0 && (
           <Link
             href="/campionatul-national"
-            className="shrink-0 rounded-full border border-live-600/30 bg-white px-3.5 py-1.5 font-display text-base font-bold tracking-wide text-live-700 shadow-sm hover:border-live-600"
+            className="shrink-0 rounded-full border border-brand-900 bg-brand-900 px-3.5 py-1.5 font-display text-base font-bold tracking-wide text-white shadow-sm hover:bg-brand-800"
           >
             Național
           </Link>

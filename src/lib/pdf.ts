@@ -2,6 +2,7 @@ import "server-only";
 import path from "node:path";
 import PDFDocument from "pdfkit";
 import { APP_NAME } from "@/lib/brand";
+import { drawBrandMark } from "@/lib/pdf-brand";
 import { formatDate, isoToBucharest } from "@/lib/format";
 
 // DejaVu Sans covers all Romanian diacritics (ș ț ă î â)
@@ -37,6 +38,8 @@ export function renderTablePdf(opts: {
     const bottom = () => doc.page.height - doc.page.margins.bottom;
     const tableWidth = opts.columns.reduce((s, c) => s + c.width, 0);
 
+    // FiveCourt ball in the top right corner
+    drawBrandMark(doc, doc.page.width - doc.page.margins.right - 22, doc.page.margins.top - 4, 22);
     doc.font("bold").fontSize(16).fillColor("#0f172a").text(opts.title, left, doc.y);
     doc.font("regular").fontSize(9).fillColor("#475569").text(opts.subtitle);
     doc.text(

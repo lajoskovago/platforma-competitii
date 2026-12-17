@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Fragment, type ReactNode } from "react";
-import { APP_NAME } from "@/lib/brand";
 import { longDay, newsImageUrl, type News } from "@/lib/public-site";
 import { createSupabasePublic } from "@/lib/supabase/public";
 
@@ -12,10 +11,10 @@ async function getNews(slug: string) {
 
 export async function generateMetadata({ params }: PageProps<"/stiri/[slug]">) {
   const item = await getNews((await params).slug);
-  if (!item) return { title: `Știri – ${APP_NAME}` };
+  if (!item) return { title: `Știri` };
   const image = newsImageUrl(item.image_path);
   return {
-    title: `${item.title} – ${APP_NAME}`,
+    title: `${item.title}`,
     description: item.summary ?? undefined,
     openGraph: { title: item.title, description: item.summary ?? undefined, images: image ? [image] : undefined },
   };

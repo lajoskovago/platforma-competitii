@@ -83,7 +83,7 @@ export default async function PlayersPage({ searchParams }: PageProps<"/jucatori
               </option>
             ))}
           </select>
-          <button className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold">Arată</button>
+          <button className="min-h-11 rounded-lg border border-navy bg-surface text-navy hover:bg-subtle-fill px-4 text-sm font-semibold">Arată</button>
         </form>
       )}
 
@@ -119,7 +119,7 @@ export default async function PlayersPage({ searchParams }: PageProps<"/jucatori
       )}
 
       <details className="mt-4" open={all.length === 0 && !mustConfirm}>
-        <summary className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-brand-600 text-sm font-semibold text-white">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-court-orange hover:bg-court-orange-hover text-sm font-bold text-white">
           + Adaugă un jucător
         </summary>
         <Card className="mt-2">

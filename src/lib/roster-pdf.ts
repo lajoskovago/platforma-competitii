@@ -2,6 +2,7 @@ import "server-only";
 import path from "node:path";
 import PDFDocument from "pdfkit";
 import { APP_NAME } from "@/lib/brand";
+import { drawBrandMark } from "@/lib/pdf-brand";
 import { FRB_LOGO } from "@/lib/frb-logo";
 
 const FONT = path.join(process.cwd(), "node_modules/dejavu-fonts-ttf/ttf/DejaVuSansCondensed.ttf");
@@ -185,11 +186,11 @@ export function renderRosterPdf(input: RosterPdfInput): Promise<Buffer> {
     y += 18;
     doc.font("bold").fontSize(10.5).fillColor(BLACK).text("Nume și semnătura delegat echipă:", L + 8, y);
 
-    doc
-      .font("regular")
-      .fontSize(7)
-      .fillColor(GREY)
-      .text(`Completat în ${APP_NAME} · ${input.generatedAt}`, L, doc.page.height - 50, { width: W, align: "right", lineBreak: false });
+    const credit = `Completat în ${APP_NAME} · ${input.generatedAt}`;
+    doc.font("regular").fontSize(7);
+    const creditY = doc.page.height - 50;
+    drawBrandMark(doc, L + W - doc.widthOfString(credit) - 11, creditY - 1.5, 8);
+    doc.fillColor(GREY).text(credit, L, creditY, { width: W, align: "right", lineBreak: false });
     doc.end();
   });
 }

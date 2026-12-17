@@ -4,9 +4,8 @@ import { TermsCheckbox } from "@/components/terms-checkbox";
 import { Card, Field, PageTitle, inputClass } from "@/components/ui";
 import { OfficialFields } from "@/components/official-fields";
 import { signUpOfficial } from "./actions";
-import { APP_NAME } from "@/lib/brand";
 
-export const metadata = { title: `Înregistrare arbitri și oficiali – ${APP_NAME}` };
+export const metadata = { title: `Înregistrare arbitri și oficiali` };
 
 export default function OfficialSignUpPage() {
   return (
