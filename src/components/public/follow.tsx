@@ -1,6 +1,7 @@
 "use client";
 
 import { track } from "@/components/analytics";
+import { unblockSteps } from "@/lib/notification-help";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { getFollows, saveFollows } from "@/app/(public)/urmaresc/actions";
@@ -105,7 +106,7 @@ export function SupportHint({ support }: { support: Support }) {
       </p>
     );
   if (support === "denied")
-    return <p className="text-xs text-slate-600">Notificările sunt blocate pentru acest site. Permiteți-le din setările browserului.</p>;
+    return <p className="text-xs text-slate-600">Notificările sunt blocate pentru acest site. {unblockSteps()}</p>;
   if (support === "unsupported") return <p className="text-xs text-slate-600">Acest browser nu poate primi notificări.</p>;
   return null;
 }

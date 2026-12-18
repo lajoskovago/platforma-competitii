@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { buttonClass } from "@/components/ui";
+import { deviceWord, unblockSteps } from "@/lib/notification-help";
 import { deletePushSubscription, savePushSubscription, sendTestPush } from "@/app/(app)/notificari/actions";
 
 type State =
@@ -37,7 +38,7 @@ async function currentState(): Promise<State> {
   return sub ? "on" : "off";
 }
 
-/** "Notificări pe telefon": turn push notifications on / off for this device. */
+/** "Notificări pe telefon / calculator": turn push notifications on / off for this device. */
 export function PushToggle({ compact = false }: { compact?: boolean }) {
   const [state, setState] = useState<State>("loading");
   const [busy, setBusy] = useState(false);
@@ -84,7 +85,7 @@ export function PushToggle({ compact = false }: { compact?: boolean }) {
       setMessage(
         msg.includes("configurate")
           ? msg
-          : "Nu s-au putut porni notificările în acest browser. Pe Android folosiți Chrome; pe iPhone deschideți aplicația de pe ecranul principal. Verificați și că notificările sunt permise în setările telefonului.",
+          : `Nu s-au putut porni notificările în acest browser. Pe Android folosiți Chrome; pe iPhone deschideți aplicația de pe ecranul principal. Verificați și că notificările sunt permise în setările ${deviceWord() === "telefon" ? "telefonului" : "calculatorului"}.`,
       );
     } finally {
       setBusy(false);
@@ -134,7 +135,7 @@ export function PushToggle({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className={`rounded-xl border p-4 ${state === "on" ? "border-emerald-200 bg-emerald-50" : "border-brand-200 bg-brand-50"}`}>
-      <div className="font-semibold">🔔 Notificări pe telefon</div>
+      <div className="font-semibold">🔔 Notificări pe {deviceWord()}</div>
       {state === "on" && (
         <>
           <p className="mt-1 text-sm text-slate-700">
@@ -154,7 +155,7 @@ export function PushToggle({ compact = false }: { compact?: boolean }) {
       {state === "off" && (
         <>
           <p className="mt-1 text-sm text-slate-700">
-            Primiți pe telefon nominalizările noi, anulările, modificările de meci și o reamintire cu o zi înainte.
+            Primiți pe {deviceWord()} nominalizările noi, anulările, modificările de meci și o reamintire cu o zi înainte.
           </p>
           <button type="button" onClick={enable} disabled={busy} className={`${buttonClass("primary", true)} mt-3`}>
             {busy ? "Se pornește…" : "Activează notificările"}
@@ -178,8 +179,7 @@ export function PushToggle({ compact = false }: { compact?: boolean }) {
       )}
       {state === "denied" && (
         <p className="mt-1 text-sm text-slate-700">
-          Notificările sunt blocate pentru acest site. Permiteți-le din setările browserului (iconița de lângă adresă →
-          Notificări → Permite), apoi reîncărcați pagina.
+          Notificările sunt blocate pentru acest site în browserul de pe acest {deviceWord()}. {unblockSteps()}
         </p>
       )}
       {state === "unsupported" && (
