@@ -50,6 +50,9 @@ export default async function PublicLayout({ children }: LayoutProps<"/">) {
             <Link href="/urmaresc" className="block hover:text-white">
               ⭐ Notificări pentru echipa ta
             </Link>
+            <Link href="/jocuri" className="block hover:text-white">
+              🏀 Mini-jocuri
+            </Link>
           </div>
           <div className="space-y-1.5">
             <div className="font-semibold text-white">Pentru cluburi și oficiali</div>

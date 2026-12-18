@@ -18,6 +18,8 @@ const PUBLIC_PATHS = [
   "/confidentialitate",
   "/termeni",
   "/acord-parinti",
+  "/jocuri",
+  "/mini-jocuri", // the mini-game files themselves (public/mini-jocuri)
   "/login",
   "/auth/confirm",
   "/am-uitat-parola",

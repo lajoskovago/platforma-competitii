@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { GameGrid } from "@/components/public/game-card";
+import { GamesTeaser } from "@/components/public/games-teaser";
 import { NewsCard } from "@/components/public/news-card";
 import { SiteSection } from "@/components/public/tabs";
 import { upcomingCutoff } from "@/lib/format";
@@ -157,6 +158,17 @@ export default async function PublicHomePage() {
         <span aria-hidden className="text-lg">→</span>
       </Link>
 
+      {news[0] && (
+        <Link
+          href={`/stiri/${news[0].slug}`}
+          className="mt-2 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-brand-900 shadow-sm hover:border-brand-300 hover:shadow-md"
+        >
+          <span className="shrink-0 rounded-full bg-brand-900 px-2 py-0.5 text-[11px] font-bold tracking-wide text-white uppercase">Știri</span>
+          <span className="min-w-0 flex-1 truncate font-semibold">{news[0].title}</span>
+          <span aria-hidden className="text-lg">→</span>
+        </Link>
+      )}
+
       {streamGames.length > 0 && (
         <SiteSection title="📺 Transmisiuni video">
           <GameGrid games={streamGames} byDay live={live} empty="" />
@@ -172,9 +184,8 @@ export default async function PublicHomePage() {
         />
       </SiteSection>
 
-      <SiteSection title="Rezultate recente" link={{ href: "/program?vedere=rezultate", label: "Toate rezultatele" }}>
-        <GameGrid games={recent} byDay live={live} empty="Nu s-a jucat încă niciun meci." />
-      </SiteSection>
+      <GamesTeaser className="mt-4" />
+
 
       {news.length > 0 && (
         <SiteSection title="Știri" link={{ href: "/stiri", label: "Toate știrile" }}>
@@ -190,6 +201,10 @@ export default async function PublicHomePage() {
           </div>
         </SiteSection>
       )}
+
+      <SiteSection title="Rezultate recente" link={{ href: "/program?vedere=rezultate", label: "Toate rezultatele" }}>
+        <GameGrid games={recent} byDay live={live} empty="Nu s-a jucat încă niciun meci." />
+      </SiteSection>
 
       {regional.length > 0 && (
         <SiteSection title="Campionate regionale" link={{ href: "/regional", label: "Toate" }}>

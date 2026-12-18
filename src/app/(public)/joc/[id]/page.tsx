@@ -4,6 +4,7 @@ import { CourtLines } from "@/components/court-lines";
 import { notFound } from "next/navigation";
 import { MapPin } from "lucide-react";
 import { AutoRefresh } from "@/components/public/auto-refresh";
+import { GamesTeaser } from "@/components/public/games-teaser";
 import { TeamMark } from "@/components/public/team-mark";
 import { formatTime, mapsLink } from "@/lib/format";
 import { gameScore, longDay, periodLabel, publicGroupName, streamOnAir, type PublicGame } from "@/lib/public-site";
@@ -250,6 +251,7 @@ export default async function PublicGamePage({ params }: PageProps<"/joc/[id]">)
           Scorul apare aici în timp real dacă meciul se ține cu foaia de joc digitală.
         </p>
       )}
+      {!g.is_done && !live && !liveNow && <GamesTeaser className="mt-5" />}
     </>
   );
 }

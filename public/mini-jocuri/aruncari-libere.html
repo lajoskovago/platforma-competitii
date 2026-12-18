@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Aruncări libere — FiveCourt</title>
+  <style>
+    /* --- Design Tokens (FiveCourt Light-Mode First) --- */
+    :root {
+      --bg-canvas: #F8FAFC;
+      --court-line: #E2E8F0;
+      --surface: #FFFFFF;
+      --navy: #0A1628;
+      --navy-muted: #475569;
+      --orange: #FF5E1A;
+      --orange-hover: #E64E0E;
+      --success: #059669;
+      --border: #E2E8F0;
+      --shadow-sm: 0 1px 2px rgba(10, 22, 40, 0.06);
+      --shadow-md: 0 8px 24px rgba(10, 22, 40, 0.08);
+      --shadow-lg: 0 20px 40px rgba(10, 22, 40, 0.14);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-canvas);
+      color: var(--navy);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 12px;
+      gap: 10px;
+    }
+
+    /* --- Header & Stat Pills --- */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      box-shadow: var(--shadow-sm);
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--navy);
+      line-height: 1.1;
+    }
+
+    .badge {
+      display: inline-block;
+      margin-top: 2px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #FFF1EB;
+      color: var(--orange);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .stats-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 66px;
+      padding: 5px 10px;
+      border-radius: 10px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+    }
+
+    .stat-label {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--navy-muted);
+    }
+
+    .stat-value {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--navy);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    .stat-pill.highlight .stat-value {
+      color: var(--orange);
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--navy);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-canvas);
+      border-color: #CBD5E1;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* --- Canvas Container --- */
+    .stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    .hint-pill {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border);
+      color: var(--navy);
+      font-size: 0.78rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+      pointer-events: none;
+      white-space: nowrap;
+      transition: opacity 0.25s ease;
+    }
+
+    .hint-pill.hidden {
+      opacity: 0;
+    }
+
+    /* --- End-of-Round Modal --- */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(10, 22, 40, 0.42);
+      backdrop-filter: blur(4px);
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: var(--shadow-lg);
+      transform: translateY(10px) scale(0.98);
+      transition: transform 0.22s ease;
+    }
+
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-title {
+      margin: 8px 0 4px;
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--navy);
+      letter-spacing: -0.02em;
+    }
+
+    .modal-subtitle {
+      margin: 0 0 18px;
+      font-size: 0.88rem;
+      color: var(--navy-muted);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .summary-box {
+      padding: 12px 8px;
+      border-radius: 12px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border);
+    }
+
+    .summary-box .stat-value {
+      font-size: 1.25rem;
+      margin-top: 2px;
+    }
+
+    .summary-box.primary .stat-value {
+      color: var(--orange);
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-primary, .btn-secondary {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      transition: transform 0.1s ease, background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--orange);
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(255, 94, 26, 0.28);
+    }
+
+    .btn-primary:hover {
+      background: var(--orange-hover);
+    }
+
+    .btn-secondary {
+      background: var(--navy);
+      color: #FFFFFF;
+    }
+
+    .btn-secondary:hover {
+      background: #142642;
+    }
+
+    .btn-primary:active, .btn-secondary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary.sent {
+      background: var(--success);
+    }
+
+    .toast {
+      margin-top: 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--success);
+      min-height: 18px;
+    }
+
+    @media (max-width: 560px) {
+      .app-shell {
+        padding: 8px;
+        gap: 8px;
+      }
+      .header {
+        padding: 8px 10px;
+      }
+      .stat-pill {
+        min-width: 56px;
+        padding: 4px 8px;
+      }
+      .stat-value {
+        font-size: 0.92rem;
+      }
+      .icon-btn span {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Branded Header -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9" stroke="#FF5E1A" stroke-width="2.2" />
+            <path d="M3 12h18M12 3v18M6 5.5c2 2.2 2 10.8 0 13M18 5.5c-2 2.2-2 10.8 0 13" stroke="#FF5E1A" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">FiveCourt</div>
+          <span class="badge">Aruncări libere</span>
+        </div>
+      </div>
+
+      <div class="stats-bar">
+        <div class="stat-pill highlight">
+          <span class="stat-label">Puncte</span>
+          <span class="stat-value" id="ui-score">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Aruncări</span>
+          <span class="stat-value" id="ui-shots">0/10</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">Serie</span>
+          <span class="stat-value" id="ui-streak">0</span>
+        </div>
+        <button class="icon-btn" id="btn-sound" type="button" aria-label="Pornește / oprește sunetul">
+          <svg id="icon-sound-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="icon-sound-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+          <span id="label-sound">Sunet</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Game Canvas Stage -->
+    <main class="stage" id="stage">
+      <canvas id="gameCanvas"></canvas>
+      <div class="hint-pill" id="hint-pill">Trage înapoi sau glisează în sus ca să arunci</div>
+
+      <!-- End of Round Summary Modal -->
+      <div class="modal-backdrop" id="end-modal" role="dialog" aria-modal="true" aria-labelledby="end-title">
+        <div class="modal-card">
+          <span class="badge">Rundă încheiată</span>
+          <h2 class="modal-title" id="end-title">Bravo!</h2>
+          <p class="modal-subtitle">Ai terminat cele 10 aruncări libere.</p>
+
+          <div class="summary-grid">
+            <div class="summary-box primary">
+              <span class="stat-label">Puncte</span>
+              <div class="stat-value" id="sum-score">0</div>
+            </div>
+            <div class="summary-box">
+              <span class="stat-label">Precizie</span>
+              <div class="stat-value" id="sum-acc">0%</div>
+            </div>
+            <div class="summary-box">
+              <span class="stat-label">Cea mai lungă serie</span>
+              <div class="stat-value" id="sum-streak">0</div>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button class="btn-primary" id="btn-play-again" type="button">Joacă din nou</button>
+            <button class="btn-secondary" id="btn-send-result" type="button">Provoacă-ți prietenii pe WhatsApp</button>
+          </div>
+          <div class="toast" id="post-toast" aria-live="polite"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // --- DOM References ---
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const stage = document.getElementById('stage');
+
+      const uiScore = document.getElementById('ui-score');
+      const uiShots = document.getElementById('ui-shots');
+      const uiStreak = document.getElementById('ui-streak');
+      const hintPill = document.getElementById('hint-pill');
+
+      const btnSound = document.getElementById('btn-sound');
+      const iconSoundOn = document.getElementById('icon-sound-on');
+      const iconSoundOff = document.getElementById('icon-sound-off');
+      const labelSound = document.getElementById('label-sound');
+
+      const endModal = document.getElementById('end-modal');
+      const endTitle = document.getElementById('end-title');
+      const sumScore = document.getElementById('sum-score');
+      const sumAcc = document.getElementById('sum-acc');
+      const sumStreak = document.getElementById('sum-streak');
+      const btnPlayAgain = document.getElementById('btn-play-again');
+      const btnSendResult = document.getElementById('btn-send-result');
+      const postToast = document.getElementById('post-toast');
+
+      // --- Lightweight Web Audio Synthesizer (Zero External Files) ---
+      const SoundFX = {
+        enabled: true,
+        ctx: null,
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        },
+        toggle() {
+          this.enabled = !this.enabled;
+          iconSoundOn.style.display = this.enabled ? 'block' : 'none';
+          iconSoundOff.style.display = this.enabled ? 'none' : 'block';
+          labelSound.textContent = this.enabled ? 'Sunet' : 'Fără sunet';
+        },
+        playShoot() {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(170, now);
+          osc.frequency.exponentialRampToValueAtTime(420, now + 0.14);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.17);
+        },
+        playRim(intensity = 0.7) {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(240 + Math.random() * 60, now);
+          osc.frequency.exponentialRampToValueAtTime(95, now + 0.09);
+          const vol = Math.min(0.28, Math.max(0.05, intensity * 0.22));
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.11);
+        },
+        playBackboard() {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(125, now);
+          osc.frequency.exponentialRampToValueAtTime(55, now + 0.08);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.1);
+        },
+        playSwish() {
+          if (!this.enabled) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          // Soft filtered white noise for net swish
+          const bufferSize = this.ctx.sampleRate * 0.24;
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+          }
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(2400, now);
+          filter.frequency.exponentialRampToValueAtTime(1100, now + 0.22);
+          filter.Q.value = 1.6;
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.28, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start(now);
+          noise.stop(now + 0.25);
+
+          // Crisp celebratory chime
+          const chime = this.ctx.createOscillator();
+          const cGain = this.ctx.createGain();
+          chime.type = 'sine';
+          chime.frequency.setValueAtTime(587.33, now + 0.04); // D5
+          chime.frequency.setValueAtTime(880, now + 0.11);    // A5
+          cGain.gain.setValueAtTime(0.09, now + 0.04);
+          cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          chime.connect(cGain);
+          cGain.connect(this.ctx.destination);
+          chime.start(now + 0.04);
+          chime.stop(now + 0.29);
+        }
+      };
+
+      btnSound.addEventListener('click', () => SoundFX.toggle());
+
+      // --- Game Constants & Logical Coordinate System ---
+      // Using a responsive world scaled cleanly to any viewport
+      const TOTAL_SHOTS = 10;
+      const GRAVITY = 1520; // px/s^2 in virtual coordinates
+
+      let viewW = 800;
+      let viewH = 520;
+      let dpr = 1;
+
+      const world = {
+        floorY: 460,
+        ballStartX: 170,
+        ballStartY: 365,
+        ballRadius: 19,
+        rimY: 225,
+        rimWidth: 74,
+        rimFrontX: 0,
+        rimBackX: 0,
+        rimThickness: 6,
+        backboardX: 0,
+        backboardTop: 120,
+        backboardBottom: 255,
+        poleX: 0,
+        maxSpeed: 1280
+      };
+
+      // --- Game State ---
+      const state = {
+        score: 0,
+        made: 0,
+        attempts: 0,
+        streak: 0,
+        bestStreak: 0,
+        roundOver: false,
+        hasInteracted: false,
+        // Ball physics state
+        ball: {
+          x: 0,
+          y: 0,
+          vx: 0,
+          vy: 0,
+          angle: 0,
+          spin: 0,
+          inFlight: false,
+          scored: false,
+          hitRim: false,
+          hitBackboard: false,
+          prevY: 0,
+          flightTime: 0,
+          settleTimer: 0
+        },
+        // Aiming state
+        aim: {
+          dragging: false,
+          startX: 0,
+          startY: 0,
+          currX: 0,
+          currY: 0,
+          launchVx: 0,
+          launchVy: 0,
+          valid: false
+        },
+        // Net swish animation state
+        netSwing: 0,
+        netSwingVel: 0,
+        // Floating text & particles
+        popups: [],
+        particles: []
+      };
+
+      function updateLayout() {
+        const rect = stage.getBoundingClientRect();
+        viewW = Math.max(320, rect.width);
+        viewH = Math.max(320, rect.height);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.round(viewW * dpr);
+        canvas.height = Math.round(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const compact = viewW < 560;
+        world.ballRadius = compact ? 15 : 19;
+        world.rimWidth = compact ? 62 : 76;
+        world.floorY = viewH - (compact ? 42 : 52);
+
+        world.ballStartX = Math.max(66, viewW * (compact ? 0.2 : 0.22));
+        world.ballStartY = world.floorY - Math.min(130, viewH * 0.24);
+
+        const hoopCenterX = viewW - Math.max(92, viewW * (compact ? 0.24 : 0.2));
+        world.rimY = Math.max(150, viewH * 0.42);
+        world.rimFrontX = hoopCenterX - world.rimWidth / 2;
+        world.rimBackX = hoopCenterX + world.rimWidth / 2;
+
+        world.backboardX = world.rimBackX + (compact ? 14 : 18);
+        world.backboardTop = world.rimY - (compact ? 84 : 104);
+        world.backboardBottom = world.rimY + (compact ? 26 : 34);
+        world.poleX = world.backboardX + (compact ? 26 : 34);
+
+        // Scale max speed dynamically based on horizontal distance so shot feels right on all screens
+        const dist = hoopCenterX - world.ballStartX;
+        world.maxSpeed = Math.max(960, Math.min(1480, Math.sqrt(dist * GRAVITY * 2.05) * 1.18));
+
+        if (!state.ball.inFlight) {
+          resetBallPosition();
+        }
+      }
+
+      function resetBallPosition() {
+        state.ball.x = world.ballStartX;
+        state.ball.y = world.ballStartY;
+        state.ball.prevY = world.ballStartY;
+        state.ball.vx = 0;
+        state.ball.vy = 0;
+        state.ball.angle = 0;
+        state.ball.spin = 0;
+        state.ball.inFlight = false;
+        state.ball.scored = false;
+        state.ball.hitRim = false;
+        state.ball.hitBackboard = false;
+        state.ball.flightTime = 0;
+        state.ball.settleTimer = 0;
+      }
+
+      function updateHUD() {
+        uiScore.textContent = state.score;
+        uiShots.textContent = `${state.attempts}/${TOTAL_SHOTS}`;
+        uiStreak.textContent = state.streak;
+      }
+
+      function spawnPopup(text, x, y, color = '#0A1628', scale = 1) {
+        state.popups.push({
+          text,
+          x,
+          y,
+          vy: -65,
+          life: 1.15,
+          maxLife: 1.15,
+          color,
+          scale
+        });
+      }
+
+      function spawnBurst(x, y, color) {
+        for (let i = 0; i < 16; i++) {
+          const angle = (Math.PI * 2 * i) / 16 + Math.random() * 0.3;
+          const speed = 90 + Math.random() * 190;
+          state.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 60,
+            r: 2.5 + Math.random() * 3.5,
+            life: 0.55 + Math.random() * 0.3,
+            maxLife: 0.85,
+            color
+          });
+        }
+      }
+
+      function finishShot() {
+        if (!state.ball.scored) {
+          state.streak = 0;
+          spawnPopup('RATAT', (world.rimFrontX + world.rimBackX) / 2, world.rimY - 38, '#64748B', 0.95);
+        }
+        updateHUD();
+
+        if (state.attempts >= TOTAL_SHOTS) {
+          state.roundOver = true;
+          openEndModal();
+        } else {
+          resetBallPosition();
+        }
+      }
+
+      function openEndModal() {
+        const acc = Math.round((state.made / TOTAL_SHOTS) * 100);
+        sumScore.textContent = state.score;
+        sumAcc.textContent = `${acc}%`;
+        sumStreak.textContent = state.bestStreak;
+
+        if (acc >= 80) endTitle.textContent = 'Mână fierbinte! 🔥';
+        else if (acc >= 50) endTitle.textContent = 'Aruncări bune!';
+        else endTitle.textContent = 'Mai exersează!';
+
+        postToast.textContent = '';
+        btnSendResult.classList.remove('sent');
+        btnSendResult.textContent = 'Provoacă-ți prietenii pe WhatsApp';
+        endModal.classList.add('open');
+      }
+
+      function restartGame() {
+        state.score = 0;
+        state.made = 0;
+        state.attempts = 0;
+        state.streak = 0;
+        state.bestStreak = 0;
+        state.roundOver = false;
+        state.popups = [];
+        state.particles = [];
+        endModal.classList.remove('open');
+        resetBallPosition();
+        updateHUD();
+      }
+
+      btnPlayAgain.addEventListener('click', restartGame);
+
+      // Challenge friends: share the score on WhatsApp with a link back to the game
+      btnSendResult.addEventListener('click', () => {
+        const url = location.origin + '/jocuri/aruncari-libere';
+        const text = `🏀 Am făcut ${state.score} puncte (${state.made}/${state.attempts} coșuri) la Aruncări libere pe FiveCourt. Poți mai mult?\n${url}`;
+        window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+        btnSendResult.classList.add('sent');
+        postToast.textContent = 'Trimite mesajul în WhatsApp.';
+      });
+
+      // --- Pointer & Touch Input (Supports Drag-Back or Swipe-Up Aiming) ---
+      function getCanvasPoint(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: e.clientX - rect.left,
+          y: e.clientY - rect.top
+        };
+      }
+
+      function computeLaunchVelocity(dx, dy) {
+        // Support both slingshot pull-back (dragging down-left) and direct swipe-up (dragging up-right)
+        let vx, vy;
+        if (dy > 18) {
+          // Pull-back / slingshot
+          vx = -dx * 5.8;
+          vy = -dy * 6.4;
+        } else {
+          // Direct swipe upward toward the hoop
+          vx = dx * 5.2;
+          vy = dy * 6.2;
+        }
+
+        const speed = Math.hypot(vx, vy);
+        const minSpeed = 280;
+        if (speed < minSpeed || vy > -160) {
+          return { valid: false, vx: 0, vy: 0 };
+        }
+
+        if (speed > world.maxSpeed) {
+          const scale = world.maxSpeed / speed;
+          vx *= scale;
+          vy *= scale;
+        }
+        // Keep shots traveling forward toward the basket
+        vx = Math.max(120, vx);
+
+        return { valid: true, vx, vy };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state.roundOver || state.ball.inFlight) return;
+        SoundFX.init();
+        const pt = getCanvasPoint(e);
+        state.aim.dragging = true;
+        state.aim.startX = pt.x;
+        state.aim.startY = pt.y;
+        state.aim.currX = pt.x;
+        state.aim.currY = pt.y;
+        state.aim.valid = false;
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!state.aim.dragging) return;
+        const pt = getCanvasPoint(e);
+        state.aim.currX = pt.x;
+        state.aim.currY = pt.y;
+        const dx = pt.x - state.aim.startX;
+        const dy = pt.y - state.aim.startY;
+        const result = computeLaunchVelocity(dx, dy);
+        state.aim.valid = result.valid;
+        state.aim.launchVx = result.vx;
+        state.aim.launchVy = result.vy;
+      });
+
+      function releaseShot() {
+        if (!state.aim.dragging) return;
+        state.aim.dragging = false;
+        if (state.aim.valid && !state.ball.inFlight && !state.roundOver) {
+          if (!state.hasInteracted) {
+            state.hasInteracted = true;
+            hintPill.classList.add('hidden');
+          }
+          state.ball.inFlight = true;
+          state.ball.vx = state.aim.launchVx;
+          state.ball.vy = state.aim.launchVy;
+          state.ball.spin = -6.5; // Natural backspin
+          state.attempts += 1;
+          updateHUD();
+          SoundFX.playShoot();
+        }
+        state.aim.valid = false;
+      }
+
+      canvas.addEventListener('pointerup', releaseShot);
+      canvas.addEventListener('pointercancel', () => {
+        state.aim.dragging = false;
+        state.aim.valid = false;
+      });
+
+      // --- Physics Step ---
+      function collideCircle(cx, cy, cr, restitution = 0.62) {
+        const b = state.ball;
+        const dx = b.x - cx;
+        const dy = b.y - cy;
+        const dist = Math.hypot(dx, dy);
+        const minDist = world.ballRadius + cr;
+        if (dist < minDist && dist > 0.0001) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          const overlap = minDist - dist;
+          b.x += nx * overlap;
+          b.y += ny * overlap;
+
+          const vn = b.vx * nx + b.vy * ny;
+          if (vn < 0) {
+            b.vx -= (1 + restitution) * vn * nx;
+            b.vy -= (1 + restitution) * vn * ny;
+            // Subtle tangential damping
+            b.vx *= 0.94;
+            b.vy *= 0.96;
+            b.hitRim = true;
+            state.netSwingVel += nx * 1.4;
+            SoundFX.playRim(Math.abs(vn) / 600);
+          }
+        }
+      }
+
+      function stepPhysics(dt) {
+        // Spring animation for the net
+        const springK = 38;
+        const damping = 4.2;
+        state.netSwingVel += (-springK * state.netSwing - damping * state.netSwingVel) * dt;
+        state.netSwing += state.netSwingVel * dt;
+
+        // Floating popups
+        for (let i = state.popups.length - 1; i >= 0; i--) {
+          const p = state.popups[i];
+          p.y += p.vy * dt;
+          p.vy *= 0.95;
+          p.life -= dt;
+          if (p.life <= 0) state.popups.splice(i, 1);
+        }
+
+        // Burst particles
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.vy += 420 * dt;
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) state.particles.splice(i, 1);
+        }
+
+        const b = state.ball;
+        if (!b.inFlight) return;
+
+        b.flightTime += dt;
+        b.prevY = b.y;
+
+        // Sub-step integration for crisp rim/backboard collisions
+        const subSteps = 3;
+        const subDt = dt / subSteps;
+
+        for (let s = 0; s < subSteps; s++) {
+          b.prevY = b.y;
+          b.vy += GRAVITY * subDt;
+          b.x += b.vx * subDt;
+          b.y += b.vy * subDt;
+          b.angle += b.spin * subDt;
+
+          // Backboard collision
+          if (
+            b.y + world.ballRadius > world.backboardTop &&
+            b.y - world.ballRadius < world.backboardBottom &&
+            b.x + world.ballRadius > world.backboardX &&
+            b.x - world.ballRadius < world.backboardX + 12
+          ) {
+            if (b.vx > 0 && b.x < world.backboardX + 4) {
+              b.x = world.backboardX - world.ballRadius;
+              b.vx = -Math.abs(b.vx) * 0.58;
+              b.vy *= 0.92;
+              b.hitBackboard = true;
+              SoundFX.playBackboard();
+            } else if (b.vx < 0) {
+              b.x = world.backboardX + 12 + world.ballRadius;
+              b.vx = Math.abs(b.vx) * 0.5;
+            }
+          }
+
+          // Front & Back Rim circular colliders
+          collideCircle(world.rimFrontX, world.rimY, world.rimThickness, 0.58);
+          collideCircle(world.rimBackX, world.rimY, world.rimThickness, 0.58);
+
+          // Check clean passage through hoop plane (moving downward)
+          if (
+            !b.scored &&
+            b.vy > 0 &&
+            b.prevY <= world.rimY &&
+            b.y >= world.rimY &&
+            b.x > world.rimFrontX + 4 &&
+            b.x < world.rimBackX - 4
+          ) {
+            b.scored = true;
+            state.made += 1;
+            state.streak += 1;
+            if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+
+            const isSwish = !b.hitRim && !b.hitBackboard;
+            const pts = isSwish ? 3 : 2;
+            state.score += pts;
+
+            state.netSwingVel += 7.5;
+            b.vx *= 0.35; // Net slows ball down slightly
+            b.vy *= 0.65;
+
+            const midX = (world.rimFrontX + world.rimBackX) / 2;
+            if (isSwish) {
+              spawnPopup('CURAT! +3', midX, world.rimY - 38, '#FF5E1A', 1.15);
+              spawnBurst(midX, world.rimY + 18, '#FF5E1A');
+            } else {
+              spawnPopup('COȘ! +2', midX, world.rimY - 38, '#059669', 1.05);
+              spawnBurst(midX, world.rimY + 18, '#059669');
+            }
+
+            if (state.streak >= 2) {
+              spawnPopup(`SERIE x${state.streak}`, midX, world.rimY - 72, '#0A1628', 0.92);
+            }
+
+            SoundFX.playSwish();
+            updateHUD();
+          }
+
+          // Floor bounce
+          if (b.y + world.ballRadius > world.floorY) {
+            b.y = world.floorY - world.ballRadius;
+            b.vy = -Math.abs(b.vy) * 0.56;
+            b.vx *= 0.84;
+            b.spin *= 0.8;
+            if (Math.abs(b.vy) > 90) {
+              SoundFX.playBackboard();
+            }
+          }
+        }
+
+        // End shot if out of bounds or settled
+        const outOfBounds = b.x - world.ballRadius > viewW + 40 || b.x + world.ballRadius < -40;
+        const settled = Math.abs(b.vy) < 40 && b.y + world.ballRadius >= world.floorY - 2;
+        if (settled || b.scored) {
+          b.settleTimer += dt;
+        }
+
+        if (outOfBounds || b.flightTime > 4.2 || (b.scored && b.settleTimer > 0.72) || (settled && b.settleTimer > 0.45)) {
+          finishShot();
+        }
+      }
+
+      // --- Rendering ---
+      function drawCourtBackground() {
+        ctx.fillStyle = '#F8FAFC';
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        // Subtle geometric basketball court markings
+        ctx.save();
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.lineWidth = 2;
+
+        // Baseline & floor stripe
+        ctx.fillStyle = '#F1F5F9';
+        ctx.fillRect(0, world.floorY, viewW, viewH - world.floorY);
+        ctx.beginPath();
+        ctx.moveTo(0, world.floorY);
+        ctx.lineTo(viewW, world.floorY);
+        ctx.stroke();
+
+        // Free-throw key arc (background decorative watermark)
+        ctx.beginPath();
+        ctx.arc(world.ballStartX, world.floorY, Math.min(180, viewW * 0.28), Math.PI, Math.PI * 2);
+        ctx.stroke();
+
+        // Three-point hint arc near backboard
+        ctx.beginPath();
+        ctx.arc(world.backboardX - 40, world.floorY, Math.min(340, viewW * 0.48), Math.PI, Math.PI * 1.48);
+        ctx.stroke();
+
+        // Subtle free-throw line marker under ball
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(world.ballStartX - 28, world.floorY + 2);
+        ctx.lineTo(world.ballStartX + 28, world.floorY + 2);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawHoopBackLayer() {
+        // Support Pole
+        ctx.fillStyle = '#0A1628';
+        ctx.fillRect(world.poleX - 7, world.rimY - 12, 14, world.floorY - (world.rimY - 12));
+
+        // Pole mounting arm
+        ctx.fillRect(world.backboardX + 6, world.rimY - 12, world.poleX - world.backboardX, 12);
+
+        // Base pad at bottom of pole
+        ctx.fillStyle = '#1E293B';
+        ctx.beginPath();
+        ctx.roundRect(world.poleX - 18, world.floorY - 46, 36, 46, [8, 8, 0, 0]);
+        ctx.fill();
+
+        // Backboard frame
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#0A1628';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(world.backboardX, world.backboardTop, 10, world.backboardBottom - world.backboardTop, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Shooter's square indicator on backboard
+        ctx.fillStyle = '#FF5E1A';
+        ctx.fillRect(world.backboardX + 1, world.rimY - 34, 8, 34);
+
+        // Rim connector bracket
+        ctx.fillStyle = '#0A1628';
+        ctx.fillRect(world.rimBackX, world.rimY - 4, world.backboardX - world.rimBackX + 2, 8);
+      }
+
+      function drawNet() {
+        const netHeight = viewW < 560 ? 50 : 62;
+        const bottomHalf = world.rimWidth * 0.28;
+        const cx = (world.rimFrontX + world.rimBackX) / 2;
+        const sway = state.netSwing * 4;
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(10, 22, 40, 0.32)';
+        ctx.lineWidth = 1.8;
+
+        const strands = 6;
+        for (let i = 0; i <= strands; i++) {
+          const t = i / strands;
+          const topX = world.rimFrontX + t * world.rimWidth;
+          const botX = cx - bottomHalf + t * (bottomHalf * 2) + sway;
+
+          // Left-to-right cross mesh
+          ctx.beginPath();
+          ctx.moveTo(topX, world.rimY + 2);
+          ctx.quadraticCurveTo(
+            (topX + botX) / 2 + sway * 0.45,
+            world.rimY + netHeight * 0.52,
+            botX,
+            world.rimY + netHeight
+          );
+          ctx.stroke();
+        }
+
+        // Horizontal diamond rows
+        for (let r = 1; r <= 3; r++) {
+          const f = r / 3.5;
+          const y = world.rimY + f * netHeight;
+          const lx = world.rimFrontX + (cx - bottomHalf - world.rimFrontX) * f + sway * f;
+          const rx = world.rimBackX + (cx + bottomHalf - world.rimBackX) * f + sway * f;
+          ctx.beginPath();
+          ctx.moveTo(lx, y);
+          ctx.lineTo(rx, y);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function drawRimFrontLayer() {
+        ctx.save();
+        // Orange Rim Bar
+        ctx.strokeStyle = '#FF5E1A';
+        ctx.lineWidth = world.rimThickness * 1.45;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(world.rimFrontX, world.rimY);
+        ctx.lineTo(world.rimBackX, world.rimY);
+        ctx.stroke();
+
+        // Crisp subtle top highlight
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(world.rimFrontX + 2, world.rimY - 2);
+        ctx.lineTo(world.rimBackX - 2, world.rimY - 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawTrajectoryPreview() {
+        if (!state.aim.dragging || !state.aim.valid || state.ball.inFlight) return;
+        ctx.save();
+        const dots = 15;
+        const stepT = 0.055;
+        for (let i = 1; i <= dots; i++) {
+          const t = i * stepT;
+          const x = world.ballStartX + state.aim.launchVx * t;
+          const y = world.ballStartY + state.aim.launchVy * t + 0.5 * GRAVITY * t * t;
+          if (y > world.floorY) break;
+
+          const alpha = 1 - i / (dots + 2);
+          ctx.fillStyle = `rgba(10, 22, 40, ${alpha * 0.55})`;
+          ctx.beginPath();
+          ctx.arc(x, y, Math.max(2.2, 4.8 - i * 0.16), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawBall() {
+        const b = state.ball;
+        const r = world.ballRadius;
+
+        // Soft floor shadow
+        const heightRatio = Math.max(0.25, 1 - (world.floorY - b.y) / (world.floorY * 1.1));
+        ctx.save();
+        ctx.fillStyle = `rgba(10, 22, 40, ${0.14 * heightRatio})`;
+        ctx.beginPath();
+        ctx.ellipse(b.x, world.floorY + 2, r * heightRatio * 1.08, 4.5 * heightRatio, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Basketball body
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(b.angle);
+
+        const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.12, 0, 0, r);
+        grad.addColorStop(0, '#FF8042');
+        grad.addColorStop(0.6, '#FF5E1A');
+        grad.addColorStop(1, '#CC3E05');
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp Navy basketball seams
+        ctx.strokeStyle = '#0A1628';
+        ctx.lineWidth = 1.7;
+        ctx.beginPath();
+        ctx.arc(0, 0, r - 0.8, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(-r, 0);
+        ctx.lineTo(r, 0);
+        ctx.moveTo(0, -r);
+        ctx.lineTo(0, r);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(-r * 0.95, 0, r * 0.72, -Math.PI * 0.38, Math.PI * 0.38);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(r * 0.95, 0, r * 0.72, Math.PI * 0.62, Math.PI * 1.38);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawParticlesAndPopups() {
+        // Particles
+        for (const pt of state.particles) {
+          const alpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Floating feedback text
+        for (const p of state.popups) {
+          const alpha = Math.min(1, (p.life / p.maxLife) * 1.4);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.font = `900 ${Math.round(20 * p.scale)}px Inter, system-ui, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.strokeText(p.text, p.x, p.y);
+          ctx.fillStyle = p.color;
+          ctx.fillText(p.text, p.x, p.y);
+          ctx.restore();
+        }
+      }
+
+      function render() {
+        drawCourtBackground();
+        drawTrajectoryPreview();
+        drawHoopBackLayer();
+        drawNet();
+        drawBall();
+        drawRimFrontLayer();
+        drawParticlesAndPopups();
+      }
+
+      // --- Main 60fps Loop ---
+      let lastTime = 0;
+      function loop(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const dt = Math.min(0.032, (timestamp - lastTime) / 1000);
+        lastTime = timestamp;
+
+        stepPhysics(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('resize', updateLayout);
+      window.addEventListener('load', () => {
+        updateLayout();
+        updateHUD();
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>
