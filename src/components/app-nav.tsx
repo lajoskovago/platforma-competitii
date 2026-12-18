@@ -24,6 +24,7 @@ import {
   Newspaper,
   Shirt,
   Trophy,
+  TrendingUp,
   UserCog,
   Users,
   Wallet,
@@ -52,6 +53,7 @@ const ICONS = {
   practice: ClipboardList,
   quiz: GraduationCap,
   feedback: MessageSquarePlus,
+  stats: TrendingUp,
 } satisfies Record<string, LucideIcon>;
 
 /** Sidebar sections on computers, in this order ("account" is pinned at the bottom). */

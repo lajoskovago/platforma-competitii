@@ -2311,6 +2311,9 @@ isOneToOne: false
 "open_scoresheet":
 { Args: { "p_game_id": string,"p_period_minutes"?: number }; Returns: string
                            },
+"owner_stats":
+{ Args: { "p_since": string }; Returns: Json
+                           },
 "profile_region":
 { Args: { "p_user_id": string }; Returns: Database["public"]['Enums']["region"]
                            },
