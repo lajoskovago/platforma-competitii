@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Blochează aruncarea — FiveCourt</title>
+<style>
+  :root { --bg:#F8FAFC; --surface:#FFFFFF; --navy:#0A1628; --orange:#FF5E1A; --border:#E2E8F0; --muted:#64748B; --red:#DC2626; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--navy); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; overflow:hidden; }
+  .app { max-width:560px; height:100dvh; margin:0 auto; display:flex; flex-direction:column; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 14px; background:var(--surface); border-bottom:1px solid var(--border); }
+  .brand { font-weight:800; font-size:16px; letter-spacing:-0.02em; }
+  .brand span { color:var(--orange); }
+  .stats { display:flex; gap:8px; font-variant-numeric:tabular-nums; font-size:14px; font-weight:700; }
+  .pill { background:var(--bg); border:1px solid var(--border); padding:4px 10px; border-radius:999px; }
+  .pill.hot { background:rgba(255,94,26,0.12); border-color:var(--orange); color:var(--orange); }
+  .stage { position:relative; flex:1; min-height:0; margin:8px; border:1px solid var(--border); border-radius:16px; overflow:hidden; background:var(--surface); touch-action:none; }
+  canvas { display:block; width:100%; height:100%; touch-action:none; cursor:pointer; }
+  .overlay { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:20px; text-align:center; background:rgba(255,255,255,0.94); }
+  .overlay.hidden { display:none; }
+  .overlay h2 { margin:0; font-size:24px; }
+  .overlay p { margin:0; max-width:300px; color:var(--muted); font-size:14px; line-height:1.4; }
+  .big { font-size:44px; font-weight:900; color:var(--orange); font-variant-numeric:tabular-nums; }
+  .btn { min-height:48px; padding:0 28px; border:none; border-radius:12px; font-size:16px; font-weight:800; cursor:pointer; }
+  .btn.primary { background:var(--orange); color:#fff; box-shadow:0 4px 12px rgba(255,94,26,0.3); }
+  .btn.secondary { background:var(--navy); color:#fff; font-size:14px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">Five<span>Court</span> Blocaje</div>
+    <div class="stats">
+      <div class="pill hot" id="scorePill">0 blocaje</div>
+      <div class="pill" id="livesPill">❤️❤️❤️</div>
+    </div>
+  </header>
+  <div class="stage" id="stage">
+    <canvas id="c"></canvas>
+    <div class="overlay" id="startOverlay">
+      <h2>Blochează aruncarea</h2>
+      <p>Atinge mingea înainte să ajungă la coș. Fiecare blocaj e un punct; la 3 coșuri primite jocul se termină. Aruncările vin tot mai repede!</p>
+      <p id="startBest">Record: 0</p>
+      <button class="btn primary" id="startBtn">Începe</button>
+    </div>
+    <div class="overlay hidden" id="endOverlay">
+      <h2>Ai primit 3 coșuri!</h2>
+      <div class="big" id="finalScore">0</div>
+      <p id="endBest">Record: 0</p>
+      <button class="btn primary" id="retryBtn">Joacă din nou</button>
+      <button class="btn secondary" id="shareBtn">Provoacă-ți prietenii pe WhatsApp</button>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('c'), ctx = canvas.getContext('2d'), stage = document.getElementById('stage');
+  const scorePill = document.getElementById('scorePill'), livesPill = document.getElementById('livesPill');
+  const startOverlay = document.getElementById('startOverlay'), endOverlay = document.getElementById('endOverlay');
+  const BEST_KEY = 'fc_best_blocaje';
+  let w = 360, h = 560, running = false, last = 0;
+  let score = 0, lives = 3, shots = [], fx = [], spawnIn = 0, elapsed = 0;
+
+  const best = () => Number(localStorage.getItem(BEST_KEY) || 0);
+  document.getElementById('startBest').textContent = 'Record: ' + best();
+
+  function resize() {
+    const r = stage.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = r.width; h = r.height;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize); resize();
+
+  const hoop = () => ({ x: w / 2, y: Math.max(80, h * 0.16) });
+
+  // a shot: from a random spot near the bottom, along an arc, into the hoop
+  function spawn() {
+    const hp = hoop();
+    const sx = w * (0.1 + Math.random() * 0.8), sy = h - 40 - Math.random() * h * 0.2;
+    const dur = Math.max(0.85, 2.1 - elapsed * 0.018) * (0.85 + Math.random() * 0.3);
+    shots.push({ sx, sy, ex: hp.x + (Math.random() - 0.5) * 10, ey: hp.y, t: 0, dur, peak: 60 + Math.random() * h * 0.18, x: sx, y: sy });
+  }
+
+  function start() {
+    score = 0; lives = 3; shots = []; fx = []; spawnIn = 0.4; elapsed = 0;
+    running = true; last = performance.now();
+    startOverlay.classList.add('hidden'); endOverlay.classList.add('hidden');
+    updateHud();
+    requestAnimationFrame(loop);
+  }
+
+  function updateHud() {
+    scorePill.textContent = score + (score === 1 ? ' blocaj' : ' blocaje');
+    livesPill.textContent = '❤️'.repeat(lives) + '🤍'.repeat(3 - lives);
+  }
+
+  function end() {
+    running = false;
+    const b = Math.max(score, best());
+    localStorage.setItem(BEST_KEY, String(b));
+    document.getElementById('finalScore').textContent = score;
+    document.getElementById('endBest').textContent = score >= b && score > 0 ? 'Record nou! 🔥' : 'Record: ' + b;
+    document.getElementById('startBest').textContent = 'Record: ' + b;
+    endOverlay.classList.remove('hidden');
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!running) return;
+    const r = canvas.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    // generous touch area: the closest ball within reach
+    let hit = -1, bestD = 46;
+    shots.forEach((s, i) => { const d = Math.hypot(s.x - x, s.y - y); if (d < bestD) { bestD = d; hit = i; } });
+    if (hit >= 0) {
+      const s = shots[hit];
+      shots.splice(hit, 1);
+      score++; updateHud();
+      fx.push({ x: s.x, y: s.y, text: 'BLOCAJ!', color: '#FF5E1A', life: 0.7 });
+    } else {
+      fx.push({ x, y, text: '✕', color: '#94A3B8', life: 0.35 });
+    }
+  });
+
+  function loop(ts) {
+    if (!running) return;
+    const dt = Math.min(0.033, (ts - last) / 1000); last = ts;
+    elapsed += dt;
+    spawnIn -= dt;
+    if (spawnIn <= 0) {
+      spawn();
+      // more shots at once as time goes on
+      if (elapsed > 25 && Math.random() < 0.35) spawn();
+      spawnIn = Math.max(0.45, 1.5 - elapsed * 0.02);
+    }
+    for (let i = shots.length - 1; i >= 0; i--) {
+      const s = shots[i];
+      s.t += dt / s.dur;
+      const p = Math.min(1, s.t);
+      s.x = s.sx + (s.ex - s.sx) * p;
+      s.y = s.sy + (s.ey - s.sy) * p - Math.sin(p * Math.PI) * s.peak;
+      if (p >= 1) {
+        shots.splice(i, 1);
+        lives--; updateHud();
+        fx.push({ x: s.ex, y: s.ey + 30, text: 'COȘ!', color: '#DC2626', life: 0.7 });
+        if (lives <= 0) { draw(); return end(); }
+      }
+    }
+    fx.forEach((f) => { f.life -= dt; f.y -= 30 * dt; });
+    fx = fx.filter((f) => f.life > 0);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function draw() {
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, w, h);
+    const hp = hoop();
+    // key and three-point line, seen from the court
+    ctx.strokeStyle = '#E2E8F0'; ctx.lineWidth = 2.5;
+    ctx.strokeRect(hp.x - w * 0.17, hp.y - 30, w * 0.34, h * 0.42);
+    ctx.beginPath(); ctx.arc(hp.x, hp.y + h * 0.42 - 30, w * 0.17, 0, Math.PI); ctx.stroke();
+    ctx.beginPath(); ctx.arc(hp.x, hp.y - 30, Math.min(w * 0.46, h * 0.62), 0.12 * Math.PI, 0.88 * Math.PI); ctx.stroke();
+    // backboard and rim
+    ctx.fillStyle = '#0A1628'; ctx.fillRect(hp.x - 44, hp.y - 40, 88, 6);
+    ctx.strokeStyle = '#FF5E1A'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(hp.x, hp.y, 15, 0, Math.PI * 2); ctx.stroke();
+    // shots, with a faint trail toward the hoop
+    shots.forEach((s) => {
+      const danger = Math.min(1, s.t);
+      ctx.strokeStyle = `rgba(255,94,26,${0.08 + danger * 0.2})`; ctx.lineWidth = 2; ctx.setLineDash([4, 6]);
+      ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.ex, s.ey); ctx.stroke(); ctx.setLineDash([]);
+      const r = 14 + Math.sin(Math.min(1, s.t) * Math.PI) * 6;
+      ctx.fillStyle = '#FF5E1A'; ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#0A1628'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(s.x, s.y, r - 0.8, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(s.x - r, s.y); ctx.lineTo(s.x + r, s.y); ctx.moveTo(s.x, s.y - r); ctx.lineTo(s.x, s.y + r); ctx.stroke();
+    });
+    fx.forEach((f) => {
+      ctx.globalAlpha = Math.min(1, f.life * 2);
+      ctx.fillStyle = f.color; ctx.font = '900 22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(f.text, f.x, f.y);
+      ctx.globalAlpha = 1;
+    });
+  }
+
+  document.getElementById('startBtn').onclick = start;
+  document.getElementById('retryBtn').onclick = start;
+  document.getElementById('shareBtn').onclick = () => {
+    const url = location.origin + '/jocuri/blocheaza-aruncarea';
+    const text = `🏀 Am făcut ${score} blocaje la Blochează aruncarea pe FiveCourt. Poți mai mult?\n${url}`;
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  };
+  draw();
+})();
+</script>
+</body>
+</html>

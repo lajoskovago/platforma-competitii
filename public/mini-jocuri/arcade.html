@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Mini-jocuri — FiveCourt</title>
+<style>
+  :root { --bg:#F8FAFC; --surface:#FFFFFF; --navy:#0A1628; --orange:#FF5E1A; --border:#E2E8F0; --muted:#64748B; --green:#16A34A; --red:#DC2626; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--navy); touch-action:manipulation; }
+  .wrap { max-width:560px; margin:0 auto; min-height:100dvh; display:flex; flex-direction:column; }
+  header { padding:12px 16px; background:var(--surface); border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+  .brand { font-weight:900; font-size:18px; } .brand span { color:var(--orange); }
+  nav { display:flex; gap:6px; padding:10px 12px; overflow-x:auto; background:var(--surface); border-bottom:1px solid var(--border); }
+  .tab { flex:0 0 auto; padding:8px 14px; border-radius:999px; border:1px solid var(--border); background:var(--bg); font-weight:700; font-size:13px; cursor:pointer; color:var(--navy); }
+  .tab.active { background:var(--navy); color:#fff; border-color:var(--navy); }
+  main { flex:1; padding:16px; display:flex; flex-direction:column; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:20px; text-align:center; display:flex; flex-direction:column; gap:14px; flex:1; justify-content:center; }
+  .big-btn { width:100%; min-height:60px; border:none; border-radius:14px; background:var(--orange); color:#fff; font-size:18px; font-weight:800; cursor:pointer; }
+  .big-btn:active { transform:scale(0.98); }
+  .clock { font-size:56px; font-weight:900; font-variant-numeric:tabular-nums; letter-spacing:-0.03em; }
+  .lanes { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .lane { min-height:92px; border-radius:14px; border:2px solid var(--border); background:var(--bg); font-weight:800; font-size:14px; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; }
+  .lane.open { border-color:var(--green); background:rgba(22,163,74,0.1); color:var(--green); }
+  .lane.blocked { border-color:var(--red); background:rgba(220,38,38,0.08); color:var(--red); }
+  canvas { width:100%; height:300px; background:var(--bg); border-radius:12px; border:1px solid var(--border); touch-action:none; }
+  .meta { color:var(--muted); font-size:14px; }
+  /* opened for one game (#buzzer, #rebound, #pass): the site lists the games, so no tabs */
+  body.solo nav { display:none; }
+  .share { display:none; margin:0 16px 16px; min-height:48px; border:none; border-radius:14px; background:var(--navy); color:#fff; font-size:15px; font-weight:700; cursor:pointer; }
+  .share.show { display:block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">Five<span>Court</span> <span id="gameName" style="color:var(--navy)">Arcade</span></div>
+    <div class="meta" id="bestLabel">Record: 0</div>
+  </header>
+  <nav>
+    <button class="tab active" data-game="buzzer">Ultima secundă</button>
+    <button class="tab" data-game="rebound">Prinde recuperarea</button>
+    <button class="tab" data-game="pass">Pasa la omul liber</button>
+  </nav>
+  <main id="stage"></main>
+  <button class="share" id="shareBtn" type="button">Provoacă-ți prietenii pe WhatsApp</button>
+</div>
+<script>
+const stage = document.getElementById('stage');
+const bestLabel = document.getElementById('bestLabel');
+let activeGame = 'buzzer', cleanup = null, lastScore = 0;
+const NAMES = { buzzer: 'Ultima secundă', rebound: 'Prinde recuperarea', pass: 'Pasa la omul liber' };
+const SLUGS = { buzzer: 'ultima-secunda', rebound: 'prinde-recuperarea', pass: 'pasa-la-omul-liber' };
+const shareBtn = document.getElementById('shareBtn');
+shareBtn.onclick = () => {
+  const url = location.origin + '/jocuri/' + SLUGS[activeGame];
+  const text = `🏀 Am făcut ${lastScore} puncte la ${NAMES[activeGame]} pe FiveCourt. Poți mai mult?\n${url}`;
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+};
+
+function setBest(game, val) {
+  const k = 'fc_best_' + game;
+  const best = Math.max(val, Number(localStorage.getItem(k) || 0));
+  localStorage.setItem(k, String(best));
+  bestLabel.textContent = 'Record: ' + best;
+  lastScore = val;
+  shareBtn.classList.add('show');
+}
+
+function showBest(game) {
+  bestLabel.textContent = 'Record: ' + Number(localStorage.getItem('fc_best_' + game) || 0);
+}
+
+function renderBuzzer() {
+  let running = false, t = 24.0, raf = 0, last = 0;
+  stage.innerHTML = `<div class="card">
+    <div class="meta">Oprește ceasul de atac cât mai aproape de <strong>0,3 s</strong>.<br/>Sub 5 secunde ceasul nu se mai vede!</div>
+    <div class="clock" id="bClock">24.0</div>
+    <div class="meta" id="bMsg">Apasă START ca să pornească ceasul</div>
+    <button class="big-btn" id="bBtn">START</button>
+  </div>`;
+  const clk = document.getElementById('bClock'), msg = document.getElementById('bMsg'), btn = document.getElementById('bBtn');
+  function tick(ts) {
+    if (!running) return;
+    const dt = (ts - last) / 1000; last = ts;
+    t = Math.max(0, t - dt * 2.2);
+    clk.textContent = t > 5.0 ? t.toFixed(1) : '?.?';
+    clk.style.opacity = t > 5.0 ? '1' : '0.25';
+    if (t <= 0) {
+      running = false; clk.style.opacity = '1'; clk.textContent = '0.0';
+      msg.textContent = 'Sirena! Încălcarea regulii de 24 de secunde (0 puncte).'; btn.textContent = 'ÎNCEARCĂ DIN NOU';
+      setBest('buzzer', 0); return;
+    }
+    raf = requestAnimationFrame(tick);
+  }
+  btn.onclick = () => {
+    if (!running) {
+      running = true; t = 24.0; last = performance.now();
+      btn.textContent = 'ARUNCĂ!'; msg.textContent = 'Așteaptă ultima secundă...';
+      raf = requestAnimationFrame(tick);
+    } else {
+      running = false; cancelAnimationFrame(raf);
+      clk.style.opacity = '1'; clk.textContent = t.toFixed(2);
+      const err = Math.abs(t - 0.30);
+      const pts = Math.max(0, Math.round(100 - err * 45));
+      msg.textContent = `Ai aruncat la ${t.toFixed(2)} s — ${pts} puncte`;
+      btn.textContent = 'JOACĂ DIN NOU'; setBest('buzzer', pts);
+    }
+  };
+  return () => cancelAnimationFrame(raf);
+}
+
+function renderRebound() {
+  stage.innerHTML = `<div class="card">
+    <div class="meta">Mișcă degetul stânga-dreapta pe teren ca să prinzi recuperările. 3 mingi scăpate = joc terminat.</div>
+    <canvas id="rc" width="420" height="280"></canvas>
+    <div class="meta" id="rHud">Puncte: 0 | Scăpate: 0/3</div>
+    <button class="big-btn" id="rStart">START</button>
+  </div>`;
+  const c = document.getElementById('rc'), ctx = c.getContext('2d');
+  const hud = document.getElementById('rHud'), btn = document.getElementById('rStart');
+  let px = 210, score = 0, misses = 0, balls = [], running = false, raf = 0;
+
+  c.addEventListener('pointermove', (e) => {
+    const rect = c.getBoundingClientRect();
+    px = Math.max(28, Math.min(c.width - 28, (e.clientX - rect.left) * (c.width / rect.width)));
+  });
+
+  function loop() {
+    if (!running) return;
+    ctx.clearRect(0, 0, c.width, c.height);
+    if (Math.random() < 0.03) balls.push({ x: 30 + Math.random() * (c.width - 60), y: 10, vy: 2.2 + Math.random() * 1.8 });
+    balls.forEach(b => b.y += b.vy);
+    for (let i = balls.length - 1; i >= 0; i--) {
+      const b = balls[i];
+      if (b.y > c.height - 34 && Math.abs(b.x - px) < 34) { score++; balls.splice(i, 1); }
+      else if (b.y > c.height + 10) { misses++; balls.splice(i, 1); }
+    }
+    hud.textContent = `Puncte: ${score} | Scăpate: ${misses}/3`;
+    if (misses >= 3) { running = false; btn.textContent = 'JOACĂ DIN NOU'; setBest('rebound', score); return; }
+    ctx.fillStyle = '#0A1628'; ctx.fillRect(px - 28, c.height - 26, 56, 14);
+    balls.forEach(b => { ctx.beginPath(); ctx.arc(b.x, b.y, 11, 0, Math.PI * 2); ctx.fillStyle = '#FF5E1A'; ctx.fill(); });
+    raf = requestAnimationFrame(loop);
+  }
+  btn.onclick = () => { if (running) return; score = 0; misses = 0; balls = []; running = true; btn.textContent = 'ÎN JOC...'; loop(); };
+  return () => cancelAnimationFrame(raf);
+}
+
+function renderPass() {
+  let score = 0, running = false, timer = 5.0, openIdx = 1, intv = 0;
+  stage.innerHTML = `<div class="card">
+    <div class="meta">Pasează la coechipierul <strong>LIBER</strong> înainte de 5 secunde!</div>
+    <div class="clock" id="pClock">5.0</div>
+    <div class="lanes" id="pLanes">
+      <button class="lane" data-i="0">Aripă stânga</button>
+      <button class="lane" data-i="1">Centru</button>
+      <button class="lane" data-i="2">Aripă dreapta</button>
+    </div>
+    <div class="meta" id="pHud">Pase reușite: 0</div>
+    <button class="big-btn" id="pStart">START</button>
+  </div>`;
+  const clk = document.getElementById('pClock'), hud = document.getElementById('pHud'), btn = document.getElementById('pStart');
+  const lanes = Array.from(document.querySelectorAll('.lane'));
+  function nextPlay() {
+    openIdx = Math.floor(Math.random() * 3);
+    timer = Math.max(1.2, 5.0 - score * 0.25);
+    lanes.forEach((l, i) => {
+      l.className = 'lane ' + (i === openIdx ? 'open' : 'blocked');
+      l.textContent = i === openIdx ? 'LIBER ✓' : 'MARCAT ✕';
+    });
+  }
+  lanes.forEach((l, i) => l.onclick = () => {
+    if (!running) return;
+    if (i === openIdx) { score++; hud.textContent = 'Pase reușite: ' + score; nextPlay(); }
+    else { running = false; clearInterval(intv); hud.textContent = 'MINGE PIERDUTĂ! Total: ' + score; btn.textContent = 'JOACĂ DIN NOU'; setBest('pass', score); }
+  });
+  btn.onclick = () => {
+    score = 0; running = true; hud.textContent = 'Pase reușite: 0'; btn.textContent = 'ÎN JOC...';
+    nextPlay();
+    clearInterval(intv);
+    intv = setInterval(() => {
+      timer = Math.max(0, timer - 0.1); clk.textContent = timer.toFixed(1);
+      if (timer <= 0) { running = false; clearInterval(intv); hud.textContent = 'ÎNCĂLCAREA REGULII DE 5 SECUNDE! Total: ' + score; btn.textContent = 'JOACĂ DIN NOU'; setBest('pass', score); }
+    }, 100);
+  };
+  return () => clearInterval(intv);
+}
+
+function load(game) {
+  if (cleanup) cleanup();
+  activeGame = game; showBest(game);
+  shareBtn.classList.remove('show');
+  document.getElementById('gameName').textContent = NAMES[game];
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.game === game));
+  cleanup = game === 'buzzer' ? renderBuzzer() : game === 'rebound' ? renderRebound() : renderPass();
+}
+
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => load(t.dataset.game));
+// #buzzer / #rebound / #pass opens one game without the tabs (the site lists the games)
+const start = location.hash.slice(1);
+if (NAMES[start]) document.body.classList.add('solo');
+load(NAMES[start] ? start : 'buzzer');
+</script>
+</body>
+</html>

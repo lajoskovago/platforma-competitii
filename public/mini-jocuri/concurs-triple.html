@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Concursul de triple — FiveCourt</title>
+<style>
+  :root {
+    --bg: #F8FAFC;
+    --surface: #FFFFFF;
+    --navy: #0A1628;
+    --orange: #FF5E1A;
+    --orange-soft: rgba(255, 94, 26, 0.12);
+    --border: #E2E8F0;
+    --muted: #64748B;
+    --green: #16A34A;
+    --red: #DC2626;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); color: var(--navy);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden; touch-action: manipulation;
+  }
+  .app {
+    display: flex; flex-direction: column; height: 100dvh; max-width: 560px; margin: 0 auto;
+    background: var(--bg);
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--border);
+  }
+  .brand { font-weight: 800; font-size: 16px; letter-spacing: -0.02em; }
+  .brand span { color: var(--orange); }
+  .stats { display: flex; gap: 10px; font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 700; }
+  .pill { background: var(--bg); border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px; }
+  .pill.hot { background: var(--orange-soft); border-color: var(--orange); color: var(--orange); }
+  .canvas-wrap {
+    position: relative; flex: 1; display: flex; align-items: center; justify-content: center;
+    padding: 8px; overflow: hidden;
+  }
+  canvas {
+    width: 100%; height: 100%; max-height: 520px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 16px; display: block;
+    box-shadow: 0 4px 20px rgba(10, 22, 40, 0.05);
+  }
+  .controls {
+    padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+    background: var(--surface); border-top: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .rack-dots { display: flex; justify-content: center; gap: 8px; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .rack-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--border); transition: transform .2s; }
+  .rack-dot.active { background: var(--orange); transform: scale(1.25); }
+  .rack-dot.done { background: var(--navy); }
+  .btn-shoot {
+    width: 100%; min-height: 56px; border: none; border-radius: 14px;
+    background: var(--orange); color: #fff; font-size: 18px; font-weight: 800;
+    letter-spacing: 0.02em; cursor: pointer; box-shadow: 0 4px 12px rgba(255,94,26,0.3);
+  }
+  .btn-shoot:active { transform: scale(0.98); }
+  .overlay {
+    position: absolute; inset: 8px; border-radius: 16px;
+    background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(4px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 20px; text-align: center; gap: 12px;
+  }
+  .overlay.hidden { display: none; }
+  .overlay h2 { margin: 0; font-size: 24px; color: var(--navy); }
+  .overlay p { margin: 0; color: var(--muted); font-size: 14px; max-width: 300px; line-height: 1.4; }
+  .btn-group { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 4px 0; }
+  .chip {
+    padding: 8px 12px; border-radius: 10px; border: 1.5px solid var(--border);
+    background: var(--surface); color: var(--navy); font-weight: 700; font-size: 13px; cursor: pointer;
+  }
+  .chip.selected { border-color: var(--orange); background: var(--orange-soft); color: var(--orange); }
+  .btn-primary {
+    min-height: 48px; padding: 0 28px; border: none; border-radius: 12px;
+    background: var(--navy); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">Five<span>Court</span> Triple</div>
+    <div class="stats">
+      <div class="pill" id="timerPill">70.0s</div>
+      <div class="pill hot" id="scorePill">0 p</div>
+    </div>
+  </header>
+
+  <div class="canvas-wrap">
+    <canvas id="game"></canvas>
+
+    <div class="overlay" id="startOverlay">
+      <h2>Concursul de triple</h2>
+      <p>5 poziții pe linia de 3 puncte, vânt pe aripi și 2 aruncări bonus de departe. Alege poziția cu <strong>toate mingile bonus</strong> (2 p):</p>
+      <div class="btn-group" id="rackChoices">
+        <button class="chip" data-rack="0">Colț stânga</button>
+        <button class="chip" data-rack="1">Aripă stânga</button>
+        <button class="chip selected" data-rack="2">Centru</button>
+        <button class="chip" data-rack="3">Aripă dreapta</button>
+        <button class="chip" data-rack="4">Colț dreapta</button>
+      </div>
+      <button class="btn-primary" id="startBtn">Începe</button>
+    </div>
+
+    <div class="overlay hidden" id="endOverlay">
+      <h2 id="endTitle">Gata!</h2>
+      <div style="font-size:40px;font-weight:900;color:var(--orange);font-variant-numeric:tabular-nums;" id="finalScore">0</div>
+      <p id="endSummary">Record: 0 p</p>
+      <button class="btn-primary" id="retryBtn">Joacă din nou</button>
+      <button class="chip" id="shareBtn">Provoacă-ți prietenii pe WhatsApp</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="rack-dots" id="rackDots"></div>
+    <button class="btn-shoot" id="shootBtn">APASĂ CA SĂ ARUNCI</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const startOverlay = document.getElementById('startOverlay');
+  const endOverlay = document.getElementById('endOverlay');
+  const timerPill = document.getElementById('timerPill');
+  const scorePill = document.getElementById('scorePill');
+  const rackDotsEl = document.getElementById('rackDots');
+  const shootBtn = document.getElementById('shootBtn');
+
+  const STATIONS = [
+    { name: 'Colț stânga', x: 0.14, y: 0.80, meterSpeed: 1.55, wind: -0.06, zoneW: 0.17 },
+    { name: 'Aripă stânga', x: 0.23, y: 0.54, meterSpeed: 1.75, wind: 0.08,  zoneW: 0.15 },
+    { name: 'Centru',      x: 0.50, y: 0.42, meterSpeed: 1.95, wind: 0.0,   zoneW: 0.14 },
+    { name: 'Aripă dreapta', x: 0.77, y: 0.54, meterSpeed: 1.75, wind: -0.08, zoneW: 0.15 },
+    { name: 'Colț dreapta',x: 0.86, y: 0.80, meterSpeed: 1.55, wind: 0.06,  zoneW: 0.17 }
+  ];
+
+  let moneyRack = 2;
+  let state = 'idle'; // idle | playing | shooting | done
+  let score = 0, streak = 0, timeLeft = 70.0;
+  let rackIdx = 0, ballIdx = 0; // 5 racks * 5 balls + 2 starry deep balls
+  let meterPos = 0.1, meterDir = 1, shotAnim = null, feedback = null;
+  let playerX = STATIONS[0].x, playerY = STATIONS[0].y;
+  let lastTs = 0, audioCtx = null;
+
+  function beep(freq, dur, type = 'sine') {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+    } catch {}
+  }
+
+  function resize() {
+    const r = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = r.width * dpr;
+    canvas.height = r.height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  document.querySelectorAll('#rackChoices .chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#rackChoices .chip').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      moneyRack = Number(btn.dataset.rack);
+    });
+  });
+
+  function renderDots() {
+    rackDotsEl.innerHTML = '';
+    for (let i = 0; i < 6; i++) {
+      const d = document.createElement('div');
+      d.className = 'rack-dot' + (i < rackIdx ? ' done' : i === rackIdx ? ' active' : '');
+      rackDotsEl.appendChild(d);
+    }
+  }
+
+  function getCurrentBallType() {
+    if (rackIdx === 5) return 'star'; // 3 pts deep
+    if (rackIdx === moneyRack || ballIdx === 4) return 'money'; // 2 pts
+    return 'reg'; // 1 pt
+  }
+
+  function getStation() {
+    if (rackIdx === 5) {
+      return {
+        name: ballIdx === 0 ? 'De departe, stânga' : 'De departe, dreapta',
+        x: ballIdx === 0 ? 0.32 : 0.68,
+        y: 0.28, meterSpeed: 2.15, wind: 0.0, zoneW: 0.12
+      };
+    }
+    return STATIONS[rackIdx];
+  }
+
+  function startGame() {
+    score = 0; streak = 0; timeLeft = 70.0;
+    rackIdx = 0; ballIdx = 0; meterPos = 0.2; meterDir = 1;
+    shotAnim = null; feedback = null;
+    playerX = STATIONS[0].x; playerY = STATIONS[0].y;
+    state = 'playing';
+    startOverlay.classList.add('hidden');
+    endOverlay.classList.add('hidden');
+    scorePill.textContent = '0 p';
+    renderDots();
+  }
+
+  function finishGame() {
+    state = 'done';
+    const best = Math.max(score, Number(localStorage.getItem('fc_3pt_best') || 0));
+    localStorage.setItem('fc_3pt_best', String(best));
+    document.getElementById('finalScore').textContent = score + ' p';
+    document.getElementById('endSummary').textContent = 'Recordul tău: ' + best + ' p';
+    endOverlay.classList.remove('hidden');
+  }
+
+  function shoot() {
+    if (state !== 'playing') return;
+    const st = getStation();
+    const bType = getCurrentBallType();
+    const center = 0.5 + st.wind;
+    const dist = Math.abs(meterPos - center);
+    const make = dist <= st.zoneW * 0.5;
+    const pts = bType === 'star' ? 3 : bType === 'money' ? 2 : 1;
+
+    state = 'shooting';
+    shotAnim = {
+      t: 0, dur: 0.55, make, pts, bType,
+      sx: st.x, sy: st.y, ex: 0.5, ey: 0.80,
+      missOff: meterPos < center ? -0.09 : 0.09
+    };
+    beep(make ? 520 : 210, 0.12, make ? 'triangle' : 'sawtooth');
+  }
+
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('retryBtn').addEventListener('click', startGame);
+  document.getElementById('shareBtn').addEventListener('click', () =>
+    shareChallenge(`Am făcut ${score} puncte la Concursul de triple pe FiveCourt.`, 'concurs-triple'));
+  // Challenge friends: share the score on WhatsApp with a link back to the game page
+  function shareChallenge(text, slug) {
+    const url = location.origin + '/jocuri/' + slug;
+    window.open('https://wa.me/?text=' + encodeURIComponent('🏀 ' + text + ' Poți mai mult?\n' + url), '_blank', 'noopener');
+  }
+
+  shootBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); shoot(); });
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && state === 'playing') { e.preventDefault(); shoot(); }
+  });
+
+  function drawCourt(w, h) {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle court lines (bottom-up view: hoop near bottom-center? Better: hoop at top-center? Keep clear top-down!)
+    const hoopX = w * 0.5, hoopY = h * 0.82;
+    ctx.strokeStyle = '#E2E8F0';
+    ctx.lineWidth = 2.5;
+
+    // Key / paint
+    ctx.strokeRect(hoopX - w * 0.16, h * 0.56, w * 0.32, h * 0.34);
+
+    // 3-pt arc
+    ctx.beginPath();
+    ctx.arc(hoopX, hoopY, Math.min(w, h) * 0.42, Math.PI * 1.05, Math.PI * 1.95);
+    ctx.stroke();
+
+    // Hoop & backboard
+    ctx.strokeStyle = '#0A1628';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(hoopX - 28, hoopY + 14);
+    ctx.lineTo(hoopX + 28, hoopY + 14);
+    ctx.stroke();
+    ctx.strokeStyle = '#FF5E1A';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(hoopX, hoopY, 12, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  function loop(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0);
+    lastTs = ts;
+    const w = canvas.getBoundingClientRect().width;
+    const h = canvas.getBoundingClientRect().height;
+
+    if (state === 'playing' || state === 'shooting') {
+      timeLeft = Math.max(0, timeLeft - dt);
+      timerPill.textContent = timeLeft.toFixed(1) + 's';
+      if (timeLeft <= 0 && state !== 'shooting') finishGame();
+    }
+
+    const st = getStation();
+    playerX += (st.x - playerX) * Math.min(1, dt * 8);
+    playerY += (st.y - playerY) * Math.min(1, dt * 8);
+
+    if (state === 'playing') {
+      meterPos += meterDir * st.meterSpeed * dt;
+      if (meterPos >= 1) { meterPos = 1; meterDir = -1; }
+      if (meterPos <= 0) { meterPos = 0; meterDir = 1; }
+    }
+
+    drawCourt(w, h);
+
+    // Station markers
+    STATIONS.forEach((s, i) => {
+      ctx.beginPath();
+      ctx.arc(s.x * w, s.y * h, i === rackIdx ? 12 : 7, 0, Math.PI * 2);
+      ctx.fillStyle = i === rackIdx ? 'rgba(255,94,26,0.22)' : (i === moneyRack ? '#FEF3C7' : '#F1F5F9');
+      ctx.fill();
+      ctx.strokeStyle = i === rackIdx ? '#FF5E1A' : '#CBD5E1';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    });
+
+    // Player badge
+    ctx.beginPath();
+    ctx.arc(playerX * w, playerY * h, 14, 0, Math.PI * 2);
+    ctx.fillStyle = streak >= 3 ? '#FF5E1A' : '#0A1628';
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(streak >= 3 ? '🔥' : '5C', playerX * w, playerY * h);
+
+    // Wind indicator
+    if (state === 'playing' && st.wind !== 0) {
+      ctx.fillStyle = '#64748B';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText(st.wind > 0 ? 'VÂNT →' : '← VÂNT', w * 0.5, 22);
+    }
+
+    // Station label
+    if (state !== 'idle' && state !== 'done') {
+      ctx.fillStyle = '#0A1628';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(st.name + (getCurrentBallType() === 'money' ? ' • MINGE BONUS (2 p)' : getCurrentBallType() === 'star' ? ' • DE DEPARTE (3 p)' : ''), w * 0.5, h - 54);
+    }
+
+    // Shot meter bar
+    if (state === 'playing') {
+      const mw = w * 0.78, mh = 18, mx = (w - mw) / 2, my = h - 34;
+      ctx.fillStyle = '#E2E8F0';
+      ctx.beginPath(); ctx.roundRect(mx, my, mw, mh, 9); ctx.fill();
+
+      const center = 0.5 + st.wind;
+      const zx = mx + (center - st.zoneW * 0.5) * mw;
+      ctx.fillStyle = '#16A34A';
+      ctx.beginPath(); ctx.roundRect(zx, my, st.zoneW * mw, mh, 9); ctx.fill();
+
+      ctx.fillStyle = '#0A1628';
+      ctx.fillRect(mx + meterPos * mw - 3, my - 4, 6, mh + 8);
+    }
+
+    // Ball flight animation
+    if (shotAnim) {
+      shotAnim.t += dt / shotAnim.dur;
+      const p = Math.min(1, shotAnim.t);
+      const bx = (shotAnim.sx + ((shotAnim.make ? shotAnim.ex : shotAnim.ex + shotAnim.missOff) - shotAnim.sx) * p) * w;
+      const by = (shotAnim.sy + (shotAnim.ey - shotAnim.sy) * p - Math.sin(p * Math.PI) * 0.22) * h;
+      const r = 10 + Math.sin(p * Math.PI) * 7;
+      ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2);
+      ctx.fillStyle = shotAnim.bType === 'star' ? '#2563EB' : shotAnim.bType === 'money' ? '#0A1628' : '#FF5E1A';
+      ctx.fill();
+      ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2; ctx.stroke();
+
+      if (p >= 1) {
+        if (shotAnim.make) {
+          score += shotAnim.pts; streak++;
+          scorePill.textContent = score + ' p';
+          feedback = { text: '+' + shotAnim.pts + ' COȘ!', color: '#16A34A', life: 0.7 };
+          beep(780, 0.16, 'sine');
+        } else {
+          streak = 0;
+          feedback = { text: 'RATAT', color: '#DC2626', life: 0.6 };
+        }
+        shotAnim = null;
+        ballIdx++;
+        if (rackIdx < 5 && ballIdx >= 5) { rackIdx++; ballIdx = 0; renderDots(); }
+        else if (rackIdx === 5 && ballIdx >= 2) { finishGame(); return requestAnimationFrame(loop); }
+        state = timeLeft <= 0 ? 'done' : 'playing';
+        if (state === 'done') finishGame();
+      }
+    }
+
+    if (feedback) {
+      feedback.life -= dt;
+      ctx.fillStyle = feedback.color;
+      ctx.font = '900 24px sans-serif';
+      ctx.fillText(feedback.text, w * 0.5, h * 0.30 - (0.7 - feedback.life) * 20);
+      if (feedback.life <= 0) feedback = null;
+    }
+
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

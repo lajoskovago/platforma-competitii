@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Ceasul de 24 — FiveCourt</title>
+<style>
+  :root { --bg:#F8FAFC; --surface:#FFFFFF; --navy:#0A1628; --orange:#FF5E1A; --border:#E2E8F0; --muted:#64748B; --green:#16A34A; --red:#DC2626; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--navy); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; overflow:hidden; }
+  .app { max-width:560px; height:100dvh; margin:0 auto; display:flex; flex-direction:column; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 14px; background:var(--surface); border-bottom:1px solid var(--border); }
+  .brand { font-weight:800; font-size:16px; letter-spacing:-0.02em; }
+  .brand span { color:var(--orange); }
+  .stats { display:flex; gap:8px; font-variant-numeric:tabular-nums; font-size:14px; font-weight:700; }
+  .pill { background:var(--bg); border:1px solid var(--border); padding:4px 10px; border-radius:999px; }
+  .pill.hot { background:rgba(255,94,26,0.12); border-color:var(--orange); color:var(--orange); }
+  main { position:relative; flex:1; min-height:0; margin:8px; display:flex; flex-direction:column; gap:12px; padding:16px; background:var(--surface); border:1px solid var(--border); border-radius:16px; overflow:auto; }
+  .clock-wrap { display:flex; justify-content:center; }
+  .clock { min-width:150px; padding:6px 18px; border-radius:14px; background:#111827; color:#F87171; text-align:center;
+           font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace; font-size:64px; font-weight:800; line-height:1; font-variant-numeric:tabular-nums;
+           box-shadow: inset 0 0 0 3px #1F2937; text-shadow:0 0 12px rgba(248,113,113,0.55); }
+  .clock.low { color:#FBBF24; text-shadow:0 0 12px rgba(251,191,36,0.6); }
+  .bar { height:8px; border-radius:999px; background:var(--border); overflow:hidden; }
+  .bar > div { height:100%; background:var(--orange); width:100%; }
+  .situation { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; text-align:center; min-height:120px; }
+  .situation .icon { font-size:40px; }
+  .situation .text { font-size:19px; font-weight:700; line-height:1.35; max-width:420px; }
+  .feedback { min-height:40px; text-align:center; font-size:14px; font-weight:600; line-height:1.35; }
+  .feedback.ok { color:var(--green); } .feedback.bad { color:var(--red); }
+  .choices { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .choice { min-height:76px; border-radius:14px; border:2px solid var(--border); background:var(--bg); color:var(--navy); font-size:15px; font-weight:800; cursor:pointer;
+            display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; }
+  .choice span { font-size:26px; }
+  .choice:active { transform:scale(0.97); }
+  .choice:disabled { opacity:0.5; }
+  .overlay { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:20px; text-align:center; background:rgba(255,255,255,0.96); border-radius:16px; }
+  .overlay.hidden { display:none; }
+  .overlay h2 { margin:0; font-size:24px; }
+  .overlay p { margin:0; max-width:320px; color:var(--muted); font-size:14px; line-height:1.4; }
+  .big { font-size:44px; font-weight:900; color:var(--orange); font-variant-numeric:tabular-nums; }
+  .btn { min-height:48px; padding:0 28px; border:none; border-radius:12px; font-size:16px; font-weight:800; cursor:pointer; }
+  .btn.primary { background:var(--orange); color:#fff; box-shadow:0 4px 12px rgba(255,94,26,0.3); }
+  .btn.secondary { background:var(--navy); color:#fff; font-size:14px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">Five<span>Court</span> Ceasul de 24</div>
+    <div class="stats">
+      <div class="pill hot" id="scorePill">0 p</div>
+      <div class="pill" id="livesPill">❤️❤️❤️</div>
+    </div>
+  </header>
+  <main>
+    <div class="clock-wrap"><div class="clock" id="clock">24</div></div>
+    <div class="bar"><div id="barFill"></div></div>
+    <div class="situation">
+      <div class="icon" id="sitIcon">🏀</div>
+      <div class="text" id="sitText"></div>
+    </div>
+    <div class="feedback" id="feedback"></div>
+    <div class="choices">
+      <button class="choice" data-c="pass"><span>🤝</span>Pasează</button>
+      <button class="choice" data-c="drive"><span>⛹️</span>Pătrunde</button>
+      <button class="choice" data-c="shoot"><span>🎯</span>Aruncă</button>
+    </div>
+
+    <div class="overlay" id="startOverlay">
+      <h2>Ceasul de 24</h2>
+      <p>Ai 24 de secunde pentru fiecare atac. Citește faza și alege: pasezi, pătrunzi sau arunci? Cu cât decizi mai repede, cu atât mai multe puncte. 3 greșeli și jocul se termină.</p>
+      <p id="startBest">Record: 0 p</p>
+      <button class="btn primary" id="startBtn">Începe</button>
+    </div>
+    <div class="overlay hidden" id="endOverlay">
+      <h2 id="endTitle">Joc terminat!</h2>
+      <div class="big" id="finalScore">0</div>
+      <p id="endBest">Record: 0 p</p>
+      <button class="btn primary" id="retryBtn">Joacă din nou</button>
+      <button class="btn secondary" id="shareBtn">Provoacă-ți prietenii pe WhatsApp</button>
+    </div>
+  </main>
+</div>
+<script>
+(() => {
+  'use strict';
+  // c: the right decision; clock: shot clock at the start of the play (default 24)
+  const PLAYS = [
+    { c: 'shoot', icon: '🏀', text: 'Ești liber la linia de 3 puncte, apărătorul e la 3 metri de tine.' },
+    { c: 'shoot', icon: '🏀', text: 'Ai prins mingea chiar sub coș și nu te marchează nimeni.' },
+    { c: 'shoot', icon: '⏱️', text: 'Ceasul de atac arată 3 secunde, ești la semicerc, marcat strâns.', clock: 3 },
+    { c: 'shoot', icon: '⏱️', text: 'Mai sunt 2 secunde pe ceas și ai mingea la 6 metri de coș.', clock: 2 },
+    { c: 'shoot', icon: '🏀', text: 'Apărătorul a sărit la fentă și a trecut pe lângă tine. Ești singur la 4 metri.' },
+    { c: 'shoot', icon: '🏃', text: 'Contraatac: ai prins mingea lângă coș, apărătorii sunt departe în urmă.' },
+    { c: 'pass', icon: '🏀', text: 'Doi apărători te dublează, iar un coechipier e liber sub coș.' },
+    { c: 'pass', icon: '🏀', text: 'Pivotul vostru e singur lângă coș, cu fața la panou, și îți cere mingea.' },
+    { c: 'pass', icon: '🏀', text: 'Ai pătruns, pivotul advers vine să te blocheze, coechipierul din colț e liber.' },
+    { c: 'pass', icon: '🏃', text: 'Contraatac 2 contra 1: singurul apărător vine spre tine.' },
+    { c: 'pass', icon: '🏀', text: 'Ești încolțit lângă linia de mijloc, iar coechipierul de pe aripă e liber.' },
+    { c: 'pass', icon: '🏀', text: 'Ai oprit driblingul, apărătorul e lipit de tine, coechipierul se demarcă spre tine.' },
+    { c: 'drive', icon: '🏀', text: 'Apărătorul a ieșit prea tare spre tine și în spatele lui drumul spre coș e liber.' },
+    { c: 'drive', icon: '🏀', text: 'Ai primit un blocaj, apărătorul a rămas în urmă și culoarul spre coș e gol.' },
+    { c: 'drive', icon: '🏀', text: 'Apărătorul și-a pierdut echilibrul, iar zona de sub coș e liberă.' },
+    { c: 'drive', icon: '🏃', text: 'Contraatac 1 la 0: ai mingea la mijlocul terenului și nimeni în fața ta.' },
+  ];
+  const LABEL = { pass: 'Pasează', drive: 'Pătrunde', shoot: 'Aruncă' };
+  const BEST_KEY = 'fc_best_ceasul24';
+
+  const $ = (id) => document.getElementById(id);
+  const clockEl = $('clock'), barFill = $('barFill'), sitIcon = $('sitIcon'), sitText = $('sitText'), feedback = $('feedback');
+  const scorePill = $('scorePill'), livesPill = $('livesPill');
+  const buttons = Array.from(document.querySelectorAll('.choice'));
+  let score = 0, lives = 3, deck = [], play = null, clock = 24, startClock = 24, rate = 3, running = false, waiting = false, last = 0, round = 0;
+
+  const best = () => Number(localStorage.getItem(BEST_KEY) || 0);
+  $('startBest').textContent = 'Record: ' + best() + ' p';
+
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  function hud() {
+    scorePill.textContent = score + ' p';
+    livesPill.textContent = '❤️'.repeat(lives) + '🤍'.repeat(3 - lives);
+  }
+
+  function nextPlay() {
+    if (!deck.length) deck = shuffle(PLAYS.slice());
+    play = deck.pop(); round++;
+    startClock = clock = play.clock || 24;
+    // the clock runs faster as the game goes on; the last-seconds plays run closer to real time
+    rate = play.clock ? 1.3 : Math.min(6, 3 + round * 0.15);
+    sitIcon.textContent = play.icon; sitText.textContent = play.text;
+    buttons.forEach((b) => (b.disabled = false));
+    waiting = false;
+  }
+
+  function start() {
+    score = 0; lives = 3; deck = []; round = 0; feedback.textContent = ''; feedback.className = 'feedback';
+    $('startOverlay').classList.add('hidden'); $('endOverlay').classList.add('hidden');
+    hud(); nextPlay(); running = true; last = performance.now();
+    requestAnimationFrame(loop);
+  }
+
+  function end() {
+    running = false;
+    const b = Math.max(score, best());
+    localStorage.setItem(BEST_KEY, String(b));
+    $('finalScore').textContent = score + ' p';
+    $('endBest').textContent = score >= b && score > 0 ? 'Record nou! 🔥' : 'Record: ' + b + ' p';
+    $('startBest').textContent = 'Record: ' + b + ' p';
+    $('endOverlay').classList.remove('hidden');
+  }
+
+  function resolve(choice) {
+    if (!running || waiting) return;
+    waiting = true;
+    buttons.forEach((b) => (b.disabled = true));
+    if (choice === play.c) {
+      // 1 point for the right decision, up to 3 more for a quick one
+      const pts = 1 + Math.round((clock / startClock) * 3);
+      score += pts;
+      feedback.className = 'feedback ok';
+      feedback.textContent = `Corect! +${pts} p`;
+    } else {
+      lives--;
+      feedback.className = 'feedback bad';
+      feedback.textContent = choice
+        ? `Mai bine era: ${LABEL[play.c]}.`
+        : `24 de secunde! Ai pierdut mingea. Aici era: ${LABEL[play.c]}.`;
+    }
+    hud();
+    setTimeout(() => { if (lives <= 0) end(); else nextPlay(); }, choice === play.c ? 700 : 1600);
+  }
+
+  buttons.forEach((b) => b.addEventListener('click', () => resolve(b.dataset.c)));
+
+  function loop(ts) {
+    if (!running) return;
+    const dt = Math.min(0.05, (ts - last) / 1000); last = ts;
+    if (!waiting) {
+      clock = Math.max(0, clock - dt * rate);
+      if (clock <= 0) resolve(null);
+    }
+    clockEl.textContent = clock >= 5 ? Math.ceil(clock) : clock.toFixed(1);
+    clockEl.classList.toggle('low', clock < 5);
+    barFill.style.width = (clock / 24) * 100 + '%';
+    requestAnimationFrame(loop);
+  }
+
+  $('startBtn').onclick = start;
+  $('retryBtn').onclick = start;
+  $('shareBtn').onclick = () => {
+    const url = location.origin + '/jocuri/ceasul-de-24';
+    const text = `🏀 Am făcut ${score} puncte la Ceasul de 24 pe FiveCourt. Poți mai mult?\n${url}`;
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  };
+})();
+</script>
+</body>
+</html>

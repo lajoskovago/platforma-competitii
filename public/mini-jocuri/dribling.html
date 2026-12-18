@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Dribling printre jaloane — FiveCourt</title>
+<style>
+  :root { --bg:#F8FAFC; --surface:#FFFFFF; --navy:#0A1628; --orange:#FF5E1A; --border:#E2E8F0; --muted:#64748B; --green:#16A34A; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--navy); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; overflow:hidden; }
+  .app { max-width:560px; height:100dvh; margin:0 auto; display:flex; flex-direction:column; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 14px; background:var(--surface); border-bottom:1px solid var(--border); }
+  .brand { font-weight:800; font-size:16px; letter-spacing:-0.02em; }
+  .brand span { color:var(--orange); }
+  .stats { display:flex; gap:8px; font-variant-numeric:tabular-nums; font-size:14px; font-weight:700; }
+  .pill { background:var(--bg); border:1px solid var(--border); padding:4px 10px; border-radius:999px; }
+  .pill.hot { background:rgba(255,94,26,0.12); border-color:var(--orange); color:var(--orange); }
+  .stage { position:relative; flex:1; min-height:0; margin:8px; border:1px solid var(--border); border-radius:16px; overflow:hidden; background:var(--surface); touch-action:none; }
+  canvas { display:block; width:100%; height:100%; touch-action:none; }
+  .overlay { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:20px; text-align:center; background:rgba(255,255,255,0.94); }
+  .overlay.hidden { display:none; }
+  .overlay h2 { margin:0; font-size:24px; }
+  .overlay p { margin:0; max-width:300px; color:var(--muted); font-size:14px; line-height:1.4; }
+  .big { font-size:44px; font-weight:900; color:var(--orange); font-variant-numeric:tabular-nums; }
+  .btn { min-height:48px; padding:0 28px; border:none; border-radius:12px; font-size:16px; font-weight:800; cursor:pointer; }
+  .btn.primary { background:var(--orange); color:#fff; box-shadow:0 4px 12px rgba(255,94,26,0.3); }
+  .btn.secondary { background:var(--navy); color:#fff; font-size:14px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">Five<span>Court</span> Dribling</div>
+    <div class="stats">
+      <div class="pill hot" id="scorePill">0 jaloane</div>
+      <div class="pill" id="bestPill">Record: 0</div>
+    </div>
+  </header>
+  <div class="stage" id="stage">
+    <canvas id="c"></canvas>
+    <div class="overlay" id="startOverlay">
+      <h2>Dribling printre jaloane</h2>
+      <p>Mișcă degetul stânga-dreapta (sau săgețile) și treci printre jaloane. Viteza crește pe parcurs. Nu atinge niciun jalon!</p>
+      <button class="btn primary" id="startBtn">Începe</button>
+    </div>
+    <div class="overlay hidden" id="endOverlay">
+      <h2 id="endTitle">Ai atins un jalon!</h2>
+      <div class="big" id="finalScore">0</div>
+      <p id="endBest">Record: 0</p>
+      <button class="btn primary" id="retryBtn">Joacă din nou</button>
+      <button class="btn secondary" id="shareBtn">Provoacă-ți prietenii pe WhatsApp</button>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('c'), ctx = canvas.getContext('2d'), stage = document.getElementById('stage');
+  const scorePill = document.getElementById('scorePill'), bestPill = document.getElementById('bestPill');
+  const startOverlay = document.getElementById('startOverlay'), endOverlay = document.getElementById('endOverlay');
+  const BEST_KEY = 'fc_best_dribling';
+  let w = 360, h = 560, running = false, last = 0;
+  let px = 0.5, targetX = 0.5, score = 0, speed = 0, dist = 0, rows = [], nextRowAt = 0, lineOffset = 0, held = 0;
+
+  const best = () => Number(localStorage.getItem(BEST_KEY) || 0);
+  bestPill.textContent = 'Record: ' + best();
+
+  function resize() {
+    const r = stage.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = r.width; h = r.height;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize); resize();
+
+  const playerY = () => h - 90;
+  const R = () => Math.max(14, Math.min(20, w * 0.045)); // ball radius
+
+  // a row of cones with one gap; the gap narrows a little as the score grows
+  function addRow(y) {
+    const gap = Math.max(0.24, 0.42 - score * 0.006);
+    const center = 0.18 + Math.random() * 0.64;
+    const cones = [];
+    for (let x = 0.06; x < 1; x += 0.11) {
+      if (Math.abs(x - center) > gap / 2) cones.push(x);
+    }
+    rows.push({ y, cones, passed: false });
+  }
+
+  function start() {
+    score = 0; speed = 170; dist = 0; rows = []; px = targetX = 0.5; lineOffset = 0;
+    nextRowAt = 0; running = true; last = performance.now();
+    startOverlay.classList.add('hidden'); endOverlay.classList.add('hidden');
+    scorePill.textContent = '0 jaloane';
+    addRow(-20);
+    requestAnimationFrame(loop);
+  }
+
+  function end() {
+    running = false;
+    const b = Math.max(score, best());
+    localStorage.setItem(BEST_KEY, String(b));
+    bestPill.textContent = 'Record: ' + b;
+    document.getElementById('finalScore').textContent = score;
+    document.getElementById('endBest').textContent = score >= b && score > 0 ? 'Record nou! 🔥' : 'Record: ' + b;
+    endOverlay.classList.remove('hidden');
+  }
+
+  function setTarget(clientX) {
+    const r = canvas.getBoundingClientRect();
+    targetX = Math.max(0.04, Math.min(0.96, (clientX - r.left) / r.width));
+  }
+  canvas.addEventListener('pointerdown', (e) => { setTarget(e.clientX); canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') setTarget(e.clientX); });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') held = -1;
+    if (e.key === 'ArrowRight') held = 1;
+  });
+  window.addEventListener('keyup', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') held = 0; });
+
+  function drawCone(x, y) {
+    ctx.fillStyle = '#FF5E1A';
+    ctx.beginPath(); ctx.moveTo(x, y - 16); ctx.lineTo(x + 11, y + 10); ctx.lineTo(x - 11, y + 10); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(x - 6, y - 3, 12, 4);
+    ctx.fillStyle = '#0A1628'; ctx.fillRect(x - 14, y + 10, 28, 4);
+  }
+
+  function drawBall(x, y, r, t) {
+    ctx.fillStyle = 'rgba(10,22,40,0.12)';
+    ctx.beginPath(); ctx.ellipse(x, y + r + 6, r * 0.9, 4, 0, 0, Math.PI * 2); ctx.fill();
+    const bounce = Math.abs(Math.sin(t * 9)) * 4;
+    ctx.save(); ctx.translate(x, y - bounce);
+    ctx.fillStyle = '#FF5E1A'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#0A1628'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(0, 0, r - 0.8, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.moveTo(0, -r); ctx.lineTo(0, r); ctx.stroke();
+    ctx.restore();
+  }
+
+  function loop(ts) {
+    if (!running) return;
+    const dt = Math.min(0.033, (ts - last) / 1000); last = ts;
+    speed = Math.min(520, 170 + score * 7);
+    const dy = speed * dt;
+    dist += dy; lineOffset = (lineOffset + dy) % 60;
+
+    if (held) targetX = Math.max(0.04, Math.min(0.96, targetX + held * 1.4 * dt));
+    px += (targetX - px) * Math.min(1, dt * 14);
+
+    rows.forEach((row) => (row.y += dy));
+    const spacing = Math.max(150, 230 - score * 2);
+    if (rows.length === 0 || rows[rows.length - 1].y > spacing - 20) addRow(-20);
+    rows = rows.filter((row) => row.y < h + 40);
+
+    // collisions and passed rows
+    const bx = px * w, by = playerY(), r = R();
+    for (const row of rows) {
+      if (Math.abs(row.y - by) < r + 12) {
+        for (const cx of row.cones) {
+          if (Math.abs(cx * w - bx) < r + 9) { draw(ts / 1000); return end(); }
+        }
+      }
+      if (!row.passed && row.y - 14 > by + r) {
+        row.passed = true; score++;
+        scorePill.textContent = score + (score === 1 ? ' jalon' : ' jaloane');
+      }
+    }
+    draw(ts / 1000);
+    requestAnimationFrame(loop);
+  }
+
+  function draw(t) {
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, w, h);
+    // court lines scrolling down
+    ctx.strokeStyle = '#EEF2F7'; ctx.lineWidth = 2;
+    for (let y = -60 + lineOffset; y < h; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    ctx.strokeStyle = '#E2E8F0'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(w * 0.02, 0); ctx.lineTo(w * 0.02, h); ctx.moveTo(w * 0.98, 0); ctx.lineTo(w * 0.98, h); ctx.stroke();
+    rows.forEach((row) => row.cones.forEach((cx) => drawCone(cx * w, row.y)));
+    drawBall(px * w, playerY(), R(), t);
+  }
+
+  document.getElementById('startBtn').onclick = start;
+  document.getElementById('retryBtn').onclick = start;
+  document.getElementById('shareBtn').onclick = () => {
+    const url = location.origin + '/jocuri/dribling';
+    const text = `🏀 Am trecut de ${score} jaloane la Dribling pe FiveCourt. Poți mai mult?\n${url}`;
+    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  };
+  draw(0);
+})();
+</script>
+</body>
+</html>
