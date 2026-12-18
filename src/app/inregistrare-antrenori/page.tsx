@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CourtBackdrop } from "@/components/court-backdrop";
 import { connection } from "next/server";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { TermsCheckbox } from "@/components/terms-checkbox";
@@ -31,6 +32,7 @@ export default async function ClubSignUpPage() {
 
   return (
     <main className="mx-auto w-full max-w-sm flex-1 px-4 py-10">
+      <CourtBackdrop />
       <PageTitle sub="Pentru antrenori și administratorii cluburilor, inclusiv cluburile care joacă doar în Campionatele Naționale. După înregistrare primiți un email pentru a vă seta parola.">
         Înregistrare antrenori și cluburi
       </PageTitle>

@@ -1,4 +1,5 @@
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { CourtBackdrop } from "@/components/court-backdrop";
 import { Card, Field, PageTitle, inputClass } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { setPassword } from "./actions";
@@ -8,6 +9,7 @@ export default async function SetPasswordPage() {
 
   return (
     <main className="mx-auto w-full max-w-sm flex-1 px-4 py-10">
+      <CourtBackdrop />
       <PageTitle sub={user.email}>Setează parola</PageTitle>
       <Card>
         <ActionForm action={setPassword}>

@@ -120,6 +120,12 @@ export type TodoItem = {
   title: string;
   detail: string;
   startsAt: string;
+  /** for grouping by game: "U14M · Home – Away", "sâm. 12.12 · 10:00 · Oradea" */
+  game: string;
+  when: string;
+  /** short label of the problem, e.g. "Scorer · Ion Pop" or "Fără arbitri" */
+  chip: string;
+  reason?: string;
 };
 
 const HOUR = 3600_000;
@@ -149,6 +155,9 @@ export const getNominationTodo = cache(async (user: CurrentUser): Promise<TodoIt
     const region = regions.get(g.id) ?? null;
     if (!usesNominations(region) || g.status !== "scheduled") continue;
     const line = gameLine(g);
+    const game = `${g.category?.code ? `${g.category.code} · ` : ""}${teamName(g, "home")} – ${teamName(g, "away")}`;
+    const when = `${formatDateTime(g.starts_at)}${g.gym?.city ? ` · ${g.gym.city}` : ""}`;
+    const base = { gameId: g.id, startsAt: g.starts_at, game, when };
     const soon = new Date(g.starts_at).getTime() - now <= 48 * HOUR;
     const within7 = new Date(g.starts_at).getTime() - now <= 7 * 24 * HOUR;
     for (const o of g.game_officials) {
@@ -156,18 +165,18 @@ export const getNominationTodo = cache(async (user: CurrentUser): Promise<TodoIt
       if (!covers(me, region, g.gym?.city, kind)) continue;
       const pos = POSITION_LABEL[o.position as OfficialPosition];
       if (o.status === "rejected")
-        items.push({ gameId: g.id, kind: "refused", startsAt: g.starts_at, title: `${nameOf(o.user_id)} a refuzat · ${pos}`, detail: `${line}${o.reason ? ` · Motiv: ${o.reason}` : ""}` });
+        items.push({ ...base, kind: "refused", title: `${nameOf(o.user_id)} a refuzat · ${pos}`, detail: `${line}${o.reason ? ` · Motiv: ${o.reason}` : ""}`, chip: `${pos} · ${nameOf(o.user_id)}`, reason: o.reason ?? undefined });
       else if (o.status === "pending" && soon)
-        items.push({ gameId: g.id, kind: "unanswered", startsAt: g.starts_at, title: `${nameOf(o.user_id)} nu a răspuns · ${pos}`, detail: line });
+        items.push({ ...base, kind: "unanswered", title: `${nameOf(o.user_id)} nu a răspuns · ${pos}`, detail: line, chip: `${pos} · ${nameOf(o.user_id)}` });
     }
     const bothKnown = (g.home_team_id || g.home_external) && (g.away_team_id || g.away_external);
     if (!within7 || !bothKnown) continue;
     // refused positions are already listed above; "missing" = nobody nominated at all
     const intl = g.competition === "international"; // FIBA appoints the referees
     if (!intl && covers(me, region, g.gym?.city, "referee") && !g.game_officials.some((o) => isReferee(o.position)))
-      items.push({ gameId: g.id, kind: "missing", startsAt: g.starts_at, title: "Fără arbitri nominalizați", detail: line });
+      items.push({ ...base, kind: "missing", title: "Fără arbitri nominalizați", detail: line, chip: "Fără arbitri" });
     if (covers(me, region, g.gym?.city, "table") && !g.game_officials.some((o) => !isReferee(o.position)))
-      items.push({ gameId: g.id, kind: "missing", startsAt: g.starts_at, title: "Fără oficiali de masă nominalizați", detail: line });
+      items.push({ ...base, kind: "missing", title: "Fără oficiali de masă nominalizați", detail: line, chip: "Fără oficiali de masă" });
   }
   const order = { refused: 0, unanswered: 1, missing: 2 } as const;
   return items.sort((a, b) => order[a.kind] - order[b.kind] || a.startsAt.localeCompare(b.startsAt));

@@ -210,7 +210,7 @@ export function RosterEditor({
         </Field>
       </div>
 
-      <div className="sticky bottom-20 z-10 -mx-4 bg-white/95 px-4 py-2 backdrop-blur">
+      <div className="sticky bottom-20 z-10 -mx-4 bg-white/95 px-4 py-2 backdrop-blur lg:bottom-0">
         <SubmitButton>{submitLabel}</SubmitButton>
       </div>
     </ActionForm>

@@ -49,7 +49,19 @@ const ICONS = {
   practice: ClipboardList,
 } satisfies Record<string, LucideIcon>;
 
+/** Sidebar sections on computers, in this order ("account" is pinned at the bottom). */
+const GROUPS = [
+  { key: "teams", label: "Echipe și club" },
+  { key: "competitions", label: "Competiții" },
+  { key: "officials", label: "Arbitri și oficiali" },
+  { key: "finance", label: "Financiar și rapoarte" },
+  { key: "admin", label: "Administrare" },
+] as const;
+export type NavGroup = (typeof GROUPS)[number]["key"] | "account";
+
 export type NavItem = {
+  /** sidebar section on computers */
+  group: NavGroup;
   href: string;
   label: string;
   /** shorter label for the phone tab bar */
@@ -82,7 +94,7 @@ function activeHref(pathname: string, items: NavItem[]) {
   return best?.href ?? null;
 }
 
-/** Top menu on computers, bottom tab bar (+ "Mai mult" sheet) on phones. */
+/** Sidebar on computers, bottom tab bar (+ "Mai mult" sheet) on phones and tablets. */
 export function AppNav({
   items,
   signOut,
@@ -90,8 +102,8 @@ export function AppNav({
 }: {
   items: NavItem[];
   signOut: () => Promise<void>;
-  /** "top": computer menu inside the header; "bottom": phone tab bar (must be outside the blurred header) */
-  variant: "top" | "bottom";
+  /** "side": computer sidebar (from 1024 px); "bottom": phone / tablet tab bar (must be outside the blurred header) */
+  variant: "side" | "bottom";
 }) {
   const pathname = usePathname();
   const active = activeHref(pathname, items);
@@ -114,28 +126,49 @@ export function AppNav({
   const hasMore = items.length > 5;
   const activeInMore = hasMore && !tabs.some((t) => t.href === active);
 
-  if (variant === "top") {
+  if (variant === "side") {
+    const link = (item: NavItem) => {
+      const Icon = ICONS[item.icon];
+      const isActive = item.href === active;
+      return (
+        <Link
+          key={item.href}
+          href={item.href}
+          aria-current={isActive ? "page" : undefined}
+          className={`relative flex min-h-9 items-center gap-2.5 rounded-lg px-3 text-sm transition ${
+            isActive ? "bg-brand-900 font-semibold text-white" : "text-slate-700 hover:bg-slate-100"
+          }`}
+        >
+          <Icon className={`h-4 w-4 shrink-0 ${isActive ? "text-accent-400" : "text-slate-400"}`} aria-hidden />
+          <span className="min-w-0 flex-1 truncate">{item.label}</span>
+          <Badge n={item.badge} />
+        </Link>
+      );
+    };
+    const account = items.filter((i) => i.group === "account");
     return (
-      <nav aria-label="Meniu principal" className="mx-auto hidden max-w-3xl flex-wrap gap-1 px-2 pb-2 text-sm sm:flex">
-        {items.map((item) => {
-          const Icon = ICONS[item.icon];
-          const isActive = item.href === active;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={isActive ? "page" : undefined}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition ${
-                isActive ? "bg-brand-900 font-semibold text-white" : "text-slate-700 hover:bg-slate-100"
-              }`}
-            >
-              <Icon className="h-4 w-4" aria-hidden />
-              {item.label}
-              <Badge n={item.badge} />
-            </Link>
-          );
-        })}
-      </nav>
+      <>
+        <nav aria-label="Meniu principal" className="flex-1 space-y-4 overflow-y-auto px-3 py-2">
+          {GROUPS.map((g) => {
+            const list = items.filter((i) => i.group === g.key);
+            if (!list.length) return null;
+            return (
+              <div key={g.key}>
+                <div className="mb-1 px-3 text-[11px] font-bold tracking-wider text-slate-400 uppercase">{g.label}</div>
+                <div className="space-y-0.5">{list.map(link)}</div>
+              </div>
+            );
+          })}
+        </nav>
+        <div className="space-y-0.5 border-t border-subtle px-3 py-3">
+          {account.map(link)}
+          <form action={signOut}>
+            <button className="flex min-h-9 w-full items-center gap-2.5 rounded-lg px-3 text-sm text-slate-700 transition hover:bg-slate-100">
+              <LogOut className="h-4 w-4 text-slate-400" aria-hidden /> Ieșire
+            </button>
+          </form>
+        </div>
+      </>
     );
   }
 
@@ -144,7 +177,7 @@ export function AppNav({
       {/* ---------------- phone: bottom tab bar */}
       <nav
         aria-label="Meniu principal"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur sm:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur lg:hidden"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         <div className="flex">
@@ -173,7 +206,7 @@ export function AppNav({
 
       {/* ---------------- phone: "Mai mult" sheet with every page */}
       {moreOpen && (
-        <div className="fixed inset-0 z-40 sm:hidden" role="dialog" aria-modal="true" aria-label="Toate paginile">
+        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Toate paginile">
           <button
             type="button"
             aria-label="Închide"
@@ -257,5 +290,5 @@ export function CurrentSection({ items }: { items: NavItem[] }) {
   const href = activeHref(pathname, items);
   const item = items.find((i) => i.href === href);
   if (!item) return null;
-  return <span className="truncate text-sm font-semibold text-slate-700 sm:hidden">{item.label}</span>;
+  return <span className="truncate text-sm font-semibold text-slate-700">{item.label}</span>;
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CourtBackdrop } from "@/components/court-backdrop";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { TermsCheckbox } from "@/components/terms-checkbox";
 import { Card, Field, PageTitle, inputClass } from "@/components/ui";
@@ -10,6 +11,7 @@ export const metadata = { title: `Înregistrare arbitri și oficiali` };
 export default function OfficialSignUpPage() {
   return (
     <main className="mx-auto w-full max-w-sm flex-1 px-4 py-10">
+      <CourtBackdrop />
       <PageTitle sub="Pentru arbitri și oficiali de masă. După înregistrare primiți un email pentru a vă seta parola.">
         Înregistrare arbitri și oficiali
       </PageTitle>

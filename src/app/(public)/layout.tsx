@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { APP_HOME, APP_NAME, APP_TAGLINE } from "@/lib/brand";
 import { BrandLogo } from "@/components/brand-logo";
 import { OPERATOR } from "@/lib/legal";
+import { CourtBackdrop } from "@/components/court-backdrop";
 
 /** Layout of the public site (no login needed): results, standings, program and news. */
 export default async function PublicLayout({ children }: LayoutProps<"/">) {
@@ -25,6 +26,7 @@ export default async function PublicLayout({ children }: LayoutProps<"/">) {
         </div>
         <SiteNav variant="mobile" />
       </header>
+      <CourtBackdrop />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-5 pb-16 sm:py-8">{children}</main>
       <footer className="bg-navy text-slate-300">
         <div className="mx-auto grid max-w-5xl gap-6 px-4 py-8 text-sm text-slate-300 sm:grid-cols-3">

@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { AutoFilterForm } from "@/components/auto-filter-form";
-import { Chips, GameList } from "@/components/game-list";
-import { PageTitle, buttonClass, inputClass } from "@/components/ui";
+import Link from "next/link";
+import { GameList } from "@/components/game-list";
+import { PageTitle, buttonClass } from "@/components/ui";
 import { isNominator, requireUser } from "@/lib/auth";
 import { getGymCities, listGames } from "@/lib/queries";
 import { APP_HOME } from "@/lib/brand";
@@ -43,81 +44,122 @@ export default async function GamesPage({ searchParams }: PageProps<"/meciuri">)
   };
   const pdfHref = `/meciuri/pdf?${params({})}`;
 
+  const todo = isNominator(user) ? await getNominationTodo(user) : [];
+  const field = "min-h-11 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 focus:outline-none lg:min-h-9";
+
   return (
     <>
-      <PageTitle sub="Campionate regionale, Campionatul Național și meciuri amicale">Meciuri</PageTitle>
-
-      {isNominator(user) && (
-        <NominationTodo
-          items={await getNominationTodo(user)}
-          scope={`Arbitri: toate meciurile din ${user.region ?? "regiune"}. Oficiali de masă: ${
-            user.city ? `meciurile din ${user.city}` : "completați orașul în cont ca să le vedeți"
-          }.`}
-        />
-      )}
-
-      <Chips
-        items={[
-          { key: "", label: "Toate" },
-          { key: "regional", label: "Regional" },
-          { key: "national", label: "Național" },
-          { key: "friendly", label: "Amicale" },
-          { key: "international", label: "Internațional" },
-        ]}
-        active={tip}
-        href={(k) => href({ tip: k })}
-      />
-
-      <AutoFilterForm
-        className="mb-3 space-y-2 rounded-xl border border-slate-200 bg-white p-3"
-        showClear={!!(oras || de || pana)}
-      >
-        {tip && <input type="hidden" name="tip" value={tip} />}
-        {!hasDates && cand !== "upcoming" && <input type="hidden" name="cand" value={cand} />}
-        <select name="oras" defaultValue={oras} aria-label="Oraș" className={inputClass}>
-          <option value="">Toate orașele</option>
-          {cities.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-        <div className="grid grid-cols-2 gap-2">
-          <label className="text-xs text-slate-600">
-            De la
-            <input type="date" name="de" defaultValue={de} className={`${inputClass} mt-0.5`} />
-          </label>
-          <label className="text-xs text-slate-600">
-            Până la
-            <input type="date" name="pana" defaultValue={pana} className={`${inputClass} mt-0.5`} />
-          </label>
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        <div className="[&>div]:mb-0">
+          <PageTitle sub="Campionate regionale, Campionatul Național și meciuri amicale">Meciuri</PageTitle>
         </div>
-      </AutoFilterForm>
-
-      {!hasDates && (
-        <Chips
-          items={[
-            { key: "upcoming", label: "Următoare" },
-            { key: "past", label: "Trecute" },
-          ]}
-          active={cand}
-          href={(k) => href({ cand: k })}
-        />
-      )}
-
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <span className="text-sm text-slate-500">
-          {games.length} {games.length === 1 ? "meci" : "meciuri"}
-          {oras && ` în ${oras}`}
-        </span>
-        {games.length > 0 && (
-          <a href={pdfHref} className={buttonClass("secondary")} download>
-            📄 Descarcă PDF
-          </a>
-        )}
+        <div className="flex items-center gap-3">
+          <span className="text-sm text-slate-500 tabular-nums">
+            {games.length} {games.length === 1 ? "meci" : "meciuri"}
+            {oras && ` în ${oras}`}
+          </span>
+          {games.length > 0 && (
+            <a href={pdfHref} className={buttonClass("secondary")} download>
+              📄 Descarcă PDF
+            </a>
+          )}
+        </div>
       </div>
 
-      <GameList games={games} empty="Niciun meci pentru filtrele alese." />
+      {/* computers: games on the left, "De rezolvat" in a sticky column on the right; phones: one column */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
+        {todo.length > 0 && (
+          <aside className="lg:sticky lg:top-6 lg:col-start-2 lg:row-start-1 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
+            <NominationTodo
+              items={todo}
+              scope={`Arbitri: toate meciurile din ${user.region ?? "regiune"}. Oficiali de masă: ${
+                user.city ? `meciurile din ${user.city}` : "completați orașul în cont ca să le vedeți"
+              }.`}
+            />
+          </aside>
+        )}
+
+        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+          {/* one toolbar: type, period, city and dates; wraps on narrow screens */}
+          <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-subtle bg-surface p-2 shadow-sm">
+            <Segmented
+              label="Tip"
+              items={[
+                { key: "", label: "Toate" },
+                { key: "regional", label: "Regional" },
+                { key: "national", label: "Național" },
+                { key: "friendly", label: "Amicale" },
+                { key: "international", label: "Internațional" },
+              ]}
+              active={tip}
+              href={(k) => href({ tip: k })}
+            />
+            {!hasDates && (
+              <Segmented
+                label="Perioadă"
+                items={[
+                  { key: "upcoming", label: "Următoare" },
+                  { key: "past", label: "Trecute" },
+                ]}
+                active={cand}
+                href={(k) => href({ cand: k })}
+              />
+            )}
+            <AutoFilterForm className="flex w-full flex-wrap items-center gap-2 sm:w-auto" showClear={!!(oras || de || pana)}>
+              {tip && <input type="hidden" name="tip" value={tip} />}
+              {!hasDates && cand !== "upcoming" && <input type="hidden" name="cand" value={cand} />}
+              <select name="oras" defaultValue={oras} aria-label="Oraș" className={`${field} w-full sm:w-auto`}>
+                <option value="">Toate orașele</option>
+                {cities.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <label className="flex min-w-36 flex-1 items-center gap-1.5 text-xs text-slate-600 sm:flex-none">
+                De la
+                <input type="date" name="de" defaultValue={de} className={`${field} min-w-0 flex-1`} />
+              </label>
+              <label className="flex min-w-36 flex-1 items-center gap-1.5 text-xs text-slate-600 sm:flex-none">
+                Până la
+                <input type="date" name="pana" defaultValue={pana} className={`${field} min-w-0 flex-1`} />
+              </label>
+            </AutoFilterForm>
+          </div>
+
+          <GameList games={games} empty="Niciun meci pentru filtrele alese." />
+        </div>
+      </div>
     </>
+  );
+}
+
+/** A compact group of filter links (one is selected). */
+function Segmented({
+  label,
+  items,
+  active,
+  href,
+}: {
+  label: string;
+  items: { key: string; label: string }[];
+  active: string;
+  href: (key: string) => string;
+}) {
+  return (
+    <nav aria-label={label} className="no-scrollbar flex max-w-full overflow-x-auto rounded-xl bg-slate-100 p-0.5">
+      {items.map((i) => (
+        <Link
+          key={i.key}
+          href={href(i.key)}
+          aria-current={active === i.key ? "true" : undefined}
+          className={`flex min-h-10 items-center rounded-lg px-3 text-sm whitespace-nowrap transition lg:min-h-8 ${
+            active === i.key ? "bg-brand-900 font-semibold text-white shadow-sm" : "text-slate-700 hover:bg-white"
+          }`}
+        >
+          {i.label}
+        </Link>
+      ))}
+    </nav>
   );
 }
