@@ -12,7 +12,9 @@ export function SyncBadge({ online, pending }: { online: boolean; pending: numbe
     );
   }
   return online ? (
-    <span className="text-[11px] text-emerald-400">● sincronizat</span>
+    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300 ring-1 ring-emerald-400/30">
+      <span aria-hidden className="size-1.5 rounded-full bg-emerald-400" /> sincronizat
+    </span>
   ) : (
     <span className="rounded-full bg-red-600 px-2 py-0.5 text-[11px] font-semibold">Fără semnal</span>
   );
