@@ -1,6 +1,7 @@
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { FeedbackButton } from "@/components/feedback-button";
 import Link from "next/link";
+import { House } from "lucide-react";
 import { BrandLogo, BrandMark } from "@/components/brand-logo";
 import { AppNav, CurrentSection, type NavItem } from "@/components/app-nav";
 import { canEditNews, isNominator, requireUser, type CurrentUser } from "@/lib/auth";
@@ -132,6 +133,15 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             <div className="min-w-0 flex-1">
               <CurrentSection items={items} />
             </div>
+            {/* back to the public site (results, program, news): otherwise unreachable from the installed app */}
+            <Link
+              href="/"
+              aria-label="Site-ul public: program și rezultate"
+              title="Site-ul public"
+              className="flex size-11 shrink-0 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100"
+            >
+              <House className="size-5" aria-hidden />
+            </Link>
             <FeedbackButton variant="icon" />
             {/* with up to 5 pages there is no "Mai mult" sheet: "Ieșire" stays in the header */}
             {items.length <= 5 && (

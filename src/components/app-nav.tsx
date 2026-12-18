@@ -166,6 +166,12 @@ export function AppNav({
           })}
         </nav>
         <div className="space-y-0.5 border-t border-subtle px-3 py-3">
+          <Link
+            href="/"
+            className="flex min-h-9 items-center gap-2.5 rounded-lg px-3 text-sm text-slate-700 transition hover:bg-slate-100"
+          >
+            <Globe className="h-4 w-4 text-slate-400" aria-hidden /> Site-ul public
+          </Link>
           <FeedbackButton variant="side" />
           {account.map(link)}
           <form action={signOut}>
