@@ -62,6 +62,8 @@ export function ShareButtons({
         href={`https://wa.me/?text=${encodeURIComponent(message)}`}
         target="_blank"
         rel="noreferrer"
+        data-umami-event="Distribuire"
+        data-umami-event-canal="whatsapp"
         className={`${btn} bg-[#25D366] text-white hover:brightness-95`}
       >
         <WhatsAppIcon /> {whatsappLabel}
@@ -71,18 +73,22 @@ export function ShareButtons({
           href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`}
           target="_blank"
           rel="noreferrer"
+          data-umami-event="Distribuire"
+          data-umami-event-canal="facebook"
           className={`${btn} bg-[#1877F2] text-white hover:brightness-95`}
         >
           <FacebookIcon /> Facebook
         </a>
       )}
-      <button type="button" onClick={copy} className={`${btn} border border-subtle bg-surface text-navy hover:bg-subtle-fill`}>
+      <button type="button" onClick={copy} data-umami-event="Distribuire" data-umami-event-canal="link" className={`${btn} border border-subtle bg-surface text-navy hover:bg-subtle-fill`}>
         {copied ? "✓ Copiat" : "🔗 Copiază linkul"}
       </button>
       {native && (
         <button
           type="button"
           onClick={() => navigator.share({ title, text: `${text ?? title}\n\n${SHARE_FOOTER}`, url }).catch(() => {})}
+          data-umami-event="Distribuire"
+          data-umami-event-canal="telefon"
           className={`${btn} border border-subtle bg-surface text-navy hover:bg-subtle-fill`}
         >
           ↗ Distribuie…

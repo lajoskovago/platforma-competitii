@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/components/analytics";
 import { Share, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BrandMark } from "@/components/brand-logo";
@@ -99,6 +100,7 @@ export function InstallPrompt({ className = "" }: { className?: string }) {
             onClick={async () => {
               await event.prompt();
               const { outcome } = await event.userChoice;
+              track("Instalare aplicație", { rezultat: outcome });
               if (outcome === "accepted") setMode(null);
               else close();
             }}

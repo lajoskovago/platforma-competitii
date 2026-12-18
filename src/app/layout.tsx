@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { Suspense } from "react";
+import { Analytics } from "@/components/analytics";
 import { NavigationProgress } from "@/components/navigation-progress";
 import "./globals.css";
 import { APP_DESCRIPTION, APP_NAME, APP_TITLE, THEME_COLOR } from "@/lib/brand";
@@ -52,6 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <NavigationProgress />
         </Suspense>
         {children}
+        <Analytics />
       </body>
     </html>
   );

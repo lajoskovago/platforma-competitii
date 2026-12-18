@@ -110,7 +110,8 @@ export default function PrivacyPage() {
       <p>
         Folosim următorii furnizori, care prelucrează date doar pentru funcționarea platformei: Supabase (baza de date,
         autentificarea și emailurile de cont, servere în Frankfurt, UE), Render (găzduirea aplicației, Frankfurt, UE),
-        serviciile de notificări ale browserelor (Google, Apple, Mozilla, Microsoft). Paginile meciurilor pot include
+        serviciile de notificări ale browserelor (Google, Apple, Mozilla, Microsoft), Umami (statistici anonime de
+        vizitare, punctul 6). Paginile meciurilor pot include
         transmisiuni YouTube, încărcate în modul de confidențialitate sporită (fără cookie-uri până la pornirea
         videoclipului). Cardurile FRB eID se citesc de pe pagina oficială a acestora. Nu vindem date și nu le folosim
         pentru publicitate.
@@ -141,6 +142,13 @@ export default function PrivacyPage() {
         păstrează temporar acțiunile în memoria browserului, ca să nu se piardă dacă internetul cade în timpul meciului.
         Mini-jocurile păstrează recordul personal doar în memoria telefonului sau a calculatorului; nu se trimite nimic
         la server.
+      </p>
+      <p>
+        Pentru a ști câți vizitatori are site-ul și ce funcții folosesc, folosim Umami, un serviciu de statistici fără
+        cookie-uri. Se înregistrează doar pagina vizitată (fără identificatorii meciurilor, echipelor sau persoanelor din
+        adresă), tipul de dispozitiv și browser, țara și pagina de unde ați venit, plus câteva acțiuni (de exemplu „am
+        distribuit pe WhatsApp”). Nu se înregistrează numele, adresa IP completă sau ce scrieți în formulare, iar datele
+        nu pot fi legate de o persoană. Temeiul este interesul nostru legitim de a îmbunătăți platforma.
       </p>
 
       <h2>7. Drepturile dumneavoastră</h2>

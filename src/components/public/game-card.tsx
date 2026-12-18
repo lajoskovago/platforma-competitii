@@ -162,11 +162,11 @@ function StreamLink({ g, onAir }: { g: PublicGame; onAir: boolean }) {
     </>
   );
   return embeddable ? (
-    <Link href={`/joc/${g.id}#transmisiune`} className={className}>
+    <Link href={`/joc/${g.id}#transmisiune`} data-umami-event="Transmisiune" className={className}>
       {body}
     </Link>
   ) : (
-    <a href={g.stream_url!} target="_blank" rel="noreferrer" className={className}>
+    <a href={g.stream_url!} target="_blank" rel="noreferrer" data-umami-event="Transmisiune" className={className}>
       {body} ↗
     </a>
   );

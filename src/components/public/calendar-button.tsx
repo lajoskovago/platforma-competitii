@@ -14,10 +14,10 @@ export function CalendarButton({ feedUrl }: { feedUrl: string }) {
         Adaugă în calendar
       </summary>
       <div className="absolute left-0 z-20 mt-2 w-72 rounded-xl border border-subtle bg-surface p-2 text-sm text-brand-900 shadow-xl">
-        <a href={google} target="_blank" rel="noreferrer" className="block rounded-lg px-3 py-2.5 font-semibold hover:bg-subtle-fill">
+        <a href={google} target="_blank" rel="noreferrer" data-umami-event="Calendar" data-umami-event-tip="google" className="block rounded-lg px-3 py-2.5 font-semibold hover:bg-subtle-fill">
           Google Calendar <span className="block text-xs font-normal text-slate-500">Android și calculator</span>
         </a>
-        <a href={webcal} className="block rounded-lg px-3 py-2.5 font-semibold hover:bg-subtle-fill">
+        <a href={webcal} data-umami-event="Calendar" data-umami-event-tip="telefon" className="block rounded-lg px-3 py-2.5 font-semibold hover:bg-subtle-fill">
           iPhone, Mac, Outlook <span className="block text-xs font-normal text-slate-500">Calendarul telefonului</span>
         </a>
         <p className="px-3 pt-1 pb-2 text-xs text-slate-500">

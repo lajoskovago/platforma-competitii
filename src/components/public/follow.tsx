@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@/components/analytics";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { getFollows, saveFollows } from "@/app/(public)/urmaresc/actions";
@@ -127,7 +128,10 @@ export function FollowButton({ teamId, variant = "light" }: { teamId: string; va
         disabled={s.busy || s.support === "loading"}
         onClick={() => {
           setTouched(true);
-          if (s.support === "ok") void toggleFollow(teamId);
+          if (s.support === "ok") {
+            track(following ? "Nu mai urmăresc echipa" : "Urmăresc echipa");
+            void toggleFollow(teamId);
+          }
         }}
         className={`${base} ${look}`}
         aria-pressed={following}
