@@ -148,7 +148,7 @@ export default async function PublicHomePage() {
 
       <Link
         href="/urmaresc"
-        className="mt-4 flex items-center gap-3 rounded-2xl border border-accent-400/60 bg-accent-400/15 px-4 py-3 text-sm text-brand-900 hover:bg-accent-400/25"
+        className="mt-4 flex items-center gap-3 rounded-2xl lg:hidden border border-accent-400/60 bg-accent-400/15 px-4 py-3 text-sm text-brand-900 hover:bg-accent-400/25"
       >
         <span aria-hidden className="text-2xl">⭐</span>
         <span className="min-w-0 flex-1">
@@ -161,7 +161,7 @@ export default async function PublicHomePage() {
       {news[0] && (
         <Link
           href={`/stiri/${news[0].slug}`}
-          className="mt-2 flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-brand-900 shadow-sm hover:border-brand-300 hover:shadow-md"
+          className="mt-2 flex items-center gap-3 rounded-2xl lg:hidden border border-slate-200 bg-white px-4 py-3 text-sm text-brand-900 shadow-sm hover:border-brand-300 hover:shadow-md"
         >
           <span className="shrink-0 rounded-full bg-brand-900 px-2 py-0.5 text-[11px] font-bold tracking-wide text-white uppercase">Știri</span>
           <span className="min-w-0 flex-1 truncate font-semibold">{news[0].title}</span>
@@ -169,46 +169,84 @@ export default async function PublicHomePage() {
         </Link>
       )}
 
-      {streamGames.length > 0 && (
-        <SiteSection title="📺 Transmisiuni video">
-          <GameGrid games={streamGames} byDay live={live} empty="" />
-        </SiteSection>
-      )}
+      {/* computers: games on the left (8/12), follow / mini-games / news in a sticky column on the right (4/12) */}
+      <div className="lg:grid lg:grid-cols-12 lg:gap-8">
+        <div className="min-w-0 lg:col-span-8">
+          {streamGames.length > 0 && (
+            <SiteSection title="📺 Transmisiuni video">
+              <GameGrid games={streamGames} byDay live={live} empty="" />
+            </SiteSection>
+          )}
 
-      <SiteSection title="Următoarele meciuri" link={{ href: "/program", label: "Tot programul" }}>
-        <GameGrid
-          games={upcoming.filter((g) => !liveNowIds.has(g.id))}
-          byDay
-          live={live}
-          empty="Nu sunt meciuri programate în perioada următoare."
-        />
-      </SiteSection>
+          <SiteSection title="Următoarele meciuri" link={{ href: "/program", label: "Tot programul" }}>
+            <GameGrid
+              games={upcoming.filter((g) => !liveNowIds.has(g.id))}
+              byDay
+              live={live}
+              empty="Nu sunt meciuri programate în perioada următoare."
+            />
+          </SiteSection>
 
-      <GamesTeaser className="mt-4" />
+          <GamesTeaser className="mt-4 lg:hidden" />
 
-
-      {news.length > 0 && (
-        <SiteSection title="Știri" link={{ href: "/stiri", label: "Toate știrile" }}>
-          <div className="space-y-3">
-            <NewsCard item={news[0]} featured />
-            {news.length > 1 && (
-              <div className="grid gap-3 md:grid-cols-2">
-                {news.slice(1).map((n) => (
-                  <NewsCard key={n.id} item={n} compact />
-                ))}
+          {news.length > 0 && (
+            <SiteSection title="Știri" link={{ href: "/stiri", label: "Toate știrile" }} className="lg:hidden">
+              <div className="space-y-3">
+                <NewsCard item={news[0]} featured />
+                {news.length > 1 && (
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {news.slice(1).map((n) => (
+                      <NewsCard key={n.id} item={n} compact />
+                    ))}
+                  </div>
+                )}
               </div>
+            </SiteSection>
+          )}
+
+          <SiteSection title="Rezultate recente" link={{ href: "/program?vedere=rezultate", label: "Toate rezultatele" }}>
+            <GameGrid games={recent} byDay live={live} empty="Nu s-a jucat încă niciun meci." />
+          </SiteSection>
+        </div>
+
+        <aside className="hidden lg:sticky lg:top-20 lg:col-span-4 lg:mt-10 lg:block lg:self-start">
+          <div className="space-y-4">
+            <Link
+              href="/urmaresc"
+              className="flex items-center gap-3 rounded-2xl border border-accent-400/60 bg-accent-400/15 px-4 py-3 text-sm text-brand-900 hover:bg-accent-400/25"
+            >
+              <span aria-hidden className="text-2xl">⭐</span>
+              <span className="min-w-0 flex-1">
+                <b>Urmărește echipa copilului tău</b>
+                <span className="block text-xs text-slate-600">Notificări: programul, începutul meciului și scorul final.</span>
+              </span>
+            </Link>
+            <GamesTeaser />
+            {news.length > 0 && (
+              <section aria-labelledby="side-news" className="rounded-2xl border border-subtle bg-surface p-4 shadow-sm">
+                <div className="mb-3 flex items-baseline justify-between gap-2">
+                  <h2 id="side-news" className="font-display text-xl font-extrabold tracking-tight text-brand-900">
+                    Știri
+                  </h2>
+                  <Link href="/stiri" className="text-sm font-semibold text-brand-700 hover:text-brand-800">
+                    Toate știrile →
+                  </Link>
+                </div>
+                <div className="space-y-3">
+                  <NewsCard item={news[0]} />
+                  {news.slice(1).map((n) => (
+                    <NewsCard key={n.id} item={n} compact />
+                  ))}
+                </div>
+              </section>
             )}
           </div>
-        </SiteSection>
-      )}
-
-      <SiteSection title="Rezultate recente" link={{ href: "/program?vedere=rezultate", label: "Toate rezultatele" }}>
-        <GameGrid games={recent} byDay live={live} empty="Nu s-a jucat încă niciun meci." />
-      </SiteSection>
+        </aside>
+      </div>
 
       {regional.length > 0 && (
         <SiteSection title="Campionate regionale" link={{ href: "/regional", label: "Toate" }}>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
             {regional.map((c) => (
               <Link
                 key={c.code}

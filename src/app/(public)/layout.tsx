@@ -12,7 +12,7 @@ export default async function PublicLayout({ children }: LayoutProps<"/">) {
   return (
     <>
       <header className="sticky top-0 z-20 border-b border-subtle bg-surface">
-        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-4">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <Link href="/" aria-label={APP_NAME} className="min-w-0">
             <BrandLogo size={30} />
           </Link>
@@ -27,9 +27,9 @@ export default async function PublicLayout({ children }: LayoutProps<"/">) {
         <SiteNav variant="mobile" />
       </header>
       <CourtBackdrop />
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-5 pb-16 sm:py-8">{children}</main>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 pb-16 sm:px-6 sm:py-8 lg:px-8">{children}</main>
       <footer className="bg-navy text-slate-300">
-        <div className="mx-auto grid max-w-5xl gap-6 px-4 py-8 text-sm text-slate-300 sm:grid-cols-3">
+        <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 text-sm text-slate-300 sm:grid-cols-3 sm:px-6 lg:px-8">
           <div>
             <BrandLogo size={30} tone="white" />
             <p className="mt-3 font-semibold text-white">{APP_TAGLINE}</p>
@@ -70,7 +70,7 @@ export default async function PublicLayout({ children }: LayoutProps<"/">) {
           </div>
         </div>
         <div className="border-t border-white/10">
-          <div className="mx-auto flex max-w-5xl flex-wrap gap-x-5 gap-y-1 px-4 py-4 text-xs text-slate-400">
+          <div className="mx-auto flex max-w-7xl flex-wrap gap-x-5 gap-y-1 px-4 py-4 text-xs text-slate-400 sm:px-6 lg:px-8">
             <span>© {new Date().getFullYear()} {APP_NAME} · Toate drepturile rezervate.</span>
             <Link href="/confidentialitate" className="hover:text-white">
               Politica de confidențialitate

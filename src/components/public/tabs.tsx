@@ -51,13 +51,15 @@ export function SiteSection({
   title,
   link,
   children,
+  className = "",
 }: {
   title: string;
   link?: { href: string; label: string };
   children: React.ReactNode;
+  className?: string;
 }) {
   return (
-    <section className="mt-10">
+    <section className={`mt-10 ${className}`}>
       <div className="mb-3 flex items-end justify-between gap-3">
         <h2 className="font-display text-2xl leading-tight font-extrabold tracking-tight text-brand-900 sm:text-3xl">{title}</h2>
         {link && (
