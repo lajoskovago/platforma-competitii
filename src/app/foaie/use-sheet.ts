@@ -7,32 +7,75 @@ import { newId, type Sheet, type SheetEvent, type SheetPlayer } from "@/lib/scor
 export type SheetData = { sheet: Sheet; players: SheetPlayer[]; events: SheetEvent[] };
 export type NewEvent = Omit<SheetEvent, "id" | "sheet_id" | "at" | "period" | "minute"> & { period?: number; minute?: number | null };
 
+/**
+ * A change recorded on this device and not yet confirmed by the server. Kept in the
+ * browser's storage (survives a reload or a closed tab) and sent in order as soon as
+ * there is signal. Every change is safe to send twice: new actions carry an id made
+ * on the device, the others set a value.
+ */
+type Op = { key: string; at: string } & (
+  | { kind: "add"; row: SheetEvent }
+  | { kind: "delete"; id: string }
+  | { kind: "edit"; id: string; patch: Partial<SheetEvent> }
+  | { kind: "sheet"; patch: Partial<Sheet> }
+  | { kind: "player"; id: string; patch: Partial<SheetPlayer> }
+);
+type OpInput = Op extends infer T ? (T extends Op ? Omit<T, "key" | "at"> : never) : never;
+
 const POLL_MS = 3000;
+
+/** No connection (as opposed to a refusal by the server's rules). */
+function isNetworkError(err: { code?: string; message: string }) {
+  const m = err.message.toLowerCase();
+  return !err.code || m.includes("fetch") || m.includes("network") || m.includes("load failed");
+}
+
+/** The server's sheet with this device's unsent changes on top. */
+function overlay(data: SheetData, ops: Op[]): SheetData {
+  if (!ops.length) return data;
+  let sheet = data.sheet;
+  let events = data.events;
+  const players = new Map(data.players.map((p) => [p.id, p]));
+  for (const op of ops) {
+    if (op.kind === "add") {
+      if (!events.some((e) => e.id === op.row.id)) events = [...events, op.row];
+    } else if (op.kind === "delete") {
+      events = events.filter((e) => e.id !== op.id);
+    } else if (op.kind === "edit") {
+      events = events.map((e) => (e.id === op.id ? { ...e, ...op.patch } : e));
+    } else if (op.kind === "sheet") {
+      sheet = { ...sheet, ...op.patch };
+    } else {
+      const p = players.get(op.id);
+      if (p) players.set(op.id, { ...p, ...op.patch });
+    }
+  }
+  return { sheet, events, players: data.players.map((p) => players.get(p.id) ?? p) };
+}
 
 /**
  * The sheet as the server holds it, refreshed every few seconds (another official
- * may be keeping it on another phone), plus the actions this device recorded that
- * the server has not confirmed yet. Those are kept in the browser's storage and
- * resent until they arrive: the id comes from the device, so a resend never
- * creates a duplicate.
+ * may be keeping it on another phone), plus the changes this device made that the
+ * server has not confirmed yet.
  */
 export function useSheet(initial: SheetData) {
   const sheetId = initial.sheet.id;
-  const storeKey = `foaie:${sheetId}:pending`;
+  const storeKey = `foaie:${sheetId}:outbox`;
   const supabase = useMemo(() => browserSupabase(), []);
-  const [data, setData] = useState(initial);
-  const [pending, setPending] = useState<SheetEvent[]>([]);
+  const [server, setServer] = useState(initial);
+  const [ops, setOps] = useState<Op[]>([]);
   const [online, setOnline] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const pendingRef = useRef<SheetEvent[]>([]);
+  const opsRef = useRef<Op[]>([]);
   const flushing = useRef(false);
 
-  const savePending = useCallback(
-    (list: SheetEvent[]) => {
-      pendingRef.current = list;
-      setPending(list);
+  const saveOps = useCallback(
+    (list: Op[]) => {
+      opsRef.current = list;
+      setOps(list);
       try {
-        localStorage.setItem(storeKey, JSON.stringify(list));
+        if (list.length) localStorage.setItem(storeKey, JSON.stringify(list));
+        else localStorage.removeItem(storeKey);
       } catch {
         // storage full / private mode: the queue still lives in memory
       }
@@ -51,62 +94,112 @@ export function useSheet(initial: SheetData) {
       return false;
     }
     setOnline(true);
-    setData({ sheet: s.data, players: p.data, events: e.data });
+    setServer({ sheet: s.data, players: p.data, events: e.data });
     return true;
   }, [supabase, sheetId]);
 
+  const send = useCallback(
+    async (op: Op) => {
+      switch (op.kind) {
+        case "add":
+          return supabase.from("sheet_events").upsert(op.row, { onConflict: "id", ignoreDuplicates: true });
+        case "delete":
+          return supabase.from("sheet_events").delete().eq("id", op.id);
+        case "edit":
+          return supabase.from("sheet_events").update(op.patch).eq("id", op.id);
+        case "sheet":
+          return supabase.from("scoresheets").update(op.patch).eq("id", sheetId);
+        case "player":
+          return supabase.from("sheet_players").update(op.patch).eq("id", op.id);
+      }
+    },
+    [supabase, sheetId],
+  );
+
   const flush = useCallback(async () => {
-    if (flushing.current || !pendingRef.current.length) return;
+    if (flushing.current || !opsRef.current.length) return;
     flushing.current = true;
     try {
-      for (const ev of [...pendingRef.current]) {
-        const { error: err } = await supabase.from("sheet_events").upsert(ev, { onConflict: "id", ignoreDuplicates: true });
-        if (err) {
-          // no signal: try again later. A refusal (rules / rights): drop it and say why.
-          if (!err.code || err.message.toLowerCase().includes("fetch")) {
-            setOnline(false);
-            setPending([...pendingRef.current]);
-            break;
-          }
-          setError(`Acțiunea nu a fost salvată: ${err.message}`);
+      while (opsRef.current.length) {
+        const op = opsRef.current[0];
+        const { error: err } = await send(op);
+        if (err && isNetworkError(err)) {
+          setOnline(false); // keep it, try again later
+          return;
         }
-        savePending(pendingRef.current.filter((x) => x.id !== ev.id));
+        // a refusal (rules / rights): drop it and say why
+        if (err) setError(`O modificare nu a fost salvată: ${err.message}`);
+        setOnline(true);
+        saveOps(opsRef.current.filter((x) => x.key !== op.key));
       }
       await reload();
     } finally {
       flushing.current = false;
     }
-  }, [supabase, reload, savePending]);
+  }, [send, reload, saveOps]);
 
-  // restore what this device had not sent yet (page reloaded without signal)
+  const queue = useCallback(
+    (op: OpInput) => {
+      saveOps([...opsRef.current, { ...op, key: newId(), at: new Date().toISOString() } as Op]);
+      void flush();
+    },
+    [saveOps, flush],
+  );
+
+  // restore what this device had not sent yet (page reloaded or closed without signal)
   useEffect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(storeKey) ?? "[]") as SheetEvent[];
-      if (saved.length) {
-        pendingRef.current = saved;
-        void flush();
+      const saved = JSON.parse(localStorage.getItem(storeKey) ?? "[]") as Op[];
+      // queue of the previous version: new actions only
+      const oldKey = `foaie:${sheetId}:pending`;
+      const old = JSON.parse(localStorage.getItem(oldKey) ?? "[]") as SheetEvent[];
+      const restored = [...old.map((row): Op => ({ kind: "add", row, key: newId(), at: row.at })), ...saved];
+      if (old.length) localStorage.removeItem(oldKey);
+      if (restored.length) {
+        opsRef.current = restored;
+        // after this render: show the restored changes and send them
+        queueMicrotask(() => {
+          saveOps(restored);
+          void flush();
+        });
       }
     } catch {
       // ignore broken storage
     }
-  }, [storeKey, flush]);
+  }, [storeKey, sheetId, saveOps, flush]);
 
   useEffect(() => {
     const tick = () => {
       if (document.visibilityState !== "visible") return;
-      if (pendingRef.current.length) void flush();
+      if (opsRef.current.length) void flush();
       else void reload();
     };
     const t = setInterval(tick, POLL_MS);
-    const onVisible = () => tick();
-    document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("online", onVisible);
+    const onOffline = () => setOnline(false);
+    document.addEventListener("visibilitychange", tick);
+    window.addEventListener("online", tick);
+    window.addEventListener("offline", onOffline);
+    if (!navigator.onLine) queueMicrotask(onOffline);
     return () => {
       clearInterval(t);
-      document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("online", onVisible);
+      document.removeEventListener("visibilitychange", tick);
+      window.removeEventListener("online", tick);
+      window.removeEventListener("offline", onOffline);
     };
   }, [flush, reload]);
+
+  // closing or reloading the page with unsent changes: ask first
+  useEffect(() => {
+    if (!ops.length) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [ops.length]);
+
+  const data = useMemo(() => overlay(server, ops), [server, ops]);
 
   const addEvent = useCallback(
     (ev: NewEvent) => {
@@ -118,74 +211,64 @@ export function useSheet(initial: SheetData) {
         period: ev.period ?? data.sheet.period,
         at: new Date().toISOString(),
       };
-      savePending([...pendingRef.current, row]);
-      void flush();
+      queue({ kind: "add", row });
       return row;
     },
-    [sheetId, data.sheet.period, savePending, flush],
+    [sheetId, data.sheet.period, queue],
   );
 
-  /** Delete an action (also one still waiting to be sent). */
+  /** Delete an action. One not sent yet is simply dropped from the queue. */
   const deleteEvent = useCallback(
     async (id: string) => {
-      if (pendingRef.current.some((x) => x.id === id)) {
-        savePending(pendingRef.current.filter((x) => x.id !== id));
+      if (opsRef.current.some((x) => x.kind === "add" && x.row.id === id)) {
+        saveOps(opsRef.current.filter((x) => !((x.kind === "add" && x.row.id === id) || (x.kind === "edit" && x.id === id))));
         return true;
       }
-      const { error: err } = await supabase.from("sheet_events").delete().eq("id", id);
-      if (err) {
-        setError(`Nu s-a putut șterge: ${err.message}`);
-        return false;
-      }
-      setData((d) => ({ ...d, events: d.events.filter((x) => x.id !== id) }));
-      void reload();
+      queue({ kind: "delete", id });
       return true;
     },
-    [supabase, reload, savePending],
+    [saveOps, queue],
   );
 
   const updateEvent = useCallback(
     async (id: string, patch: Partial<SheetEvent>) => {
-      if (pendingRef.current.some((x) => x.id === id)) {
-        savePending(pendingRef.current.map((x) => (x.id === id ? { ...x, ...patch } : x)));
+      const pendingAdd = opsRef.current.find((x) => x.kind === "add" && x.row.id === id);
+      if (pendingAdd) {
+        saveOps(opsRef.current.map((x) => (x.kind === "add" && x.row.id === id ? { ...x, row: { ...x.row, ...patch } } : x)));
+        void flush();
         return true;
       }
-      const { error: err } = await supabase.from("sheet_events").update(patch).eq("id", id);
-      if (err) {
-        setError(`Nu s-a putut modifica: ${err.message}`);
-        return false;
-      }
-      await reload();
+      queue({ kind: "edit", id, patch });
       return true;
     },
-    [supabase, reload, savePending],
+    [saveOps, flush, queue],
   );
 
   const updateSheet = useCallback(
     async (patch: Partial<Sheet>) => {
-      setData((d) => ({ ...d, sheet: { ...d.sheet, ...patch } }));
-      const { error: err } = await supabase.from("scoresheets").update(patch).eq("id", sheetId);
-      if (err) {
-        setError(`Nu s-a putut salva: ${err.message}`);
-        await reload();
-        return false;
-      }
+      queue({ kind: "sheet", patch });
       return true;
     },
-    [supabase, sheetId, reload],
+    [queue],
   );
 
-  const events = useMemo(() => {
-    const known = new Set(data.events.map((e) => e.id));
-    return [...data.events, ...pending.filter((e) => !known.has(e.id))];
-  }, [data.events, pending]);
+  /** Change a player on the sheet during the game (e.g. "entered the game"). */
+  const updatePlayer = useCallback(
+    async (id: string, patch: Partial<SheetPlayer>) => {
+      queue({ kind: "player", id, patch });
+      return true;
+    },
+    [queue],
+  );
 
   return {
     supabase,
     sheet: data.sheet,
     players: data.players,
-    events,
-    pendingCount: pending.length,
+    events: data.events,
+    pendingCount: ops.length,
+    /** when the oldest unsent change was made */
+    pendingSince: ops[0]?.at ?? null,
     online,
     error,
     clearError: () => setError(null),
@@ -193,6 +276,7 @@ export function useSheet(initial: SheetData) {
     deleteEvent,
     updateEvent,
     updateSheet,
+    updatePlayer,
     reload,
   };
 }

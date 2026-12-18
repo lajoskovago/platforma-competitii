@@ -18,7 +18,7 @@ import {
   type SheetPlayer,
 } from "@/lib/scoresheet";
 import { useSheet, type SheetData } from "../use-sheet";
-import { SyncBadge } from "../sync-badge";
+import { OfflineBanner, SyncBadge, guardLinksOffline } from "../sync-badge";
 import { announceSheetResult } from "../actions";
 
 type Modal =
@@ -75,13 +75,8 @@ export function Scorer({ initial, back }: { initial: SheetData; back: string }) 
 
   /** "player in": marked by the scorer when a substitute enters (starters are in from the start) */
   const setEntered = async (p: SheetPlayer, entered: boolean) => {
-    const { error } = await s.supabase
-      .from("sheet_players")
-      .update({ entered_period: entered ? sheet.period : null })
-      .eq("id", p.id);
-    if (error) alert(error.message);
+    await s.updatePlayer(p.id, { entered_period: entered ? sheet.period : null });
     setModal(null);
-    await s.reload();
   };
 
   const tie = d.score.home === d.score.away;
@@ -95,7 +90,9 @@ export function Scorer({ initial, back }: { initial: SheetData; back: string }) 
       return;
     }
     if (tie) return alert("Scorul este egal: se joacă prelungire.");
-    if (s.pendingCount) return alert("Mai sunt acțiuni netrimise (fără semnal). Așteptați să se sincronizeze, apoi încercați din nou.");
+    if (!s.online || !navigator.onLine)
+      return alert("Fără internet: meciul se poate încheia doar cu semnal. Acțiunile sunt salvate pe telefon; încercați din nou când revine semnalul.");
+    if (s.pendingCount) return alert("Mai sunt modificări netrimise. Așteptați câteva secunde să se trimită, apoi încercați din nou.");
     const msg = sheet.is_practice
       ? `Încheiați meciul de test? Scor final ${d.score.home} – ${d.score.away}.`
       : `Încheiați meciul cu scorul ${sheet.home_name} ${d.score.home} – ${d.score.away} ${sheet.away_name}? Rezultatul apare în clasament și pe site. Greșelile se pot corecta și după.`;
@@ -120,7 +117,7 @@ export function Scorer({ initial, back }: { initial: SheetData; back: string }) 
   const toastPlayerOut = toastEvent?.sheet_player_id ? d.line.get(toastEvent.sheet_player_id)?.out : null;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-slate-100 pb-36">
+    <div className="flex min-h-dvh flex-col bg-slate-100 pb-36" onClickCapture={guardLinksOffline(s.online)}>
       {/* scoreboard */}
       <header className="sticky top-0 z-20 bg-slate-900 px-3 pb-2 pt-2 text-white shadow">
         <div className="flex items-center justify-between gap-2 text-sm">
@@ -163,6 +160,8 @@ export function Scorer({ initial, back }: { initial: SheetData; back: string }) 
           })}
         </div>
       </header>
+
+      <OfflineBanner online={s.online} pending={s.pendingCount} since={s.pendingSince} />
 
       {sheet.status === "ended" && (
         <p className="mx-2 mt-2 rounded-lg bg-emerald-100 px-3 py-2 text-sm text-emerald-800">

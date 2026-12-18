@@ -15,7 +15,7 @@ import {
   type SheetEvent,
 } from "@/lib/scoresheet";
 import { useSheet, type SheetData } from "../../use-sheet";
-import { SyncBadge } from "../../sync-badge";
+import { OfflineBanner, SyncBadge, guardLinksOffline } from "../../sync-badge";
 
 const select = "min-h-11 w-full rounded-lg border border-slate-300 bg-white px-2 text-base";
 
@@ -33,7 +33,7 @@ export function ActionList({ initial }: { initial: SheetData }) {
   const periods = [...new Set(events.map((e) => e.period))].sort((a, b) => a - b);
 
   return (
-    <div className="min-h-dvh bg-slate-50 pb-10">
+    <div className="min-h-dvh bg-slate-50 pb-10" onClickCapture={guardLinksOffline(s.online)}>
       <header className="sticky top-0 z-10 bg-slate-900 px-3 py-2 text-white">
         <div className="flex items-center justify-between gap-2">
           <Link href={`/foaie/${sheet.id}`} className="min-h-10 py-2 font-semibold">
@@ -56,6 +56,7 @@ export function ActionList({ initial }: { initial: SheetData }) {
           ))}
         </div>
       </header>
+      <OfflineBanner online={s.online} pending={s.pendingCount} since={s.pendingSince} />
 
       {s.error && (
         <button onClick={s.clearError} className="m-3 block rounded-lg bg-red-100 px-3 py-2 text-left text-sm text-red-800">

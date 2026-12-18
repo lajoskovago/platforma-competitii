@@ -5,7 +5,7 @@ import { useState } from "react";
 import { JERSEY_RE } from "@/lib/players";
 import { SIDES, sortPlayers, type Side, type SheetPlayer } from "@/lib/scoresheet";
 import { useSheet, type SheetData } from "../../use-sheet";
-import { SyncBadge } from "../../sync-badge";
+import { OfflineBanner, SyncBadge, guardLinksOffline } from "../../sync-badge";
 
 export type ClubPlayer = { id: string; name: string; jersey: string; inTeam: boolean };
 
@@ -58,7 +58,7 @@ export function TeamEditor({ initial, club }: { initial: SheetData; club: Record
   const starters = list.filter((p) => p.is_starter).length;
 
   return (
-    <div className="min-h-dvh bg-slate-50 pb-10">
+    <div className="min-h-dvh bg-slate-50 pb-10" onClickCapture={guardLinksOffline(s.online)}>
       <header className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-slate-900 px-3 py-2 text-white">
         <Link href={`/foaie/${sheet.id}`} className="min-h-10 py-2 font-semibold">
           ← Foaia de joc
@@ -68,6 +68,7 @@ export function TeamEditor({ initial, club }: { initial: SheetData; club: Record
           PDF
         </a>
       </header>
+      <OfflineBanner online={s.online} pending={s.pendingCount} since={s.pendingSince} />
 
       <div className="mx-auto max-w-xl p-3">
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-200 p-1">
