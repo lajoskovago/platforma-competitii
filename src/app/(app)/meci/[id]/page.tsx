@@ -4,7 +4,7 @@ import { ActionForm, SubmitButton } from "@/components/action-form";
 import { NominationLine } from "@/components/officials";
 import { OfficialCombobox } from "@/components/official-combobox";
 import { Badge, Card, Field, LinkButton, PageTitle, SectionTitle, buttonClass, inputClass } from "@/components/ui";
-import { canAdminRegion, nominationKinds, regionUsesNominations, requireUser } from "@/lib/auth";
+import { canAdminRegion, canStreamGame, nominationKinds, regionUsesNominations, requireUser } from "@/lib/auth";
 import {
   NOMINATION_STATUS,
   POSITION_LABEL,
@@ -134,6 +134,7 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
           user.isAdmin ||
           canEditNational ||
           canAdminRegion(user, g.gameRegion) ||
+          canStreamGame(user, officialsRegion ?? g.gameRegion, g.gym?.city) ||
           (!!g.home_team_id && user.teamIds.has(g.home_team_id)) ||
           (!!g.away_team_id && user.teamIds.has(g.away_team_id))
         }

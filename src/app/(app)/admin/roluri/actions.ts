@@ -20,7 +20,7 @@ export async function grantRole(_: ActionState, fd: FormData): Promise<ActionSta
     p_user: userId,
     p_organiser: organiser,
     p_role: role,
-    p_city: role === "nominations_table" ? str(fd, "city") : "",
+    p_city: role === "nominations_table" || role === "stream_editor" ? str(fd, "city") : "",
   });
   if (error) return dbError(error);
   refresh();

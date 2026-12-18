@@ -134,7 +134,7 @@ export default async function RolesPage() {
                       ))}
                     </select>
                   </Field>
-                  <Field label="Oraș (doar pentru nominalizări oficiali de masă)" hint="Gol = toate meciurile organizatorului">
+                  <Field label="Oraș (doar pentru nominalizări oficiali de masă și transmisiuni video)" hint="Gol = toate meciurile organizatorului">
                     <input name="city" placeholder="ex. Oradea" className={inputClass} />
                   </Field>
                   <SubmitButton>Acordă rolul</SubmitButton>

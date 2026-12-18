@@ -2445,7 +2445,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "category_scope": "regional"|"national","game_competition": "regional"|"national"|"friendly"|"international","game_status": "scheduled"|"played"|"forfeit_home"|"forfeit_away","nomination_status": "pending"|"accepted"|"rejected","official_position": "referee_1"|"referee_2"|"referee_3"|"scorer"|"assistant_scorer"|"timekeeper"|"shot_clock"|"statistician_1"|"statistician_2"|"statistician_3","organiser_role": "organiser_admin"|"competition_manager"|"nominations_referees"|"nominations_table"|"news_editor","proposal_status": "pending"|"confirmed"|"withdrawn"|"not_selected","region": "SR5"|"SR6","response_kind": "accept"|"reject","user_role": "master_admin"|"user"|"regional_admin"
+            "category_scope": "regional"|"national","game_competition": "regional"|"national"|"friendly"|"international","game_status": "scheduled"|"played"|"forfeit_home"|"forfeit_away","nomination_status": "pending"|"accepted"|"rejected","official_position": "referee_1"|"referee_2"|"referee_3"|"scorer"|"assistant_scorer"|"timekeeper"|"shot_clock"|"statistician_1"|"statistician_2"|"statistician_3","organiser_role": "organiser_admin"|"competition_manager"|"nominations_referees"|"nominations_table"|"news_editor"|"stream_editor","proposal_status": "pending"|"confirmed"|"withdrawn"|"not_selected","region": "SR5"|"SR6","response_kind": "accept"|"reject","user_role": "master_admin"|"user"|"regional_admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2565,7 +2565,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "category_scope": ["regional", "national"],"game_competition": ["regional", "national", "friendly", "international"],"game_status": ["scheduled", "played", "forfeit_home", "forfeit_away"],"nomination_status": ["pending", "accepted", "rejected"],"official_position": ["referee_1", "referee_2", "referee_3", "scorer", "assistant_scorer", "timekeeper", "shot_clock", "statistician_1", "statistician_2", "statistician_3"],"organiser_role": ["organiser_admin", "competition_manager", "nominations_referees", "nominations_table", "news_editor"],"proposal_status": ["pending", "confirmed", "withdrawn", "not_selected"],"region": ["SR5", "SR6"],"response_kind": ["accept", "reject"],"user_role": ["master_admin", "user", "regional_admin"]
+            "category_scope": ["regional", "national"],"game_competition": ["regional", "national", "friendly", "international"],"game_status": ["scheduled", "played", "forfeit_home", "forfeit_away"],"nomination_status": ["pending", "accepted", "rejected"],"official_position": ["referee_1", "referee_2", "referee_3", "scorer", "assistant_scorer", "timekeeper", "shot_clock", "statistician_1", "statistician_2", "statistician_3"],"organiser_role": ["organiser_admin", "competition_manager", "nominations_referees", "nominations_table", "news_editor", "stream_editor"],"proposal_status": ["pending", "confirmed", "withdrawn", "not_selected"],"region": ["SR5", "SR6"],"response_kind": ["accept", "reject"],"user_role": ["master_admin", "user", "regional_admin"]
           }
         }
 } as const

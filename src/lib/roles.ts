@@ -8,6 +8,7 @@ export const ORG_ROLES: OrganiserRole[] = [
   "nominations_referees",
   "nominations_table",
   "news_editor",
+  "stream_editor",
 ];
 
 export const ORG_ROLE_LABEL: Record<OrganiserRole, string> = {
@@ -16,6 +17,7 @@ export const ORG_ROLE_LABEL: Record<OrganiserRole, string> = {
   nominations_referees: "Nominalizări arbitri",
   nominations_table: "Nominalizări oficiali de masă",
   news_editor: "Editor de știri",
+  stream_editor: "Transmisiuni video",
 };
 
 /** Short badge text */
@@ -25,6 +27,7 @@ export const ORG_ROLE_SHORT: Record<OrganiserRole, string> = {
   nominations_referees: "nominalizări arbitri",
   nominations_table: "nominalizări oficiali",
   news_editor: "știri",
+  stream_editor: "transmisiuni",
 };
 
 export const ORG_ROLE_HELP: Record<OrganiserRole, string> = {
@@ -33,4 +36,5 @@ export const ORG_ROLE_HELP: Record<OrganiserRole, string> = {
   nominations_referees: "Nominalizează arbitri la meciurile organizatorului și primește alertele pentru ei.",
   nominations_table: "Nominalizează oficiali de masă, opțional doar într-un oraș, și primește alertele pentru ei.",
   news_editor: "Publică și editează știrile de pe site.",
+  stream_editor: "Adaugă linkurile de transmisiune (YouTube) la meciurile organizatorului, opțional doar într-un oraș.",
 };

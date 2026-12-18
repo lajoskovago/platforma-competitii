@@ -4,7 +4,7 @@ import Link from "next/link";
 import { House } from "lucide-react";
 import { BrandLogo, BrandMark } from "@/components/brand-logo";
 import { AppNav, CurrentSection, type NavItem } from "@/components/app-nav";
-import { canEditNews, isNominator, requireUser, type CurrentUser } from "@/lib/auth";
+import { canEditNews, hasStreamRole, isNominator, requireUser, type CurrentUser } from "@/lib/auth";
 import { decontAccess } from "@/lib/decont";
 import { getNominationTodo } from "@/lib/nomination-alerts";
 import { APP_HOME } from "@/lib/brand";
@@ -55,7 +55,7 @@ function navItems(user: CurrentUser): NavItem[] {
     label: "Amicale",
     icon: "handshake",
   });
-  add(user.isAdmin || user.isOfficial || user.canNominate, { group: "competitions", href: "/meciuri", label: "Meciuri", icon: "calendar", also: ["/meci"] });
+  add(user.isAdmin || user.isOfficial || user.canNominate || hasStreamRole(user), { group: "competitions", href: "/meciuri", label: "Meciuri", icon: "calendar", also: ["/meci"] });
   // international games (e.g. FIBA Eurocup) of senior / national teams
   add(user.isAdmin || nationalTeams > 0, { group: "competitions", href: "/internationale", label: "Internațional", icon: "globe" });
   add(user.isOfficial || user.isAdmin, { group: "competitions", href: "/foaie-test", label: "Meci de test", short: "Test", icon: "practice" });

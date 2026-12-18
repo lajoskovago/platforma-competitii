@@ -191,6 +191,19 @@ export function nominationKinds(user: CurrentUser, region: Region | null | undef
   };
 }
 
+/** Has a "Transmisiuni video" role anywhere (sees the games list to add stream links). */
+export function hasStreamRole(user: CurrentUser) {
+  return user.orgRoles.some((r) => r.role === "stream_editor");
+}
+
+/** Mirrors public.can_stream_game(): a "Transmisiuni video" role for this region (and city, if set). */
+export function canStreamGame(user: CurrentUser, region: Region | null | undefined, city: string | null | undefined) {
+  return user.orgRoles.some(
+    (r) =>
+      r.role === "stream_editor" && (region == null || r.organiser === region) && (!r.city || cityKey(r.city) === cityKey(city)),
+  );
+}
+
 /** Publishes news: owner, organiser admins, competition managers, news editors. */
 export function canEditNews(user: CurrentUser) {
   return (
