@@ -2,7 +2,7 @@ import Link from "next/link";
 import { GameGrid } from "@/components/public/game-card";
 import { GamesTeaser } from "@/components/public/games-teaser";
 import { NewsCard } from "@/components/public/news-card";
-import { SiteSection } from "@/components/public/tabs";
+import { SectionLink, SiteSection } from "@/components/public/tabs";
 import { upcomingCutoff } from "@/lib/format";
 import { getLiveScores, streamOnAir, type News, type PublicGame } from "@/lib/public-site";
 import { AutoRefresh } from "@/components/public/auto-refresh";
@@ -92,10 +92,10 @@ export default async function PublicHomePage() {
         <div className="relative">
           <p className="font-display text-sm font-bold tracking-[0.18em] text-accent-400 uppercase">Sezonul {season()}</p>
           <h1 className="mt-1 font-display text-4xl leading-[0.95] font-extrabold tracking-wide uppercase sm:text-6xl">
-            Baschet juvenil
+            Tot baschetul, într-un loc
           </h1>
           <p className="mt-2 hidden max-w-xl text-base text-brand-100 sm:block sm:text-lg">
-            Rezultate, clasamente și programul meciurilor din campionatele regionale și din Campionatul Național.
+            Program, rezultate, clasamente și scor live: de la campionatele de copii și juniori la echipele de seniori și cupele europene.
           </p>
           <dl className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-brand-100">
             <Stat value={playedRes.count ?? 0} label="meciuri jucate" />
@@ -152,7 +152,7 @@ export default async function PublicHomePage() {
       >
         <span aria-hidden className="text-2xl">⭐</span>
         <span className="min-w-0 flex-1">
-          <b>Urmărește echipa copilului tău</b>
+          <b>Urmărește-ți echipele preferate</b>
           <span className="block text-xs text-slate-600">Notificări pe telefon: programul, începutul meciului și scorul final.</span>
         </span>
         <span aria-hidden className="text-lg">→</span>
@@ -217,7 +217,7 @@ export default async function PublicHomePage() {
             >
               <span aria-hidden className="text-2xl">⭐</span>
               <span className="min-w-0 flex-1">
-                <b>Urmărește echipa copilului tău</b>
+                <b>Urmărește-ți echipele preferate</b>
                 <span className="block text-xs text-slate-600">Notificări: programul, începutul meciului și scorul final.</span>
               </span>
             </Link>
@@ -228,9 +228,7 @@ export default async function PublicHomePage() {
                   <h2 id="side-news" className="font-display text-xl font-extrabold tracking-tight text-brand-900">
                     Știri
                   </h2>
-                  <Link href="/stiri" className="text-sm font-semibold text-brand-700 hover:text-brand-800">
-                    Toate știrile →
-                  </Link>
+                  <SectionLink href="/stiri">Toate știrile</SectionLink>
                 </div>
                 <div className="space-y-3">
                   <NewsCard item={news[0]} />

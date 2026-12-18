@@ -18,7 +18,7 @@ export default async function FollowPage() {
         ⭐ Echipele mele
       </h1>
       <p className="mt-2 max-w-2xl text-sm text-slate-600">
-        Urmăriți echipele copiilor dvs. și primiți notificări pe telefon: cu o zi înainte de meci, când începe meciul, scorul final
+        Urmăriți echipele preferate, de la echipa copilului la echipa de seniori a orașului, și primiți notificări pe telefon: cu o zi înainte de meci, când începe meciul, scorul final
         și orice schimbare de oră sau sală. Nu e nevoie de cont.
       </p>
       <FollowPicker teams={data ?? []} />

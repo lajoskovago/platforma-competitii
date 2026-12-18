@@ -8,7 +8,7 @@ import { createSupabasePublic } from "@/lib/supabase/public";
 
 export const metadata = {
   title: `Program și rezultate`,
-  description: "Programul și rezultatele meciurilor de baschet juvenil.",
+  description: "Programul și rezultatele meciurilor de baschet.",
 };
 
 const FILTERS = ["tip", "cat", "club", "oras"] as const;

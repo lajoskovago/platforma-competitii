@@ -47,6 +47,21 @@ export function ChipLinks({ items, active }: { items: { key: string; label: stri
 }
 
 /** Heading of a public section, with an optional link on the right. */
+/** "See all" link next to a section title: a small pill with an orange accent, easy to spot. */
+export function SectionLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="group inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-court-orange/50 bg-court-orange/10 px-3.5 text-sm font-bold text-brand-900 transition hover:border-court-orange hover:bg-court-orange hover:text-white"
+    >
+      {children}
+      <span aria-hidden className="text-court-orange transition group-hover:translate-x-0.5 group-hover:text-white">
+        →
+      </span>
+    </Link>
+  );
+}
+
 export function SiteSection({
   title,
   link,
@@ -60,13 +75,9 @@ export function SiteSection({
 }) {
   return (
     <section className={`mt-10 ${className}`}>
-      <div className="mb-3 flex items-end justify-between gap-3">
+      <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="font-display text-2xl leading-tight font-extrabold tracking-tight text-brand-900 sm:text-3xl">{title}</h2>
-        {link && (
-          <Link href={link.href} className="shrink-0 text-sm font-semibold text-brand-700 hover:text-brand-800">
-            {link.label} →
-          </Link>
-        )}
+        {link && <SectionLink href={link.href}>{link.label}</SectionLink>}
       </div>
       {children}
     </section>
