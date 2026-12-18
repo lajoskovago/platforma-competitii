@@ -1,3 +1,4 @@
+import { ChampionshipSwitch } from "@/components/public/site-nav";
 import Link from "next/link";
 import { upcomingCutoff } from "@/lib/format";
 import { shortDay } from "@/lib/public-site";
@@ -46,6 +47,7 @@ export default async function RegionalPage() {
 
   return (
     <>
+      <ChampionshipSwitch active="regional" />
       <h1 className="font-display text-4xl leading-none font-extrabold tracking-wide text-brand-900 uppercase sm:text-5xl">Campionate regionale</h1>
       <p className="mt-1 text-sm text-slate-500">Alegeți categoria pentru grupe, clasamente și rezultate.</p>
 

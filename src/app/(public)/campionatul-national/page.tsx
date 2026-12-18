@@ -1,3 +1,4 @@
+import { ChampionshipSwitch } from "@/components/public/site-nav";
 import { RelatedNews } from "@/components/public/related-news";
 import { GameGrid } from "@/components/public/game-card";
 import { ChipLinks, SiteSection } from "@/components/public/tabs";
@@ -40,6 +41,7 @@ export default async function NationalPage({ searchParams }: PageProps<"/campion
 
   return (
     <>
+      <ChampionshipSwitch active="national" />
       <p className="text-xs font-semibold uppercase tracking-[0.15em] text-live-600">Campionatul Național</p>
       <h1 className="font-display text-4xl leading-none font-extrabold tracking-wide text-brand-900 uppercase sm:text-5xl">{title ?? "Toate categoriile"}</h1>
       <p className="mt-1 text-sm text-slate-500">Meciurile echipelor de pe platformă în competițiile naționale.</p>

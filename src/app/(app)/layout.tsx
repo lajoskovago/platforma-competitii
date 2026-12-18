@@ -91,7 +91,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <>
       {/* computers (from 1024 px): fixed sidebar with the grouped menu */}
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-subtle bg-surface lg:flex">
+      <aside
+        className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-subtle bg-surface lg:flex"
+        style={{ viewTransitionName: "fc-sidebar" }}
+      >
         <Link href={APP_HOME} className="block px-6 pt-5 pb-3">
           <BrandLogo size={28} />
         </Link>
@@ -116,7 +119,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           </div>
         )}
         {/* phones and tablets: logo + current page; the menu is the bottom tab bar */}
-        <header className="sticky top-0 z-10 border-b border-subtle bg-surface lg:hidden">
+        <header className="sticky top-0 z-10 border-b border-subtle bg-surface lg:hidden" style={{ viewTransitionName: "fc-header" }}>
           <div className="mx-auto flex max-w-3xl items-center justify-between gap-2 px-4 py-2">
             <Link href={APP_HOME} className="flex min-w-0 items-center gap-2 py-1 font-bold">
               <span className="sm:hidden">

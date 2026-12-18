@@ -79,3 +79,58 @@ body {
     display: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * Page transitions (React <ViewTransition>, see components/page-transition.tsx):
+ * the old page leaves fast, the new one fades in and rises 8px. Header and menus
+ * are named so they stay still above the moving content.
+ * ------------------------------------------------------------------------- */
+::view-transition {
+  pointer-events: none; /* taps during the animation reach the page */
+}
+::view-transition-old(.page-out) {
+  animation: 120ms ease-in both fc-fade-out;
+}
+::view-transition-new(.page-in) {
+  animation: 220ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms both fc-rise-in;
+}
+@keyframes fc-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes fc-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+/* the whole-page crossfade the browser adds by default is not needed */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(fc-header),
+::view-transition-group(fc-sidebar),
+::view-transition-group(fc-tabbar) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(fc-header),
+::view-transition-old(fc-sidebar),
+::view-transition-old(fc-tabbar) {
+  display: none;
+}
+::view-transition-new(fc-header),
+::view-transition-new(fc-sidebar),
+::view-transition-new(fc-tabbar) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}

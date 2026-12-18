@@ -126,7 +126,8 @@ export default async function PublicHomePage() {
         </>
       )}
 
-      <nav aria-label="Categorii" className="no-scrollbar -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1">
+      {/* wraps onto more rows instead of scrolling sideways (hidden buttons are easy to miss) */}
+      <nav aria-label="Categorii" className="mt-4 flex flex-wrap gap-2">
         {regional.map((c) => (
           <Link
             key={c.code}

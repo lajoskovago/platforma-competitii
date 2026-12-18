@@ -13,7 +13,7 @@ export default async function PublicLayout({ children }: LayoutProps<"/">) {
   const user = await getCurrentUser();
   return (
     <>
-      <header className="sticky top-0 z-20 border-b border-subtle bg-surface">
+      <header className="sticky top-0 z-20 border-b border-subtle bg-surface" style={{ viewTransitionName: "fc-header" }}>
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <Link href="/" aria-label={APP_NAME} className="min-w-0">
             <BrandLogo size={30} />
@@ -36,12 +36,12 @@ export default async function PublicLayout({ children }: LayoutProps<"/">) {
           </Link>
           </div>
         </div>
-        <SiteNav variant="mobile" />
       </header>
+      <SiteNav variant="mobile" />
       <CourtBackdrop />
-      <InstallPrompt className="bottom-4" />
+      <InstallPrompt className="bottom-20 md:bottom-4" />
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 pb-16 sm:px-6 sm:py-8 lg:px-8">{children}</main>
-      <footer className="bg-navy text-slate-300">
+      <footer className="bg-navy pb-16 text-slate-300 md:pb-0">
         <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 text-sm text-slate-300 sm:grid-cols-3 sm:px-6 lg:px-8">
           <div>
             <BrandLogo size={30} tone="white" />

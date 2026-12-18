@@ -184,7 +184,7 @@ export function AppNav({
       <nav
         aria-label="Meniu principal"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur lg:hidden"
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        style={{ paddingBottom: "env(safe-area-inset-bottom)", viewTransitionName: "fc-tabbar" }}
       >
         <div className="flex">
           {tabs.map((item) => (
