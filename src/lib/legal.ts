@@ -9,9 +9,9 @@ export const OPERATOR = {
 };
 
 /** Date of the current Terms and Privacy Policy (YYYY-MM-DD). */
-export const TERMS_VERSION = "2026-12-16";
+export const TERMS_VERSION = "2026-12-18";
 /** Date of the current parental agreement text. */
-export const CONSENT_VERSION = "2026-12-16";
+export const CONSENT_VERSION = "2026-12-18";
 
 export const RELATIONSHIP_LABEL: Record<string, string> = {
   parent: "Părinte",

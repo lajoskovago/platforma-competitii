@@ -31,8 +31,9 @@ export default function PrivacyPage() {
         <li>
           <strong>Utilizatori cu cont</strong> (antrenori, administratori de club, arbitri, oficiali de masă,
           administratori): nume, email, telefon, oraș, regiune, rolurile în platformă; pentru antrenori, licența și
-          carnetul de antrenor încărcate; pentru arbitri și oficiali, nominalizările, indisponibilitățile și sumele
-          cuvenite (decont).
+          carnetul de antrenor încărcate; pentru arbitri și oficiali, nominalizările, indisponibilitățile, sumele
+          cuvenite (decont) și rezultatele la examenele de regulament (răspunsurile date și punctajul; autoevaluarea
+          nu se salvează).
         </li>
         <li>
           <strong>Jucători</strong>: nume și prenume, data nașterii, sexul, numărul de tricou, clubul și echipele,
@@ -84,6 +85,10 @@ export default function PrivacyPage() {
           <strong>Decontul oficialilor</strong>: obligațiile legale financiar-contabile (art. 6 alin. 1 lit. c).
         </li>
         <li>
+          <strong>Examenele de regulament</strong> ale arbitrilor și oficialilor de masă: interesul legitim al
+          organizatorilor de a verifica pregătirea oficialilor pe care îi nominalizează (art. 6 alin. 1 lit. f).
+        </li>
+        <li>
           <strong>Notificări</strong>: consimțământul dat prin activarea lor; se pot opri oricând din browser sau din
           aplicație.
         </li>
@@ -96,6 +101,10 @@ export default function PrivacyPage() {
           Arbitrii și oficialii de masă văd lista jucătorilor și legitimațiile pentru meciurile la care sunt implicați.
         </li>
         <li>Administratorii regionali și administratorul platformei, pentru organizare și suport.</li>
+        <li>
+          Rezultatele unui examen de regulament le văd doar persoana care l-a dat, responsabilii cu arbitrii din
+          regiunea ei și administratorul platformei. Nu sunt publice.
+        </li>
         <li>Publicul vede doar rezultatele, clasamentele și datele afișate pe site-ul public (punctul 3).</li>
       </ul>
       <p>
@@ -118,6 +127,10 @@ export default function PrivacyPage() {
           Rezultatele, clasamentele și foile de joc finalizate rămân în arhiva competițiilor, ca istoric sportiv.
         </li>
         <li>Datele de decont: termenele prevăzute de legislația financiar-contabilă.</li>
+        <li>
+          Rezultatele examenelor de regulament: până când organizatorul șterge examenul sau până la ștergerea
+          contului.
+        </li>
         <li>Acordurile retrase: păstrăm data retragerii, ca dovadă.</li>
       </ul>
 
@@ -126,6 +139,8 @@ export default function PrivacyPage() {
         Folosim doar cookie-urile strict necesare autentificării (păstrarea sesiunii după ce intrați în cont). Nu
         folosim cookie-uri de analiză sau de publicitate, de aceea nu afișăm un banner de cookie-uri. Foaia de joc
         păstrează temporar acțiunile în memoria browserului, ca să nu se piardă dacă internetul cade în timpul meciului.
+        Mini-jocurile păstrează recordul personal doar în memoria telefonului sau a calculatorului; nu se trimite nimic
+        la server.
       </p>
 
       <h2>7. Drepturile dumneavoastră</h2>

@@ -31,15 +31,29 @@ export function ConsentText({ club, player }: { club?: string; player?: string }
         publice; le văd doar clubul, oficialii meciurilor și administratorii competiției.
       </p>
       <p>
-        Pot retrage oricând acest acord sau cere ștergerea datelor, prin club sau scriind la{" "}
+        Datele sunt prelucrate de club și de operatorul platformei {APP_NAME} (contact:{" "}
         <a href={`mailto:${OPERATOR.email}`} className="font-semibold text-brand-700 underline">
           {OPERATOR.email}
         </a>
-        . Detalii în{" "}
+        ), pe baza acestui acord (art. 6 alin. 1 lit. a, art. 8 și art. 9 alin. 2 lit. a din Regulamentul (UE)
+        2016/679, GDPR). Se păstrează cât timp jucătorul este înregistrat la un club; rezultatele și foile de joc ale
+        meciurilor jucate rămân în arhiva competițiilor, ca istoric sportiv.
+      </p>
+      <p>
+        Pot retrage oricând acest acord, fără a afecta ce s-a făcut până atunci, și pot cere accesul la date,
+        corectarea sau ștergerea lor, prin club sau scriind la{" "}
+        <a href={`mailto:${OPERATOR.email}`} className="font-semibold text-brand-700 underline">
+          {OPERATOR.email}
+        </a>
+        . Pot depune o plângere la Autoritatea Națională de Supraveghere a Prelucrării Datelor cu Caracter Personal
+        (ANSPDCP, www.dataprotection.ro).
+      </p>
+      <p>
+        Am citit{" "}
         <Link href="/confidentialitate" className="font-semibold text-brand-700 underline">
           Politica de confidențialitate
         </Link>
-        .
+        , unde sunt toate detaliile.
       </p>
     </div>
   );
