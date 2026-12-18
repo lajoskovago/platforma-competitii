@@ -14,6 +14,7 @@ import {
   ClipboardList,
   Handshake,
   Globe,
+  GraduationCap,
   IdCard,
   LayoutGrid,
   LogOut,
@@ -47,6 +48,7 @@ const ICONS = {
   news: Newspaper,
   players: IdCard,
   practice: ClipboardList,
+  quiz: GraduationCap,
 } satisfies Record<string, LucideIcon>;
 
 /** Sidebar sections on computers, in this order ("account" is pinned at the bottom). */

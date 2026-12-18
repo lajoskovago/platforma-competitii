@@ -1287,6 +1287,110 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"quiz_attempt_items": {
+                  Row: {
+                    "answer": boolean | null,"attempt_id": string,"ord": number,"question_code": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answer"?: boolean | null,"attempt_id": string,"ord": number,"question_code": string
+                  }
+                  Update: {
+                    "answer"?: boolean | null,"attempt_id"?: string,"ord"?: number,"question_code"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quiz_attempt_items_attempt_id_fkey"
+      columns: ["attempt_id"]
+isOneToOne: false
+      referencedRelation: "quiz_attempts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quiz_attempt_items_question_code_fkey"
+      columns: ["question_code"]
+isOneToOne: false
+      referencedRelation: "quiz_questions"
+      referencedColumns: ["code"]
+    }
+                  ]
+                },"quiz_attempts": {
+                  Row: {
+                    "deadline": string,"exam_id": string,"id": string,"started_at": string,"submitted_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "deadline": string,"exam_id": string,"id"?: string,"started_at"?: string,"submitted_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "deadline"?: string,"exam_id"?: string,"id"?: string,"started_at"?: string,"submitted_at"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quiz_attempts_exam_id_fkey"
+      columns: ["exam_id"]
+isOneToOne: false
+      referencedRelation: "quiz_exams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quiz_attempts_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profile_names"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quiz_attempts_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"quiz_exams": {
+                  Row: {
+                    "articles": (number)[],"audience": string,"closes_at": string,"created_at": string,"created_by": string | null,"duration_minutes": number,"id": string,"opens_at": string,"organiser": string,"pass_percent": number,"question_count": number,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "articles"?: (number)[],"audience"?: string,"closes_at": string,"created_at"?: string,"created_by"?: string | null,"duration_minutes": number,"id"?: string,"opens_at": string,"organiser": string,"pass_percent": number,"question_count": number,"title": string
+                  }
+                  Update: {
+                    "articles"?: (number)[],"audience"?: string,"closes_at"?: string,"created_at"?: string,"created_by"?: string | null,"duration_minutes"?: number,"id"?: string,"opens_at"?: string,"organiser"?: string,"pass_percent"?: number,"question_count"?: number,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "quiz_exams_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profile_names"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quiz_exams_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "quiz_exams_organiser_fkey"
+      columns: ["organiser"]
+isOneToOne: false
+      referencedRelation: "organisers"
+      referencedColumns: ["code"]
+    }
+                  ]
+                },"quiz_questions": {
+                  Row: {
+                    "active": boolean,"answer": boolean,"articles": (number)[],"code": string,"explanation": string | null,"text_en": string | null,"text_ro": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "active"?: boolean,"answer": boolean,"articles"?: (number)[],"code": string,"explanation"?: string | null,"text_en"?: string | null,"text_ro": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "active"?: boolean,"answer"?: boolean,"articles"?: (number)[],"code"?: string,"explanation"?: string | null,"text_en"?: string | null,"text_ro"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"region_settings": {
                   Row: {
                     "nominations": boolean,"region": Database["public"]['Enums']["region"],"updated_at": string
@@ -2036,6 +2140,9 @@ isOneToOne: false
 "can_manage_organiser":
 { Args: { "p_organiser": string }; Returns: boolean
                            },
+"can_manage_quiz":
+{ Args: { "p_organiser": string }; Returns: boolean
+                           },
 "can_manage_users":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -2140,6 +2247,9 @@ isOneToOne: false
 "is_official":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"is_quiz_user":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "merge_clubs":
 { Args: { "p_from": string,"p_into": string }; Returns: undefined
                            },
@@ -2182,6 +2292,49 @@ isOneToOne: false
                            },
 "quick_new_player":
 { Args: { "p_first": string,"p_jersey": string,"p_last": string,"p_team_id": string }; Returns: string
+                           },
+"quiz_answer":
+{ Args: { "p_answer": boolean,"p_attempt": string,"p_ord": number }; Returns: undefined
+                           },
+"quiz_article_counts":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "article": number,"questions": number
+            }[]
+                           },
+"quiz_attempt":
+{ Args: { "p_attempt": string }; Returns: Json
+                           },
+"quiz_check":
+{ Args: { "p_code": string }; Returns: {
+              "answer": boolean,"explanation": string
+            }[]
+                           },
+"quiz_eligible":
+{ Args: { "p_audience": string,"p_organiser": string }; Returns: boolean
+                           },
+"quiz_exam_results":
+{ Args: { "p_exam": string }; Returns: {
+              "attempt_id": string,"city": string,"correct": number,"finished": boolean,"full_name": string,"started_at": string,"total": number,"user_id": string
+            }[]
+                           },
+"quiz_in_exam":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"quiz_my_exams":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "articles": (number)[],"attempt_id": string,"closes_at": string,"correct": number,"deadline": string,"duration_minutes": number,"finished": boolean,"id": string,"opens_at": string,"organiser": string,"pass_percent": number,"question_count": number,"title": string,"total": number
+            }[]
+                           },
+"quiz_practice":
+{ Args: { "p_articles"?: (number)[],"p_count": number }; Returns: {
+              "articles": (number)[],"code": string,"text_en": string,"text_ro": string
+            }[]
+                           },
+"quiz_start":
+{ Args: { "p_exam": string }; Returns: string
+                           },
+"quiz_submit":
+{ Args: { "p_attempt": string }; Returns: undefined
                            },
 "region_uses_nominations":
 { Args: { "p_region": Database["public"]['Enums']["region"] }; Returns: boolean

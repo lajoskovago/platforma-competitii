@@ -9,6 +9,7 @@ import { TERMS_VERSION } from "@/lib/legal";
 import { AcceptTerms } from "@/components/accept-terms";
 import { CourtBackdrop } from "@/components/court-backdrop";
 import { isImpersonating } from "@/lib/impersonation";
+import { canUseQuiz } from "@/lib/quiz";
 import { signOut } from "../login/actions";
 import { stopImpersonation } from "./impersonare/actions";
 
@@ -55,6 +56,7 @@ function navItems(user: CurrentUser): NavItem[] {
   add(user.isAdmin || nationalTeams > 0, { group: "competitions", href: "/internationale", label: "Internațional", icon: "globe" });
   add(user.isOfficial || user.isAdmin, { group: "competitions", href: "/foaie-test", label: "Meci de test", short: "Test", icon: "practice" });
   add(user.isOfficial && user.regionNominations, { group: "officials", href: "/indisponibilitate", label: "Indisponibilitatea mea", short: "Indisponibil", icon: "calendarOff" });
+  add(canUseQuiz(user), { group: "officials", href: "/teste", label: "Teste regulament", short: "Teste", icon: "quiz" });
   add(isNominator(user), { group: "officials", href: "/indisponibilitati", label: "Indisponibilități", icon: "calendarX" });
   add(decontAccess(user) !== null, { group: "finance", href: "/decont", label: "Decont", icon: "wallet" });
   add(isNominator(user), { group: "finance", href: "/raport", label: "Raport", icon: "chart" });
