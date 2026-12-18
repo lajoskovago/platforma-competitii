@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { Search } from "lucide-react";
 import { SiteNav } from "@/components/public/site-nav";
 import { getCurrentUser } from "@/lib/auth";
 import { APP_HOME, APP_NAME, APP_TAGLINE } from "@/lib/brand";
 import { BrandLogo } from "@/components/brand-logo";
 import { OPERATOR } from "@/lib/legal";
 import { CourtBackdrop } from "@/components/court-backdrop";
+import { InstallPrompt } from "@/components/install-prompt";
 
 /** Layout of the public site (no login needed): results, standings, program and news. */
 export default async function PublicLayout({ children }: LayoutProps<"/">) {
@@ -17,16 +19,27 @@ export default async function PublicLayout({ children }: LayoutProps<"/">) {
             <BrandLogo size={30} />
           </Link>
           <SiteNav variant="desktop" />
+          <div className="flex shrink-0 items-center gap-1.5">
+          <Link
+            href="/cauta"
+            aria-label="Caută echipa"
+            title="Caută echipa"
+            className="flex size-10 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-brand-900"
+          >
+            <Search aria-hidden className="size-5" />
+          </Link>
           <Link
             href={user ? APP_HOME : "/login"}
-            className="shrink-0 rounded-lg bg-court-orange px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-court-orange-hover"
+            className="shrink-0 rounded-lg bg-court-orange-strong px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-court-orange-strong-hover"
           >
             {user ? "Aplicația mea" : "Intră în cont"}
           </Link>
+          </div>
         </div>
         <SiteNav variant="mobile" />
       </header>
       <CourtBackdrop />
+      <InstallPrompt className="bottom-4" />
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 pb-16 sm:px-6 sm:py-8 lg:px-8">{children}</main>
       <footer className="bg-navy text-slate-300">
         <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 text-sm text-slate-300 sm:grid-cols-3 sm:px-6 lg:px-8">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { CoachChecklist } from "@/components/coach-checklist";
 import { Badge, Card, Empty, PageTitle } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { GROUP_STATUS, formatDateRange } from "@/lib/format";
@@ -22,6 +23,7 @@ export default async function HomePage() {
   return (
     <>
       <PageTitle sub={user.fullName || user.email}>Echipele mele</PageTitle>
+      <CoachChecklist user={user} />
 
       {toAnswer > 0 && (
         <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">

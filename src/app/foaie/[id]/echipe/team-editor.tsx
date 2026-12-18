@@ -247,7 +247,7 @@ function AddNew({ teamName, isPractice, onAdd }: { teamName: string; isPractice:
             setFirst("");
           }
         }}
-        className="mt-2 min-h-11 w-full rounded-lg bg-court-orange hover:bg-court-orange-hover text-sm font-bold text-white disabled:opacity-40"
+        className="mt-2 min-h-11 w-full rounded-lg bg-court-orange-strong hover:bg-court-orange-strong-hover text-sm font-bold text-white disabled:opacity-40"
       >
         + Adaugă pe foaie
       </button>

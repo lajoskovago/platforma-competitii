@@ -47,7 +47,7 @@ export function Badge({ tone = "gray", children }: { tone?: Tone; children: Reac
 
 const btn = {
   /** Court Orange, white bold text */
-  primary: "bg-court-orange font-bold text-white hover:bg-court-orange-hover disabled:bg-accent-300",
+  primary: "bg-court-orange-strong font-bold text-white hover:bg-court-orange-strong-hover disabled:bg-accent-300",
   /** Midnight Navy outline */
   secondary: "border border-navy bg-surface font-semibold text-navy hover:bg-subtle-fill disabled:opacity-50",
   /** subtle grey fill, for low-emphasis actions */

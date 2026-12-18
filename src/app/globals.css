@@ -8,12 +8,16 @@
 /*
  * FiveCourt Light-First palette.
  * Semantic tokens (use these in new code): bg-page, bg-surface, text-ink, text-muted, border-subtle,
- * bg-court-orange / hover:bg-court-orange-hover, bg-navy, text-live …
+ * bg-court-orange-strong / hover:bg-court-orange-strong-hover (buttons with white text), bg-court-orange (accents), bg-navy, text-live …
  */
 @theme {
   --color-navy: #0a1628; /* Midnight Navy: primary ink, headings, active tabs, footer */
   --color-court-orange: #ff5e1a; /* Court Orange: primary buttons, live, active borders */
   --color-court-orange-hover: #e04d0e;
+  /* button orange: under white text (contrast 4.9, passes WCAG AA for small text);
+     the brand orange above stays for the logo, live markers, borders and bars */
+  --color-court-orange-strong: #c8430a;
+  --color-court-orange-strong-hover: #b93d0a;
   --color-page: #f8fafc; /* page canvas */
   --color-surface: #ffffff; /* cards, tables, modals, top bar */
   --color-ink: #0f172a; /* body text, table data, scores */

@@ -34,7 +34,7 @@ export default async function PlayersPage({ searchParams }: PageProps<"/jucatori
     clubTeams(club.id),
     supabase
       .from("players")
-      .select("id, licence, first_name, last_name, birth_date, jersey_number, medical_valid_until, player_teams(team_id), player_consents(revoked_at)")
+      .select("id, licence, first_name, last_name, birth_date, jersey_number, medical_valid_until, frb_licence_file, frb_eid_url, player_teams(team_id), player_consents(revoked_at)")
       .eq("club_id", club.id)
       .order("last_name")
       .order("first_name"),
@@ -42,16 +42,19 @@ export default async function PlayersPage({ searchParams }: PageProps<"/jucatori
   const all = players ?? [];
   const teamName = new Map(teams.map((t) => [t.id, `${t.category?.code ?? ""} ${t.name}`.trim()]));
   const hasConsent = (p: (typeof all)[number]) => p.player_consents.some((c) => !c.revoked_at);
+  const hasLicence = (p: (typeof all)[number]) => !!(p.frb_licence_file || p.frb_eid_url);
+  // filters besides "one team": players still missing something (also linked from the "Primii pași" checklist)
+  const missing: Record<string, (p: (typeof all)[number]) => boolean> = {
+    fara: (p) => p.player_teams.length === 0,
+    "fara-acord": (p) => !hasConsent(p),
+    "fara-data": (p) => !p.birth_date,
+    "fara-legitimatie": (p) => !hasLicence(p),
+  };
+  const missingFilter = missing[teamFilter];
   const shown = all.filter((p) =>
-    teamFilter === ""
-      ? true
-      : teamFilter === "fara"
-        ? p.player_teams.length === 0
-        : teamFilter === "fara-acord"
-          ? !hasConsent(p)
-          : p.player_teams.some((t) => t.team_id === teamFilter),
+    teamFilter === "" ? true : missingFilter ? missingFilter(p) : p.player_teams.some((t) => t.team_id === teamFilter),
   );
-  const list = teamFilter && teamFilter !== "fara" && teamFilter !== "fara-acord" ? sortByJersey(shown) : shown;
+  const list = teamFilter && !missingFilter ? sortByJersey(shown) : shown;
   const noMedical = shown.filter((p) => !medicalStatus(p.medical_valid_until).ok).length;
   const noConsent = shown.filter((p) => !hasConsent(p)).length;
   const mustConfirm = !user.isAdmin && !user.clubDataConfirmedAt;
@@ -92,6 +95,8 @@ export default async function PlayersPage({ searchParams }: PageProps<"/jucatori
         {teams.map((t) => chip(t.id, teamName.get(t.id)!, all.filter((p) => p.player_teams.some((x) => x.team_id === t.id)).length))}
         {chip("fara", "Fără echipă", all.filter((p) => p.player_teams.length === 0).length)}
         {all.some((p) => !hasConsent(p)) && chip("fara-acord", "⚠ Fără acord", all.filter((p) => !hasConsent(p)).length)}
+        {all.some((p) => !p.birth_date) && chip("fara-data", "Fără dată de naștere", all.filter((p) => !p.birth_date).length)}
+        {all.some((p) => !hasLicence(p)) && chip("fara-legitimatie", "Fără legitimație", all.filter((p) => !hasLicence(p)).length)}
       </div>
 
       {mustConfirm && (
@@ -119,7 +124,7 @@ export default async function PlayersPage({ searchParams }: PageProps<"/jucatori
       )}
 
       <details className="mt-4" open={all.length === 0 && !mustConfirm}>
-        <summary className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-court-orange hover:bg-court-orange-hover text-sm font-bold text-white">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-court-orange-strong hover:bg-court-orange-strong-hover text-sm font-bold text-white">
           + Adaugă un jucător
         </summary>
         <Card className="mt-2">
@@ -128,7 +133,7 @@ export default async function PlayersPage({ searchParams }: PageProps<"/jucatori
             <PlayerFields />
             <TeamChecks
               teams={assignable}
-              checked={new Set(teamFilter && teamFilter !== "fara" && teamFilter !== "fara-acord" ? [teamFilter] : assignable.length === 1 ? [assignable[0].id] : [])}
+              checked={new Set(teamFilter && !missingFilter ? [teamFilter] : assignable.length === 1 ? [assignable[0].id] : [])}
             />
             <p className="text-xs text-slate-500">
               Licența se generează automat (anul nașterii + număr) și rămâne aceeași în toate sezoanele.

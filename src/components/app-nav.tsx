@@ -1,5 +1,6 @@
 "use client";
 
+import { FeedbackButton } from "@/components/feedback-button";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -15,6 +16,7 @@ import {
   Handshake,
   Globe,
   GraduationCap,
+  MessageSquarePlus,
   IdCard,
   LayoutGrid,
   LogOut,
@@ -49,6 +51,7 @@ const ICONS = {
   players: IdCard,
   practice: ClipboardList,
   quiz: GraduationCap,
+  feedback: MessageSquarePlus,
 } satisfies Record<string, LucideIcon>;
 
 /** Sidebar sections on computers, in this order ("account" is pinned at the bottom). */
@@ -163,6 +166,7 @@ export function AppNav({
           })}
         </nav>
         <div className="space-y-0.5 border-t border-subtle px-3 py-3">
+          <FeedbackButton variant="side" />
           {account.map(link)}
           <form action={signOut}>
             <button className="flex min-h-9 w-full items-center gap-2.5 rounded-lg px-3 text-sm text-slate-700 transition hover:bg-slate-100">

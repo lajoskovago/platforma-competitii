@@ -9,7 +9,7 @@ export function StandingsTable({ ranking, teamName }: { ranking: GroupRanking; t
     <div>
       <table className="w-full table-fixed text-sm">
         <thead>
-          <tr className="text-[11px] uppercase tracking-wide text-slate-400">
+          <tr className="text-[11px] uppercase tracking-wide text-slate-500">
             <th className="w-7 py-2 text-left font-medium sm:w-8">#</th>
             <th className="py-2 text-left font-medium">Echipa</th>
             <th className="w-7 py-2 text-center font-medium" title="Meciuri jucate">

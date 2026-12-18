@@ -52,7 +52,7 @@ export function SectionLink({ href, children }: { href: string; children: React.
   return (
     <Link
       href={href}
-      className="group inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-court-orange/50 bg-court-orange/10 px-3.5 text-sm font-bold text-brand-900 transition hover:border-court-orange hover:bg-court-orange hover:text-white"
+      className="group inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-court-orange/50 bg-court-orange/10 px-3.5 text-sm font-bold text-brand-900 transition hover:border-court-orange hover:bg-court-orange-strong hover:text-white"
     >
       {children}
       <span aria-hidden className="text-court-orange transition group-hover:translate-x-0.5 group-hover:text-white">

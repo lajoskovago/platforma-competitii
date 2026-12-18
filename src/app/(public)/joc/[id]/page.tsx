@@ -10,6 +10,7 @@ import { formatTime, mapsLink } from "@/lib/format";
 import { gameScore, longDay, periodLabel, publicGroupName, streamOnAir, type PublicGame } from "@/lib/public-site";
 import { streamSite, youtubeEmbedUrl } from "@/lib/stream";
 import { createSupabasePublic, LIVE_TTL } from "@/lib/supabase/public";
+import { siteOrigin } from "@/lib/site-url";
 
 type Live = {
   status: "live" | "ended";
@@ -52,8 +53,34 @@ async function load(id: string) {
 export async function generateMetadata({ params }: PageProps<"/joc/[id]">): Promise<Metadata> {
   const data = await load((await params).id);
   if (!data) return { title: `Meci` };
-  const { g } = data;
-  return { title: `${g.home_name} – ${g.away_name} · ${g.category_code}` };
+  const { g, live } = data;
+  const home = g.home_name ?? g.home_label ?? "—";
+  const away = g.away_name ?? g.away_label ?? "—";
+  const final = gameScore(g);
+  const playing = live?.status === "live";
+  const title = final
+    ? `${home} ${final.home} – ${final.away} ${away}`
+    : playing
+      ? `LIVE: ${home} ${live!.home} – ${live!.away} ${away}`
+      : `${home} – ${away}`;
+  const when = `${longDay(g.starts_at)}, ${formatTime(g.starts_at)}`;
+  const description = [
+    [g.category_code, g.tournament_name, publicGroupName(g.group_name)].filter(Boolean).join(" · "),
+    final ? `Final · ${when}` : playing ? "Scor live" : when,
+    [g.gym_name, g.gym_city].filter(Boolean).join(", "),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const url = `${await siteOrigin()}/joc/${g.id}`;
+  // the card shows the live score: a new address every few minutes, so previews are not stuck on an old one
+  const image = `${url}/imagine${playing ? `?t=${Math.floor(new Date().getTime() / 300_000)}` : ""}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { type: "website", url, siteName: "FiveCourt", locale: "ro_RO", title, description, images: [{ url: image, width: 1200, height: 630 }] },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
+  };
 }
 
 /** Public page of one game: live score from the digital scoresheet, quarters and the latest baskets. */
@@ -106,12 +133,12 @@ export default async function PublicGamePage({ params }: PageProps<"/joc/[id]">)
             {stage}
           </span>
           {playing ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-court-orange px-2 py-0.5 font-bold text-white uppercase">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-court-orange-strong px-2 py-0.5 font-bold text-white uppercase">
               <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
               Live · {periodLabel(live!.period)}
             </span>
           ) : onAir ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-court-orange px-2 py-0.5 font-bold text-white uppercase">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-court-orange-strong px-2 py-0.5 font-bold text-white uppercase">
               <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
               Live acum
             </span>
@@ -369,11 +396,14 @@ function BoxScore({ team, players }: { team: string | null; players: BoxPlayer[]
 function Side({ name, teamId, dim }: { name: string | null; teamId: string | null; dim: boolean }) {
   const body = (
     <>
-      <TeamMark name={name ?? "?"} />
-      <span className="line-clamp-2 text-sm font-bold leading-tight text-navy sm:text-base">{name ?? "—"}</span>
+      <TeamMark name={name ?? "?"} className={dim ? "inline-flex grayscale" : ""} />
+      <span className={`line-clamp-2 text-sm font-bold leading-tight sm:text-base ${dim ? "text-slate-500" : "text-navy"}`}>
+        {name ?? "—"}
+      </span>
     </>
   );
-  const cls = `flex min-w-0 flex-col items-center gap-2 text-center ${dim ? "opacity-60" : ""}`;
+  // the losing side is greyed (not faded with opacity, which made the text unreadable)
+  const cls = "flex min-w-0 flex-col items-center gap-2 text-center";
   return teamId ? (
     <Link href={`/echipa/${teamId}`} className={`${cls} hover:underline`}>
       {body}

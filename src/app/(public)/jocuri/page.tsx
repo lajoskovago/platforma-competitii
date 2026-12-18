@@ -27,7 +27,7 @@ export default function GamesPage() {
             <span className="min-w-0">
               <span className="block font-display text-2xl leading-none font-extrabold tracking-wide text-brand-900">{g.title}</span>
               <span className="mt-1 block text-sm text-slate-600">{g.description}</span>
-              <span className="mt-2 inline-block font-semibold text-accent-500 group-hover:underline">Joacă acum →</span>
+              <span className="mt-2 inline-block font-semibold text-orange-700 group-hover:underline">Joacă acum →</span>
             </span>
           </Link>
         ))}

@@ -356,7 +356,7 @@ async function NominationEditor({ g, referees, table }: { g: G; referees: boolea
   const all: OfficialPosition[] = [...(referees ? REFEREE_POSITIONS : []), ...(table ? TABLE_POSITIONS : [])];
   return (
     <details id="nominalizari" className="mt-4 scroll-mt-24">
-      <summary className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-court-orange hover:bg-court-orange-hover text-sm font-bold text-white">
+      <summary className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-court-orange-strong hover:bg-court-orange-strong-hover text-sm font-bold text-white">
         {referees && table ? "Nominalizează arbitri și oficiali" : referees ? "Nominalizează arbitri" : "Nominalizează oficiali de masă"}
       </summary>
       <Card className="mt-2 space-y-4">

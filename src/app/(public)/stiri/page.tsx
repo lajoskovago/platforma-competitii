@@ -65,7 +65,7 @@ export default async function NewsPage({ searchParams }: PageProps<"/stiri">) {
                 href={href({ tag: on ? "" : t })}
                 scroll={false}
                 className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                  on ? "bg-court-orange text-white" : "bg-subtle-fill text-navy hover:bg-slate-200"
+                  on ? "bg-court-orange-strong text-white" : "bg-subtle-fill text-navy hover:bg-slate-200"
                 }`}
               >
                 #{t}

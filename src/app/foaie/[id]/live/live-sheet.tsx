@@ -136,7 +136,7 @@ export function LiveSheet({ initial, back, canKeep }: { initial: SheetData; back
       </div>
 
       <div className="mx-auto flex max-w-3xl flex-wrap gap-2 px-3">
-        <a href={`/foaie/${sheet.id}/pdf`} className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-court-orange hover:bg-court-orange-hover px-4 text-sm font-bold text-white">
+        <a href={`/foaie/${sheet.id}/pdf`} className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-court-orange-strong hover:bg-court-orange-strong-hover px-4 text-sm font-bold text-white">
           Descarcă foaia de joc (PDF)
         </a>
         <Link href={`/foaie/${sheet.id}/semnaturi`} className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-white px-4 text-sm font-semibold ring-1 ring-slate-300">

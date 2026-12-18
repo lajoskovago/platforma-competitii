@@ -62,12 +62,12 @@ export function GameCard({
           {g.label && <span className="mt-0.5 block truncate font-medium text-slate-600">{g.label}</span>}
         </Link>
         {playing ? (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-court-orange px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-court-orange-strong px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
             <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
             Live · {periodLabel(live.period)}
           </span>
         ) : onAir ? (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-court-orange px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-court-orange-strong px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
             <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
             Live acum
           </span>
@@ -80,7 +80,7 @@ export function GameCard({
             {score.forfeit ? "Neprezentare" : "Final"}
           </span>
         ) : g.is_done ? (
-          <span className="shrink-0 text-[11px] font-semibold uppercase text-slate-400">Jucat</span>
+          <span className="shrink-0 text-[11px] font-semibold uppercase text-slate-500">Jucat</span>
         ) : (
           <span className="shrink-0 rounded-md bg-brand-900 px-2 py-0.5 font-display text-base font-bold text-white tabular-nums">
             {formatTime(g.starts_at!)}
@@ -88,7 +88,8 @@ export function GameCard({
         )}
       </div>
 
-      <Link href={`/joc/${g.id}`} aria-label={`Detalii meci: ${g.home_name} – ${g.away_name}`} className="mt-3 block space-y-2">
+      {/* no aria-label: screen readers read the teams and scores shown on the card */}
+      <Link href={`/joc/${g.id}`} className="mt-3 block space-y-2">
         <TeamLine
           name={g.home_name}
           score={score?.home}
@@ -190,7 +191,7 @@ function TeamLine({
     return (
       <div className="flex items-center gap-3">
         <span aria-hidden className="h-8 w-8 shrink-0 rounded-full border-2 border-dashed border-slate-300" />
-        <span className="min-w-0 flex-1 truncate text-slate-400 italic">{name ?? "De stabilit"}</span>
+        <span className="min-w-0 flex-1 truncate text-slate-500 italic">{name ?? "De stabilit"}</span>
       </div>
     );
   }
@@ -202,7 +203,7 @@ function TeamLine({
         {absent && <span className="ml-1 text-xs font-normal text-amber-700">(neprezentare)</span>}
       </span>
       {score != null && (
-        <span className={`font-display text-2xl font-extrabold tabular-nums ${lost ? "text-slate-400" : "text-navy"}`}>{score}</span>
+        <span className={`font-display text-2xl font-extrabold tabular-nums ${lost ? "text-slate-500" : "text-navy"}`}>{score}</span>
       )}
     </div>
   );

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { CoachChecklist } from "@/components/coach-checklist";
 import { Badge, Card, Field, PageTitle, SectionTitle, inputClass } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { CoachDocumentsView } from "@/components/coach-documents";
@@ -32,6 +33,7 @@ export default async function ClubPage() {
   return (
     <>
       <PageTitle sub="Echipele clubului și antrenorii lor">Clubul meu</PageTitle>
+      <CoachChecklist user={user} />
 
       {(clubs ?? []).map((club) => {
         const clubTeams = sorted.filter((t) => t.club_id === club.id);

@@ -257,6 +257,44 @@ isOneToOne: false
       referencedColumns: ["category_id"]
     }
                   ]
+                },"feedback": {
+                  Row: {
+                    "created_at": string,"device": string | null,"id": string,"kind": string,"message": string,"page": string | null,"resolved_at": string | null,"resolved_by": string | null,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"device"?: string | null,"id"?: string,"kind": string,"message": string,"page"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"user_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"device"?: string | null,"id"?: string,"kind"?: string,"message"?: string,"page"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "feedback_resolved_by_fkey"
+      columns: ["resolved_by"]
+isOneToOne: false
+      referencedRelation: "profile_names"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "feedback_resolved_by_fkey"
+      columns: ["resolved_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "feedback_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profile_names"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "feedback_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"game_charges": {
                   Row: {
                     "away_amount": number | null,"away_paid_note": string | null,"away_paid_on": string | null,"game_id": string,"home_amount": number | null,"home_paid_note": string | null,"home_paid_on": string | null,"payer": string | null,"updated_at": string

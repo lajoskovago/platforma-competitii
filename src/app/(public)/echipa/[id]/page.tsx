@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { CalendarButton } from "@/components/public/calendar-button";
 import { FollowButton } from "@/components/public/follow";
 import { GameGrid } from "@/components/public/game-card";
 import { RelatedNews } from "@/components/public/related-news";
@@ -8,6 +9,7 @@ import { SiteSection } from "@/components/public/tabs";
 import { TeamMark } from "@/components/public/team-mark";
 import { getLiveScores, type PublicGame } from "@/lib/public-site";
 import { createSupabasePublic } from "@/lib/supabase/public";
+import { siteOrigin } from "@/lib/site-url";
 
 async function load(id: string) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
@@ -23,7 +25,18 @@ async function load(id: string) {
 export async function generateMetadata({ params }: PageProps<"/echipa/[id]">): Promise<Metadata> {
   const data = await load((await params).id);
   if (!data) return { title: `Echipă` };
-  return { title: `${data.team.team_name} · ${data.team.category_code}` };
+  const { team } = data;
+  const title = `${team.team_name} · ${team.category_code}`;
+  const description = `Programul, rezultatele și notificări pentru ${team.team_name} (${team.category_name}).`;
+  const url = `${await siteOrigin()}/echipa/${team.team_id}`;
+  const image = `${url}/imagine`;
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { type: "website", url, siteName: "FiveCourt", locale: "ro_RO", title, description, images: [{ url: image, width: 1200, height: 630 }] },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
+  };
 }
 
 /** Public team page: its games and results, and the ⭐ follow button for notifications. */
@@ -69,8 +82,9 @@ export default async function PublicTeamPage({ params }: PageProps<"/echipa/[id]
             {results.length} {results.length === 1 ? "meci jucat" : "meciuri jucate"} · {won} {won === 1 ? "victorie" : "victorii"}
           </p>
         )}
-        <div className="mt-4">
+        <div className="mt-4 flex flex-wrap items-start gap-2">
           <FollowButton teamId={team.team_id} variant="dark" />
+          <CalendarButton feedUrl={`${await siteOrigin()}/echipa/${team.team_id}/calendar`} />
         </div>
         <p className="mt-2 text-xs text-brand-100">
           Primiți o notificare cu o zi înainte de meci, la începutul meciului, la final și dacă se schimbă ora sau sala.

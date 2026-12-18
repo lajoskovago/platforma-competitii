@@ -1,3 +1,5 @@
+import { createSupabaseServer } from "@/lib/supabase/server";
+import { FeedbackButton } from "@/components/feedback-button";
 import Link from "next/link";
 import { BrandLogo, BrandMark } from "@/components/brand-logo";
 import { AppNav, CurrentSection, type NavItem } from "@/components/app-nav";
@@ -7,6 +9,7 @@ import { getNominationTodo } from "@/lib/nomination-alerts";
 import { APP_HOME } from "@/lib/brand";
 import { TERMS_VERSION } from "@/lib/legal";
 import { AcceptTerms } from "@/components/accept-terms";
+import { InstallPrompt } from "@/components/install-prompt";
 import { CourtBackdrop } from "@/components/court-backdrop";
 import { isImpersonating } from "@/lib/impersonation";
 import { canUseQuiz } from "@/lib/quiz";
@@ -64,6 +67,7 @@ function navItems(user: CurrentUser): NavItem[] {
   add(user.isAdmin, { group: "admin", href: "/jucatori", label: "Jucători", icon: "players" });
   add(user.canManageUsers, { group: "admin", href: "/admin/utilizatori", label: "Utilizatori", icon: "userCog", also: ["/admin/roluri"] });
   add(canEditNews(user), { group: "admin", href: "/admin/stiri", label: "Știri", icon: "news" });
+  add(user.isMaster, { group: "admin", href: "/admin/feedback", label: "Feedback", icon: "feedback" });
   add(true, { group: "account", href: "/cont", label: "Contul meu", short: "Cont", icon: "account" });
   return items;
 }
@@ -75,6 +79,14 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // nominators: number of refusals / unanswered / empty positions on "Meciuri"
   const todo = isNominator(user) ? (await getNominationTodo(user)).length : 0;
   if (todo) for (const i of items) if (i.href === "/meciuri") i.badge = todo;
+  // owner: open messages from "Trimite feedback"
+  if (user.isMaster) {
+    const { count } = await (await createSupabaseServer())
+      .from("feedback")
+      .select("id", { count: "exact", head: true })
+      .is("resolved_at", null);
+    if (count) for (const i of items) if (i.href === "/admin/feedback") i.badge = count;
+  }
 
   return (
     <>
@@ -89,6 +101,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <div className="relative isolate flex flex-1 flex-col lg:pl-60">
         {/* the login page's quiet court lines, behind every page */}
         <CourtBackdrop className="opacity-60 lg:left-60" />
+        <InstallPrompt className="bottom-24 lg:bottom-6 lg:left-60" />
         {impersonating && (
           <div className="sticky top-0 z-20 bg-red-600 px-4 py-2 text-sm text-white">
             <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2">
@@ -116,6 +129,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             <div className="min-w-0 flex-1">
               <CurrentSection items={items} />
             </div>
+            <FeedbackButton variant="icon" />
             {/* with up to 5 pages there is no "Mai mult" sheet: "Ieșire" stays in the header */}
             {items.length <= 5 && (
               <form action={signOut}>

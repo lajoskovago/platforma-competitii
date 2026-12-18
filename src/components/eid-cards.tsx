@@ -73,7 +73,7 @@ export function EidCards({ cards, gameDay, listKey }: { cards: EidCardView[]; ga
             target="_blank"
             rel="noreferrer"
             onClick={() => mark(nextCard.playerId)}
-            className="flex min-h-12 w-full items-center justify-center rounded-xl bg-court-orange hover:bg-court-orange-hover px-4 text-base font-bold text-white"
+            className="flex min-h-12 w-full items-center justify-center rounded-xl bg-court-orange-strong hover:bg-court-orange-strong-hover px-4 text-base font-bold text-white"
           >
             Deschide cardul #{nextCard.nr} ↗
           </a>
