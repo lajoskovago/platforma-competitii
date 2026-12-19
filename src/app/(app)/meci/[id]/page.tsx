@@ -463,6 +463,13 @@ async function RosterSection({
   const started = !!g.scoresheet_started_at;
   const gameDay = new Date(g.starts_at);
   const { data: sheet } = await supabase.from("scoresheets").select("id").eq("game_id", g.id).maybeSingle();
+  const signed = new Set<string>();
+  await Promise.all(
+    sides.map(async (t) => {
+      const { data } = await supabase.rpc("roster_signed", { p_game_id: g.id, p_team_id: t.id });
+      if (data) signed.add(t.id);
+    }),
+  );
 
   return (
     <>
@@ -471,7 +478,9 @@ async function RosterSection({
         {sides.map((t) => {
           const list = sortByJersey((rows ?? []).filter((r) => r.team_id === t.id && r.player));
           const st = (staff ?? []).find((s) => s.team_id === t.id);
-          const canEdit = viewer.isAdmin || viewer.isGameOfficial || (!started && viewer.teamIds.has(t.id));
+          const isSigned = signed.has(t.id);
+          const canEdit =
+            viewer.isAdmin || viewer.isGameOfficial || (!started && !isSigned && viewer.teamIds.has(t.id));
           const noMedical = list.filter((r) => !medicalStatus(r.player!.medical_valid_until, gameDay).ok).length;
           // national games: the FRB licence is what the table checks
           const national = g.competition === "national";
@@ -480,7 +489,10 @@ async function RosterSection({
             <Card key={t.id}>
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold">{t.name}</span>
-                <Badge tone={list.length ? "green" : "amber"}>{list.length} / 12</Badge>
+                <span className="flex gap-1">
+                  {isSigned && <Badge tone="green">✍️ semnată</Badge>}
+                  <Badge tone={list.length ? "green" : "amber"}>{list.length} / 12</Badge>
+                </span>
               </div>
               {list.length === 0 ? (
                 <p className="mt-2 text-sm text-slate-500">Lista nu a fost completată.</p>
@@ -546,6 +558,12 @@ async function RosterSection({
                 <div className="mt-3">
                   <LinkButton href={`/meci/${g.id}/jucatori/${t.id}`} variant="secondary" full>
                     {list.length ? "Modifică lista" : "Alege jucătorii"}
+                  </LinkButton>
+                </div>
+              ) : isSigned && viewer.teamIds.has(t.id) ? (
+                <div className="mt-3">
+                  <LinkButton href={`/meci/${g.id}/jucatori/${t.id}`} variant="secondary" full>
+                    Vezi lista semnată
                   </LinkButton>
                 </div>
               ) : (

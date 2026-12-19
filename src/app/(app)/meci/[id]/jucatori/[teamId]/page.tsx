@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Card, Field, PageTitle, SectionTitle, inputClass } from "@/components/ui";
+import { Card, Field, LinkButton, PageTitle, SectionTitle, inputClass } from "@/components/ui";
+import { SIGNED_LIST_COMPETITIONS } from "@/components/today-games";
 import { rosterQuickAdd } from "../../../../../foaie/actions";
 import { requireUser } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
@@ -10,10 +11,12 @@ import { createSupabaseServer } from "@/lib/supabase/server";
 import { saveRoster } from "../../../roster-actions";
 import { pickablePlayers } from "../../../../echipe/[id]/liste/load";
 import { RosterEditor } from "./roster-editor";
+import { RosterSummary } from "./roster-summary";
 
-export default async function RosterPage({ params }: PageProps<"/meci/[id]/jucatori/[teamId]">) {
+export default async function RosterPage({ params, searchParams }: PageProps<"/meci/[id]/jucatori/[teamId]">) {
   const { id, teamId } = await params;
-  await requireUser();
+  const justSigned = (await searchParams).semnat === "1";
+  const user = await requireUser();
   const supabase = await createSupabaseServer();
   const { data: g } = await supabase
     .from("games")
@@ -27,12 +30,25 @@ export default async function RosterPage({ params }: PageProps<"/meci/[id]/jucat
   if (!team) notFound();
 
   const { data: sheet } = await supabase.from("scoresheets").select("id").eq("game_id", id).maybeSingle();
-  const [{ data: canEdit }, { data: roster }, { data: staff }, { data: coaches }] = await Promise.all([
+  const [{ data: canEdit }, { data: roster }, { data: staff }, { data: coaches }, { data: isSigned }, { data: sig }] = await Promise.all([
     supabase.rpc("can_edit_roster", { p_game_id: id, p_team_id: teamId }),
-    supabase.from("game_rosters").select("player_id, jersey_number, is_captain, is_starter").eq("game_id", id).eq("team_id", teamId),
+    supabase
+      .from("game_rosters")
+      .select("player_id, jersey_number, is_captain, is_starter, player:players(first_name, last_name)")
+      .eq("game_id", id)
+      .eq("team_id", teamId),
     supabase.from("game_team_staff").select("head_coach, assistant_coach").eq("game_id", id).eq("team_id", teamId).maybeSingle(),
     supabase.from("team_coaches").select("user_id").eq("team_id", teamId),
+    supabase.rpc("roster_signed", { p_game_id: id, p_team_id: teamId }),
+    supabase.from("game_roster_signatures").select("name, signed_at").eq("game_id", id).eq("team_id", teamId).maybeSingle(),
   ]);
+  const usesSignedList = (SIGNED_LIST_COMPETITIONS as readonly string[]).includes(g.competition);
+  const teamPerson = user.teamIds.has(teamId);
+  const signedNote = isSigned && sig && (
+    <p className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+      ✅ Lista a fost confirmată și semnată de <strong>{sig.name}</strong> ({formatDateTime(sig.signed_at)}).
+    </p>
+  );
 
   const title = `${sideName(g, "home", g.home)} – ${sideName(g, "away", g.away)}`;
   if (sheet) {
@@ -51,6 +67,23 @@ export default async function RosterPage({ params }: PageProps<"/meci/[id]/jucat
             </Link>
           )}
         </Card>
+      </>
+    );
+  }
+  // signed list, seen by its own coach: read-only
+  if (!canEdit && isSigned && teamPerson) {
+    return (
+      <>
+        <PageTitle back={`/meci/${id}`} sub={`${title} · ${formatDateTime(g.starts_at)}`}>
+          Jucătorii {team.name}
+        </PageTitle>
+        {justSigned && <p className="mb-3 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white">Mulțumim! Lista a fost semnată.</p>}
+        {signedNote}
+        <RosterSummary rows={roster ?? []} headCoach={staff?.head_coach ?? null} assistantCoach={staff?.assistant_coach ?? null} />
+        <p className="mt-3 text-sm text-slate-600">
+          Lista nu mai poate fi modificată de antrenori. Dacă este o greșeală, cereți oficialilor de masă sau arbitrilor să o
+          corecteze; după corectare va trebui să semnați din nou.
+        </p>
       </>
     );
   }
@@ -86,6 +119,27 @@ export default async function RosterPage({ params }: PageProps<"/meci/[id]/jucat
       <PageTitle back={`/meci/${id}`} sub={`${title} · ${formatDateTime(g.starts_at)}`}>
         Jucătorii {team.name}
       </PageTitle>
+      {signedNote}
+      {isSigned && !teamPerson && (
+        <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          Dacă modificați lista, semnătura antrenorului se anulează și el trebuie să semneze din nou.
+        </p>
+      )}
+      {!isSigned && teamPerson && usesSignedList && !g.scoresheet_started_at && (
+        <div className="mb-3 rounded-lg border border-court-orange/40 bg-orange-50 px-3 py-2 text-sm text-brand-900">
+          {(roster ?? []).length > 0 && (roster ?? []).filter((r) => r.is_starter).length === 5 ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>Lista și cei 5 de start sunt salvați. Confirmați și semnați lista pentru foaia de joc.</span>
+              <LinkButton href={`/meci/${id}/jucatori/${teamId}/confirma`}>Confirmă lista</LinkButton>
+            </div>
+          ) : (
+            <span>
+              Pași: alegeți jucătorii (max. 12) și numerele, marcați cei 5 de start, salvați, apoi apăsați „Confirmă lista” și
+              semnați.
+            </span>
+          )}
+        </div>
+      )}
       {g.scoresheet_started_at && (
         <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
           Meciul a început. Modificați lista doar dacă este o greșeală pe foaia de joc.

@@ -371,6 +371,62 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"game_roster_signatures": {
+                  Row: {
+                    "fingerprint": string,"game_id": string,"image": string,"name": string,"signed_at": string,"team_id": string,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "fingerprint": string,"game_id": string,"image": string,"name": string,"signed_at"?: string,"team_id": string,"user_id"?: string | null
+                  }
+                  Update: {
+                    "fingerprint"?: string,"game_id"?: string,"image"?: string,"name"?: string,"signed_at"?: string,"team_id"?: string,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "game_roster_signatures_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: false
+      referencedRelation: "games"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "game_roster_signatures_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: false
+      referencedRelation: "public_games"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "game_roster_signatures_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "public_group_teams"
+      referencedColumns: ["team_id"]
+    },{
+      foreignKeyName: "game_roster_signatures_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "public_teams"
+      referencedColumns: ["team_id"]
+    },{
+      foreignKeyName: "game_roster_signatures_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "game_roster_signatures_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profile_names"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "game_roster_signatures_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"game_rosters": {
                   Row: {
                     "added_at": string,"added_by": string | null,"game_id": string,"is_captain": boolean,"is_starter": boolean,"jersey_number": string,"player_id": string,"team_id": string
@@ -2193,6 +2249,9 @@ isOneToOne: false
 "can_nominate_region":
 { Args: { "p_region": Database["public"]['Enums']["region"] }; Returns: boolean
                            },
+"can_stream_game":
+{ Args: { "p_game_id": string }; Returns: boolean
+                           },
 "can_view_coach_documents":
 { Args: { "p_user_id": string }; Returns: boolean
                            },
@@ -2392,8 +2451,14 @@ isOneToOne: false
 "revoke_player_consent":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"roster_fingerprint":
+{ Args: { "p_game_id": string,"p_team_id": string }; Returns: string
+                           },
 "roster_quick_add":
 { Args: { "p_first": string,"p_game_id": string,"p_jersey": string,"p_last": string,"p_team_id": string }; Returns: string
+                           },
+"roster_signed":
+{ Args: { "p_game_id": string,"p_team_id": string }; Returns: boolean
                            },
 "save_game_roster":
 { Args: { "p_assistant_coach": string,"p_game_id": string,"p_head_coach": string,"p_players": Json,"p_team_id": string }; Returns: undefined
@@ -2430,6 +2495,9 @@ isOneToOne: false
                            },
 "sheet_typed_officials":
 { Args: { "p_sheet_id": string }; Returns: boolean
+                           },
+"sign_game_roster":
+{ Args: { "p_game_id": string,"p_image": string,"p_team_id": string }; Returns: undefined
                            },
 "sign_sheet":
 { Args: { "p_image": string,"p_role": string,"p_sheet_id": string }; Returns: undefined

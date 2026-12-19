@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { dbError, str, type ActionState } from "@/lib/action-state";
 import { parseRosterForm } from "@/lib/players";
@@ -30,4 +31,18 @@ export async function saveRoster(_: ActionState, fd: FormData): Promise<ActionSt
         ? `Lista a fost salvată: ${rows.length} jucători, cu cei 5 de start.`
         : `Lista a fost salvată: ${rows.length} jucători. Alegeți și cei 5 de start (acum ${starters}/5) înainte de meci.`,
   };
+}
+
+/** The coach confirms the saved list (players, numbers, captain, starting five, coaches) by signing it. */
+export async function signGameRoster(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireUser();
+  const image = str(fd, "image");
+  if (!image.startsWith("data:image/png;base64,")) return { error: "Desenați semnătura înainte de a confirma." };
+  if (image.length > 290_000) return { error: "Semnătura este prea mare. Ștergeți și semnați din nou." };
+  const gameId = str(fd, "game_id");
+  const teamId = str(fd, "team_id");
+  const supabase = await createSupabaseServer();
+  const { error } = await supabase.rpc("sign_game_roster", { p_game_id: gameId, p_team_id: teamId, p_image: image });
+  if (error) return dbError(error);
+  redirect(`/meci/${gameId}/jucatori/${teamId}?semnat=1`);
 }
