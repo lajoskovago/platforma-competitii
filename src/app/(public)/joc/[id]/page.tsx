@@ -229,7 +229,7 @@ export default async function PublicGamePage({ params }: PageProps<"/joc/[id]">)
         </section>
       )}
 
-      {live && (live.players ?? []).some((p) => p.played) && (
+      {live && (live.players ?? []).length > 0 && (
         <section className="mt-5">
           <h2 className="mb-2 font-display text-xl font-bold tracking-wide text-brand-900 uppercase">Jucători</h2>
           <div className="grid gap-3 lg:grid-cols-2">
@@ -237,11 +237,13 @@ export default async function PublicGamePage({ params }: PageProps<"/joc/[id]">)
               <BoxScore
                 key={side}
                 team={side === "home" ? g.home_name : g.away_name}
-                players={(live.players ?? []).filter((p) => p.side === side && p.played)}
+                players={(live.players ?? []).filter((p) => p.side === side)}
               />
             ))}
           </div>
-          <p className="mt-1.5 text-xs text-slate-500">Pct = puncte · 1p / 2p / 3p = coșuri reușite · Gr = greșeli personale</p>
+          <p className="mt-1.5 text-xs text-slate-500">
+            Pct = puncte · 1p / 2p / 3p = coșuri reușite · Gr = greșeli personale · cu gri: nu a intrat încă în joc
+          </p>
         </section>
       )}
 
@@ -341,13 +343,15 @@ function BoxScore({ team, players }: { team: string | null; players: BoxPlayer[]
         </thead>
         <tbody>
           {players.map((p, i) => (
-            <tr key={i} className="border-t border-slate-100">
+            <tr key={i} className={`border-t border-slate-100 ${p.played ? "" : "bg-slate-50 text-slate-500"}`}>
               <td className="w-10 py-2 pl-3 font-mono font-semibold text-slate-500">#{p.nr}</td>
               <td className="max-w-36 truncate py-2 pr-2">
                 {p.name}
                 {p.captain && <span className="ml-1 text-xs text-slate-400">(C)</span>}
               </td>
-              <td className="px-2 py-2 text-center font-display text-base font-bold text-brand-900">{p.points}</td>
+              <td className={`px-2 py-2 text-center font-display text-base font-bold ${p.played ? "text-brand-900" : "text-slate-500"}`}>
+                {p.points}
+              </td>
               <td className="px-1.5 py-2 text-center text-slate-600">{p.p1 || "–"}</td>
               <td className="px-1.5 py-2 text-center text-slate-600">{p.p2 || "–"}</td>
               <td className="px-1.5 py-2 text-center text-slate-600">{p.p3 || "–"}</td>
@@ -369,7 +373,7 @@ function BoxScore({ team, players }: { team: string | null; players: BoxPlayer[]
           {players.length === 0 && (
             <tr>
               <td colSpan={7} className="px-3 py-3 text-center text-xs text-slate-400">
-                Niciun jucător intrat încă.
+                Lista nu a fost completată.
               </td>
             </tr>
           )}
