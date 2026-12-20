@@ -5,7 +5,7 @@ import { Chips } from "@/components/game-list";
 import { Badge, Card, Field, PageTitle, SectionTitle, inputClass } from "@/components/ui";
 import { TeamSelect } from "@/components/team-select";
 import { UserRoleFields } from "@/components/user-role-fields";
-import { requireUserManager } from "@/lib/auth";
+import { requireUserViewer } from "@/lib/auth";
 import { ORG_ROLE_SHORT } from "@/lib/roles";
 import { TABLE_SKILLS, TABLE_SKILL_LABEL, formatDateTime, sevenDaysAgo, type TableSkill } from "@/lib/format";
 import { createSupabaseAdmin, createSupabaseServer } from "@/lib/supabase/server";
@@ -22,7 +22,10 @@ const TYPES = [
 ];
 
 export default async function AdminUsersPage({ searchParams }: PageProps<"/admin/utilizatori">) {
-  const me = await requireUserManager();
+  const me = await requireUserViewer();
+  // regional admins (competition managers): read-only, only the people of their regions
+  const readOnly = !me.canManageUsers;
+  const myRegions: string[] = me.adminRegions;
   const { q = "", tip = "", regiune = "", oras = "", calificare = "" } = (await searchParams) as Record<
     string,
     string | undefined
@@ -40,8 +43,8 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
     { data: orgRoles },
   ] = await Promise.all([
       supabase.from("profiles").select("*").order("full_name"),
-      supabase.from("team_coaches").select("user_id, team:teams(name, category:categories(code, scope))"),
-      supabase.from("club_managers").select("user_id, club:clubs(name)"),
+      supabase.from("team_coaches").select("user_id, team:teams(name, club:clubs(region), category:categories(code, scope))"),
+      supabase.from("club_managers").select("user_id, club:clubs(name, region)"),
       admin.auth.admin.listUsers({ perPage: 1000 }),
       supabase.from("clubs").select("id, name").order("name"),
       supabase.from("teams").select("id, name, category:categories(name, sort_order, scope)").order("name"),
@@ -61,7 +64,12 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
   const cities = [...new Set((profiles ?? []).map((p) => p.city?.trim()).filter(Boolean) as string[])].sort((a, b) =>
     a.localeCompare(b, "ro"),
   );
-  const list = (profiles ?? []).filter((p) => {
+  const inMyRegions = (p: { id: string; region: string | null }) =>
+    (!!p.region && myRegions.includes(p.region)) ||
+    (coaches ?? []).some((c) => c.user_id === p.id && myRegions.includes(c.team?.club?.region ?? "")) ||
+    (managers ?? []).some((m) => m.user_id === p.id && myRegions.includes(m.club?.region ?? ""));
+  const visible = readOnly ? (profiles ?? []).filter(inMyRegions) : (profiles ?? []);
+  const list = visible.filter((p) => {
     if (needle && !p.full_name.toLowerCase().includes(needle) && !p.email.toLowerCase().includes(needle)) return false;
     if (regiune && p.region !== regiune) return false;
     if (oras && norm(p.city ?? "") !== norm(oras)) return false;
@@ -78,8 +86,17 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
 
   return (
     <>
-      <PageTitle sub={`${profiles?.length ?? 0} conturi`}>Utilizatori</PageTitle>
+      <PageTitle sub={readOnly ? `${visible.length} conturi din ${myRegions.join(", ")}` : `${profiles?.length ?? 0} conturi`}>
+        Utilizatori
+      </PageTitle>
 
+      {readOnly ? (
+        <p className="mb-3 rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-700">
+          Vedeți antrenorii, administratorii de club, arbitrii și oficialii din {myRegions.join(", ")}. Pentru conturi noi sau
+          modificări, scrieți proprietarului platformei.
+        </p>
+      ) : (
+      <>
       <Link
         href="/admin/roluri"
         className="mb-3 flex items-center justify-between rounded-xl border border-subtle bg-surface px-4 py-3 text-sm font-semibold text-navy shadow-sm"
@@ -128,6 +145,8 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
         </Link>
         .
       </p>
+      </>
+      )}
 
       <SectionTitle>Conturi</SectionTitle>
       <Chips
@@ -150,8 +169,11 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
         <div className="grid grid-cols-3 gap-2">
           <select name="regiune" defaultValue={regiune} aria-label="Regiune" className={inputClass}>
             <option value="">Regiune</option>
-            <option value="SR5">SR5</option>
-            <option value="SR6">SR6</option>
+            {(readOnly ? myRegions : ["SR5", "SR6"]).map((r) => (
+              <option key={r} value={r}>
+                {r}
+              </option>
+            ))}
           </select>
           <select name="oras" defaultValue={oras} aria-label="Oraș" className={inputClass}>
             <option value="">Oraș</option>
@@ -179,8 +201,8 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
           const teams = (coaches ?? []).filter((c) => c.user_id === p.id);
           const clubsOf = (managers ?? []).filter((m) => m.user_id === p.id);
           const active = !!lastSignIn.get(p.id);
-          return (
-            <Link key={p.id} href={`/admin/utilizatori/${p.id}`} className="block px-4 py-3 active:bg-slate-50">
+          const body = (
+            <>
               <div className="flex items-center justify-between gap-2">
                 <span className="font-medium">{p.full_name || p.email}</span>
                 <span className="flex flex-wrap justify-end gap-1">
@@ -197,6 +219,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
               </div>
               <div className="text-xs text-slate-500">
                 {p.email}
+                {readOnly && p.phone && <> · 📞 {p.phone}</>}
                 {p.city && <> · 📍 {p.city}</>} · creat {formatDateTime(p.created_at)}
               </div>
               {(p.table_skills ?? []).length > 0 && (
@@ -213,6 +236,15 @@ export default async function AdminUsersPage({ searchParams }: PageProps<"/admin
                     .join(" · ")}
                 </div>
               )}
+            </>
+          );
+          return readOnly ? (
+            <div key={p.id} className="px-4 py-3">
+              {body}
+            </div>
+          ) : (
+            <Link key={p.id} href={`/admin/utilizatori/${p.id}`} className="block px-4 py-3 active:bg-slate-50">
+              {body}
             </Link>
           );
         })}

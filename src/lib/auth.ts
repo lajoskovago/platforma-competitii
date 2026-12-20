@@ -31,6 +31,8 @@ export type CurrentUser = {
   nominationRegions: Region[];
   /** owner or organiser admin: invites and edits accounts, grants roles */
   canManageUsers: boolean;
+  /** can see the users list (read-only for regional admins: only the users of their regions) */
+  canViewUsers: boolean;
   isReferee: boolean;
   isTableOfficial: boolean;
   isOfficial: boolean;
@@ -117,6 +119,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     adminRegions,
     nominationRegions,
     canManageUsers: isMaster || orgRoles.some((r) => r.role === "organiser_admin"),
+    canViewUsers: isMaster || orgRoles.some((r) => r.role === "organiser_admin") || adminRegions.length > 0,
     isReferee,
     isTableOfficial,
     isOfficial: isReferee || isTableOfficial,
@@ -149,6 +152,12 @@ export async function requireAdmin() {
 export async function requireUserManager() {
   const user = await requireUser();
   if (!user.canManageUsers) redirect(APP_HOME);
+  return user;
+}
+
+export async function requireUserViewer() {
+  const user = await requireUser();
+  if (!user.canViewUsers) redirect(APP_HOME);
   return user;
 }
 

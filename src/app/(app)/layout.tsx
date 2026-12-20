@@ -66,7 +66,7 @@ function navItems(user: CurrentUser): NavItem[] {
   add(isNominator(user), { group: "finance", href: "/raport", label: "Raport", icon: "chart" });
   add(user.isAdmin, { group: "admin", href: "/admin/cluburi", label: "Cluburi", icon: "shirt", also: ["/admin/echipe"] });
   add(user.isAdmin, { group: "admin", href: "/jucatori", label: "Jucători", icon: "players" });
-  add(user.canManageUsers, { group: "admin", href: "/admin/utilizatori", label: "Utilizatori", icon: "userCog", also: ["/admin/roluri"] });
+  add(user.canViewUsers, { group: "admin", href: "/admin/utilizatori", label: "Utilizatori", icon: "userCog", also: ["/admin/roluri"] });
   add(canEditNews(user), { group: "admin", href: "/admin/stiri", label: "Știri", icon: "news" });
   add(user.isMaster, { group: "admin", href: "/admin/statistici", label: "Statistici", icon: "stats" });
   add(user.isMaster, { group: "admin", href: "/admin/feedback", label: "Feedback", icon: "feedback" });
