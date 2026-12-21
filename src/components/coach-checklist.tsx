@@ -25,6 +25,10 @@ export async function CoachChecklist({ user }: { user: CurrentUser }) {
       clubs.map((c) => c.id),
     );
   const players = data ?? [];
+  const { count: devices } = await supabase
+    .from("push_subscriptions")
+    .select("endpoint", { count: "exact", head: true })
+    .eq("user_id", user.id);
 
   // the links open the first club that still needs the step (most coaches have one club)
   const firstClub = (pred: (p: (typeof players)[number]) => boolean) =>
@@ -80,6 +84,14 @@ export async function CoachChecklist({ user }: { user: CurrentUser }) {
       href: link("fara-legitimatie", (p) => !hasLicence(p)),
       hint: "poză, PDF sau cardul din portofel",
     },
+    {
+      key: "push",
+      label: "Activați notificările pe telefon",
+      done: devices ? 1 : 0,
+      total: 1,
+      href: "/cont#notificari",
+      hint: "vă anunțăm când lista nu e gata, vizele care expiră și foaia de joc finală",
+    },
   ];
 
   const complete = (s: Step) => s.total > 0 && s.done >= s.total;
@@ -122,7 +134,7 @@ export async function CoachChecklist({ user }: { user: CurrentUser }) {
                   <span className={`block text-sm font-semibold ${ok ? "text-slate-500" : "text-brand-900"}`}>{s.label}</span>
                   <span className="block text-xs text-slate-500">{s.hint}</span>
                 </span>
-                {s.key !== "players" && n > 0 && (
+                {s.key !== "players" && s.key !== "push" && n > 0 && (
                   <span className={`shrink-0 text-sm tabular-nums ${ok ? "text-emerald-700" : "font-semibold text-amber-700"}`}>
                     {ok ? `${s.done}/${s.total}` : `${left} rămași`}
                   </span>

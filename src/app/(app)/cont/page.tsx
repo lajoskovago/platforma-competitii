@@ -42,9 +42,9 @@ export default async function AccountPage() {
           <CoachDocumentsEditor userId={user.id} docs={docs} />
         </>
       )}
-      {user.isOfficial && (
-        <div className="mt-4">
-          <PushToggle />
+      {(user.isOfficial || user.isAdmin || user.teamIds.size > 0 || user.managedClubIds.length > 0) && (
+        <div id="notificari" className="mt-4 scroll-mt-20">
+          <PushToggle forCoach={!user.isOfficial && !user.isAdmin} />
         </div>
       )}
       <div className="mt-4">

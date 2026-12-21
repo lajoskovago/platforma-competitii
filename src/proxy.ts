@@ -16,8 +16,10 @@ const PUBLIC_PATHS = [
   "/start", // home-screen app: public home or the app, depending on login
   "/stiri",
   "/confidentialitate",
+  "/contact",
   "/termeni",
   "/acord-parinti",
+  "/acord",
   "/jocuri",
   "/imagine", // default link preview image
   "/cauta",

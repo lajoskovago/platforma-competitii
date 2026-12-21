@@ -11,6 +11,7 @@ import { createSupabaseServer } from "@/lib/supabase/server";
 import { LicenceUploadFields } from "@/components/licence-upload-fields";
 import { deletePlayer, deletePlayerLicenceFile, revokePlayerConsent, savePlayerLicence, savePlayerTeams, transferPlayer, updatePlayer } from "../actions";
 import { PlayerFields, TeamChecks } from "../player-form";
+import { ConsentLinkButton } from "./consent-link-button";
 
 export default async function PlayerPage({ params, searchParams }: PageProps<"/jucatori/[id]">) {
   const { id } = await params;
@@ -104,12 +105,14 @@ export default async function PlayerPage({ params, searchParams }: PageProps<"/j
               <>
                 <Badge tone="amber">Fără acord semnat</Badge>
                 <p className="mt-2 text-sm text-slate-600">
-                  Părintele (sau jucătorul, dacă e major) citește și semnează acordul pe acest telefon.
+                  Părintele (sau jucătorul, dacă e major) semnează acordul pe acest telefon, sau pe al lui, din linkul trimis
+                  pe WhatsApp.
                 </p>
-                <div className="mt-3">
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
                   <LinkButton href={`/jucatori/${p.id}/acord`} full>
                     ✍️ Semnează acordul
                   </LinkButton>
+                  <ConsentLinkButton playerId={p.id} playerName={fullName(p)} />
                 </div>
               </>
             )}

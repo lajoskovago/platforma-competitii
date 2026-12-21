@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { POSITION_LABEL, bucharestToISO, isoToBucharest, type OfficialPosition } from "@/lib/format";
 import { remindFans } from "@/lib/fan-push";
+import { remindCoachLists, remindMedicalExpiring } from "@/lib/coach-push";
 import { gameInfo, sendPush } from "@/lib/push";
 import { createSupabaseAdmin } from "@/lib/supabase/server";
 
@@ -21,6 +22,8 @@ function authorized(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   if (!authorized(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  // coaches: tomorrow's lists not ready; medical clearances expiring in 14 days
+  const [coachLists, medical] = await Promise.all([remindCoachLists("day"), remindMedicalExpiring()]);
 
   // "tomorrow" in Romania
   const today = isoToBucharest(new Date().toISOString()).date;
@@ -34,7 +37,7 @@ export async function POST(request: NextRequest) {
     .gte("starts_at", bucharestToISO(tomorrow, "00:00"))
     .lte("starts_at", bucharestToISO(tomorrow, "23:59"));
   const gameIds = (games ?? []).map((g) => g.id);
-  if (!gameIds.length) return NextResponse.json({ date: tomorrow, games: 0, sent: 0 });
+  if (!gameIds.length) return NextResponse.json({ date: tomorrow, games: 0, sent: 0, coachLists, medical });
   // fans following teams on the public site: one message per device
   const fans = await remindFans(gameIds);
 
@@ -58,5 +61,5 @@ export async function POST(request: NextRequest) {
     await admin.from("game_officials").update({ reminder_sent_at: new Date().toISOString() }).eq("id", n.id);
     sent++;
   }
-  return NextResponse.json({ date: tomorrow, games: gameIds.length, sent, fans });
+  return NextResponse.json({ date: tomorrow, games: gameIds.length, sent, fans, coachLists, medical });
 }

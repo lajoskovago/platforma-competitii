@@ -36,6 +36,7 @@ export function RosterEditor({
   starters: initialStarters,
   headCoach,
   assistantCoach,
+  previous = null,
 }: {
   action: (state: ActionState, fd: FormData) => Promise<ActionState>;
   hidden: Record<string, string>;
@@ -48,6 +49,14 @@ export function RosterEditor({
   starters: string[];
   headCoach: string;
   assistantCoach: string;
+  /** the team's last list (players, numbers, captain, starters), offered while this one is empty */
+  previous?: {
+    label: string;
+    picked: string[];
+    numbers: Record<string, string>;
+    captain: string;
+    starters: string[];
+  } | null;
 }) {
   const [picked, setPicked] = useState(() => new Set(initialPicked));
   const [numbers, setNumbers] = useState<Record<string, string>>(() => {
@@ -85,6 +94,19 @@ export function RosterEditor({
     if (n) count.set(n, (count.get(n) ?? 0) + 1);
   }
 
+  const copyPrevious = () => {
+    if (!previous) return;
+    setPicked(new Set(previous.picked.slice(0, MAX)));
+    setNumbers((n) => ({
+      ...n,
+      ...Object.fromEntries(
+        Object.entries(previous.numbers).filter(([, v]) => v),
+      ),
+    }));
+    setCaptain(previous.captain);
+    if (withStarters) setStarters(new Set(previous.starters.slice(0, 5)));
+  };
+
   const team = players.filter((p) => p.inTeam);
   const others = players.filter((p) => !p.inTeam);
   const full = picked.size >= MAX;
@@ -93,7 +115,10 @@ export function RosterEditor({
     const on = picked.has(p.id);
     const dup = on && (count.get(numbers[p.id]) ?? 0) > 1;
     return (
-      <div key={p.id} className={`flex items-center gap-3 px-3 py-2 ${on ? "bg-brand-50" : ""}`}>
+      <div
+        key={p.id}
+        className={`flex items-center gap-3 px-3 py-2 ${on ? "bg-brand-50" : ""}`}
+      >
         {/* state-driven toggle + hidden input: React resets the form after a server action,
             which would untick real checkboxes while the rows stay selected */}
         <button
@@ -134,7 +159,12 @@ export function RosterEditor({
             <input
               name={`nr__${p.id}`}
               value={numbers[p.id] ?? ""}
-              onChange={(e) => setNumbers((n) => ({ ...n, [p.id]: e.target.value.replace(/\D/g, "").slice(0, 2) }))}
+              onChange={(e) =>
+                setNumbers((n) => ({
+                  ...n,
+                  [p.id]: e.target.value.replace(/\D/g, "").slice(0, 2),
+                }))
+              }
               inputMode="numeric"
               aria-label={`Număr ${p.name}`}
               placeholder="Nr."
@@ -146,7 +176,9 @@ export function RosterEditor({
               aria-label={`Căpitan: ${p.name}`}
               onClick={() => setCaptain(p.id)}
               className={`flex min-h-11 w-11 items-center justify-center rounded-lg border text-sm font-bold ${
-                captain === p.id ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 text-slate-500"
+                captain === p.id
+                  ? "border-brand-600 bg-brand-600 text-white"
+                  : "border-slate-300 text-slate-500"
               }`}
             >
               C
@@ -159,13 +191,17 @@ export function RosterEditor({
                 onClick={() => toggleStarter(p.id)}
                 disabled={!starters.has(p.id) && starters.size >= 5}
                 className={`flex min-h-11 w-11 items-center justify-center rounded-lg border text-xs font-bold disabled:opacity-30 ${
-                  starters.has(p.id) ? "border-sky-600 bg-sky-600 text-white" : "border-slate-300 text-slate-500"
+                  starters.has(p.id)
+                    ? "border-sky-600 bg-sky-600 text-white"
+                    : "border-slate-300 text-slate-500"
                 }`}
               >
                 5
               </button>
             )}
-            {withStarters && starters.has(p.id) && <input type="hidden" name="starter" value={p.id} />}
+            {withStarters && starters.has(p.id) && (
+              <input type="hidden" name="starter" value={p.id} />
+            )}
           </>
         )}
       </div>
@@ -179,17 +215,53 @@ export function RosterEditor({
       ))}
       <input type="hidden" name="captain" value={captain} />
 
+      {previous && picked.size === 0 && (
+        <button
+          type="button"
+          onClick={copyPrevious}
+          className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-court-orange/50 bg-orange-50 px-3 py-2 text-left text-sm"
+        >
+          <span>
+            <span className="block font-semibold text-brand-900">
+              ↺ Copiază lista de la meciul trecut
+            </span>
+            <span className="block text-xs text-slate-600">
+              {previous.picked.length} jucători cu numere
+              {withStarters && previous.starters.length
+                ? ", căpitan și cei 5 de start"
+                : " și căpitan"}{" "}
+              · {previous.label}
+            </span>
+          </span>
+          <span className="text-court-orange-strong" aria-hidden>
+            ›
+          </span>
+        </button>
+      )}
+
       <div className="sticky top-0 z-10 -mx-4 flex items-center justify-between bg-white/95 px-4 py-2 backdrop-blur">
-        <span className={`text-sm font-semibold ${full ? "text-brand-700" : "text-slate-700"}`}>
+        <span
+          className={`text-sm font-semibold ${full ? "text-brand-700" : "text-slate-700"}`}
+        >
           {picked.size} / {MAX} jucători aleși
         </span>
-        <span className={`text-xs ${starters.size === 5 ? "text-emerald-700" : "text-slate-500"}`}>
-          {withStarters ? `5 de start: ${starters.size}/5 · C = căpitan` : "C = căpitan"}
+        <span
+          className={`text-xs ${starters.size === 5 ? "text-emerald-700" : "text-slate-500"}`}
+        >
+          {withStarters
+            ? `5 de start: ${starters.size}/5 · C = căpitan`
+            : "C = căpitan"}
         </span>
       </div>
 
       <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
-        {team.length ? team.map(row) : <p className="px-3 py-3 text-sm text-slate-500">Niciun jucător repartizat la această echipă.</p>}
+        {team.length ? (
+          team.map(row)
+        ) : (
+          <p className="px-3 py-3 text-sm text-slate-500">
+            Niciun jucător repartizat la această echipă.
+          </p>
+        )}
       </div>
 
       {others.length > 0 && (
@@ -197,16 +269,26 @@ export function RosterEditor({
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-brand-700">
             Alți jucători ai clubului ({others.length})
           </summary>
-          <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">{others.map(row)}</div>
+          <div className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+            {others.map(row)}
+          </div>
         </details>
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Antrenor principal">
-          <input name="head_coach" defaultValue={headCoach} className={inputClass} />
+          <input
+            name="head_coach"
+            defaultValue={headCoach}
+            className={inputClass}
+          />
         </Field>
         <Field label="Antrenor secund (opțional)">
-          <input name="assistant_coach" defaultValue={assistantCoach} className={inputClass} />
+          <input
+            name="assistant_coach"
+            defaultValue={assistantCoach}
+            className={inputClass}
+          />
         </Field>
       </div>
 

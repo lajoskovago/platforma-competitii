@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { notifyFansNews } from "@/lib/fan-push";
 import { remindMissingResults, remindUnanswered } from "@/lib/nomination-alerts";
+import { remindCoachLists } from "@/lib/coach-push";
 
 export const runtime = "nodejs";
 
@@ -21,6 +22,11 @@ function authorized(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   if (!authorized(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-  const [unanswered, results, news] = await Promise.all([remindUnanswered(), remindMissingResults(), notifyFansNews()]);
-  return NextResponse.json({ unanswered, results, news });
+  const [unanswered, results, news, lists] = await Promise.all([
+    remindUnanswered(),
+    remindMissingResults(),
+    notifyFansNews(),
+    remindCoachLists("soon"),
+  ]);
+  return NextResponse.json({ unanswered, results, news, lists });
 }

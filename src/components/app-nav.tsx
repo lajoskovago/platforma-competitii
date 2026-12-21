@@ -4,34 +4,7 @@ import { FeedbackButton } from "@/components/feedback-button";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import {
-  BarChart3,
-  Building2,
-  CalendarDays,
-  CalendarOff,
-  CalendarCheck2,
-  CalendarX2,
-  CircleUser,
-  ClipboardCheck,
-  ClipboardList,
-  Handshake,
-  Globe,
-  GraduationCap,
-  MessageSquarePlus,
-  IdCard,
-  LayoutGrid,
-  LogOut,
-  Menu,
-  Newspaper,
-  Shirt,
-  Trophy,
-  TrendingUp,
-  UserCog,
-  Users,
-  Wallet,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { BarChart3, Building2, CalendarCheck2, CalendarDays, CalendarOff, CalendarX2, CircleUser, ClipboardCheck, ClipboardList, Globe, GraduationCap, Handshake, IdCard, LayoutGrid, LogOut, Mail, Menu, MessageSquarePlus, Newspaper, Shirt, TrendingUp, Trophy, UserCog, Users, Wallet, X, type LucideIcon } from "lucide-react";
 
 const ICONS = {
   calendar: CalendarDays,
@@ -55,6 +28,7 @@ const ICONS = {
   practice: ClipboardList,
   quiz: GraduationCap,
   feedback: MessageSquarePlus,
+  mail: Mail,
   stats: TrendingUp,
 } satisfies Record<string, LucideIcon>;
 

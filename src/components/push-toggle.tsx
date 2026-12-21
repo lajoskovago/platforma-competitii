@@ -39,7 +39,7 @@ async function currentState(): Promise<State> {
 }
 
 /** "Notificări pe telefon / calculator": turn push notifications on / off for this device. */
-export function PushToggle({ compact = false }: { compact?: boolean }) {
+export function PushToggle({ compact = false, forCoach = false }: { compact?: boolean; forCoach?: boolean }) {
   const [state, setState] = useState<State>("loading");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -139,8 +139,10 @@ export function PushToggle({ compact = false }: { compact?: boolean }) {
       {state === "on" && (
         <>
           <p className="mt-1 text-sm text-slate-700">
-            Pornite pe acest dispozitiv. Primiți nominalizările noi, anulările, modificările de dată / oră / sală și
-            reamintirea din ziua dinaintea meciului.
+            Pornite pe acest dispozitiv.{" "}
+            {forCoach
+              ? "Primiți reamintiri când lista nu e gata, vizele medicale care expiră, foaia de joc finală și modificările de meci."
+              : "Primiți nominalizările noi, anulările, modificările de dată / oră / sală și reamintirea din ziua dinaintea meciului."}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={test} disabled={busy} className={buttonClass("secondary")}>
@@ -155,7 +157,9 @@ export function PushToggle({ compact = false }: { compact?: boolean }) {
       {state === "off" && (
         <>
           <p className="mt-1 text-sm text-slate-700">
-            Primiți pe {deviceWord()} nominalizările noi, anulările, modificările de meci și o reamintire cu o zi înainte.
+            {forCoach
+              ? `Primiți pe ${deviceWord()} reamintiri când lista nu e gata, vizele medicale care expiră și foaia de joc finală.`
+              : `Primiți pe ${deviceWord()} nominalizările noi, anulările, modificările de meci și o reamintire cu o zi înainte.`}
           </p>
           <button type="button" onClick={enable} disabled={busy} className={`${buttonClass("primary", true)} mt-3`}>
             {busy ? "Se pornește…" : "Activează notificările"}

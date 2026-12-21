@@ -5,15 +5,30 @@ import { ActionForm, SubmitButton } from "@/components/action-form";
 import { SignatureField } from "@/components/signature-field";
 import { Field, inputClass } from "@/components/ui";
 import { RELATIONSHIP_LABEL } from "@/lib/legal";
+import type { ActionState } from "@/lib/action-state";
 import { savePlayerConsent } from "../../actions";
 
 /** Filled in by the parent on the coach's phone: name, relationship, the two agreements, signature. */
-export function ConsentForm({ playerId, adult }: { playerId: string; adult: boolean }) {
+export function ConsentForm({
+  playerId,
+  adult,
+  action = savePlayerConsent,
+  hidden = {},
+}: {
+  playerId: string;
+  adult: boolean;
+  /** default: signed on the coach's phone; the public link page passes its own action and token */
+  action?: (state: ActionState, fd: FormData) => Promise<ActionState>;
+  hidden?: Record<string, string>;
+}) {
   const [empty, setEmpty] = useState(true);
   const check = "mt-0.5 size-5 shrink-0 accent-brand-700";
   return (
-    <ActionForm action={savePlayerConsent}>
+    <ActionForm action={action}>
       <input type="hidden" name="player_id" value={playerId} />
+      {Object.entries(hidden).map(([k, v]) => (
+        <input key={k} type="hidden" name={k} value={v} />
+      ))}
       <Field label="Cine semnează">
         <select name="relationship" required defaultValue={adult ? "player" : "parent"} className={inputClass}>
           {Object.entries(RELATIONSHIP_LABEL).map(([v, l]) => (

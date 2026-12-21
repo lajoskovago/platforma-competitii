@@ -101,8 +101,15 @@ export default async function HomePage() {
                 })
               )}
               <Link
-                href={`/echipe/${team.id}/liste`}
+                href={`/echipe/${team.id}/statistici`}
                 className="mt-3 flex min-h-11 items-center justify-between rounded-lg border border-slate-200 px-3 text-sm font-medium text-brand-700 active:bg-slate-50"
+              >
+                📊 Statistici: rezultate, puncte și greșeli pe jucători
+                <span className="text-slate-400">›</span>
+              </Link>
+              <Link
+                href={`/echipe/${team.id}/liste`}
+                className="mt-2 flex min-h-11 items-center justify-between rounded-lg border border-slate-200 px-3 text-sm font-medium text-brand-700 active:bg-slate-50"
               >
                 📋 Liste de joc (meciuri din afara platformei)
                 <span className="text-slate-400">›</span>

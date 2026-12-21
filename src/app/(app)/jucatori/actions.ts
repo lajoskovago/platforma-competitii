@@ -9,6 +9,7 @@ import { dbError, str, type ActionState } from "@/lib/action-state";
 import { JERSEY_RE } from "@/lib/players";
 import { CONSENT_VERSION } from "@/lib/legal";
 import { createSupabaseAdmin, createSupabaseServer } from "@/lib/supabase/server";
+import { siteOrigin } from "@/lib/site-url";
 
 /** Fields shared by "add" and "edit"; returns an error message or the row values. */
 function playerFields(fd: FormData) {
@@ -250,4 +251,116 @@ export async function revokePlayerConsent(_: ActionState, fd: FormData): Promise
   if (error) return dbError(error);
   refresh();
   return { ok: "Acordul a fost retras." };
+}
+
+/**
+ * Parse a pasted team list, one player per line: "6 – Macarie Dragoș", "Macarie Dragoș 6",
+ * "Macarie Dragoș, 12.03.2014". Number and birth date are optional; the first word is the last name.
+ */
+function parsePlayerLines(text: string) {
+  const out: { last_name: string; first_name: string; jersey_number: string | null; birth_date: string | null }[] = [];
+  const bad: string[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    let line = raw.replace(/[\t;|]+/g, " ").trim();
+    if (!line) continue;
+    let birth: string | null = null;
+    const ro = line.match(/\b(\d{1,2})[./-](\d{1,2})[./-](\d{4})\b/);
+    const iso = line.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
+    if (iso) {
+      birth = `${iso[1]}-${iso[2]}-${iso[3]}`;
+      line = line.replace(iso[0], " ");
+    } else if (ro) {
+      birth = `${ro[3]}-${ro[2].padStart(2, "0")}-${ro[1].padStart(2, "0")}`;
+      line = line.replace(ro[0], " ");
+    }
+    let jersey: string | null = null;
+    const lead = line.match(/^#?(00|\d{1,2})\s*[-–—.:)]?\s+/);
+    const tail = line.match(/\s#?(00|\d{1,2})$/);
+    if (lead) {
+      jersey = lead[1];
+      line = line.slice(lead[0].length);
+    } else if (tail) {
+      jersey = tail[1];
+      line = line.slice(0, -tail[0].length);
+    }
+    const words = line
+      .replace(/[,]+/g, " ")
+      .replace(/^[-–—.:)\s]+|[-–—.:\s]+$/g, "")
+      .split(/\s+/)
+      .filter(Boolean);
+    if (words.length < 2 || words.some((w) => /\d/.test(w))) {
+      bad.push(raw.trim());
+      continue;
+    }
+    if (jersey && !JERSEY_RE.test(jersey)) jersey = null;
+    out.push({ last_name: words[0], first_name: words.slice(1).join(" "), jersey_number: jersey, birth_date: birth });
+  }
+  return { players: out, bad };
+}
+
+/** Add several players at once from a pasted list (number, name, optional birth date), to the chosen teams. */
+export async function createPlayersFromList(_: ActionState, fd: FormData): Promise<ActionState> {
+  const user = await requireUser();
+  if (!user.isAdmin && !user.clubDataConfirmedAt) {
+    return { error: "Confirmați mai întâi, deasupra listei, că aveți acordul părinților pentru datele jucătorilor." };
+  }
+  const clubId = str(fd, "club_id");
+  const gender = str(fd, "gender");
+  if (gender !== "M" && gender !== "F") return { error: "Alegeți sexul jucătorilor din listă." };
+  const teamIds = fd.getAll("team_id").map(String).filter(Boolean);
+  const { players, bad } = parsePlayerLines(str(fd, "list"));
+  if (!players.length) return { error: "Nu am găsit niciun jucător. Scrieți câte unul pe rând, de exemplu: 6 – Popescu Andrei" };
+  if (players.length > 40) return { error: "Cel mult 40 de jucători odată." };
+
+  const supabase = await createSupabaseServer();
+  // skip players already in the club (same name)
+  const { data: existing } = await supabase.from("players").select("first_name, last_name").eq("club_id", clubId);
+  const key = (p: { first_name: string; last_name: string }) => `${p.last_name} ${p.first_name}`.toLocaleLowerCase("ro");
+  const have = new Set((existing ?? []).map(key));
+  const fresh = players.filter((p) => !have.has(key(p)));
+  const skipped = players.length - fresh.length;
+  if (!fresh.length) return { error: "Toți jucătorii din listă sunt deja în club." };
+
+  const { data, error } = await supabase
+    .from("players")
+    .insert(fresh.map((p) => ({ ...p, gender, club_id: clubId })))
+    .select("id");
+  if (error) return dbError(error);
+  if (teamIds.length && data?.length) {
+    const { error: e2 } = await supabase
+      .from("player_teams")
+      .insert(data.flatMap((p) => teamIds.map((team_id) => ({ player_id: p.id, team_id }))));
+    if (e2) return { error: `Jucătorii au fost adăugați, dar nu și la echipă: ${dbError(e2).error}` };
+  }
+  refresh();
+  const parts = [`${fresh.length} ${fresh.length === 1 ? "jucător adăugat" : "jucători adăugați"}.`];
+  if (skipped) parts.push(`${skipped} erau deja în club.`);
+  if (bad.length) parts.push(`Rânduri neînțelese: ${bad.slice(0, 5).join("; ")}${bad.length > 5 ? "…" : ""}.`);
+  if (fresh.some((p) => !p.birth_date)) parts.push("Completați datele de naștere din pagina fiecărui jucător.");
+  return { ok: parts.join(" ") };
+}
+
+/** Same medical clearance date for several players (clubs do the checks for a whole team at once). */
+export async function setMedicalForPlayers(_: ActionState, fd: FormData): Promise<ActionState> {
+  await requireUser();
+  const date = str(fd, "medical_valid_until");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "Alegeți data până la care este valabilă viza." };
+  const ids = fd.getAll("player_id").map(String).filter(Boolean).slice(0, 200);
+  if (!ids.length) return { error: "Bifați jucătorii." };
+  const supabase = await createSupabaseServer();
+  const { data, error } = await supabase.from("players").update({ medical_valid_until: date }).in("id", ids).select("id");
+  if (error) return dbError(error);
+  refresh();
+  const n = data?.length ?? 0;
+  if (!n) return { error: "Nu puteți modifica acești jucători." };
+  return { ok: `Viza medicală a fost actualizată pentru ${n} ${n === 1 ? "jucător" : "jucători"}.` };
+}
+
+/** A link the coach sends to a parent (WhatsApp): the parent signs the agreement on their own phone. */
+export async function createConsentLink(playerId: string): Promise<{ url?: string; error?: string }> {
+  await requireUser();
+  const supabase = await createSupabaseServer();
+  const { data, error } = await supabase.from("consent_links").insert({ player_id: playerId }).select("token").single();
+  if (error || !data) return { error: "Nu am putut crea linkul." };
+  return { url: `${await siteOrigin()}/acord/${data.token}` };
 }

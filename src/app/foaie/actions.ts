@@ -8,6 +8,7 @@ import { notifyFansResult, notifyFansStart } from "@/lib/fan-push";
 import { requireUser } from "@/lib/auth";
 import { dbError, str, type ActionState } from "@/lib/action-state";
 import { createSupabaseServer } from "@/lib/supabase/server";
+import { notifySheetReady } from "@/lib/coach-push";
 
 export async function createPracticeSheet(): Promise<ActionState> {
   await requireUser();
@@ -49,6 +50,7 @@ export async function announceSheetResult(sheetId: string): Promise<void> {
   if (!data?.game_id || data.is_practice || data.status !== "ended") return;
   const gameId = data.game_id;
   after(() => notifyFansResult(gameId));
+  after(() => notifySheetReady(gameId)); // coaches / club managers: the PDF is ready
 }
 
 /** Before the game: add a player with only a name and number to a team's list. */

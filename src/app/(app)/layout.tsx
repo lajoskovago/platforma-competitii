@@ -38,6 +38,8 @@ function navItems(user: CurrentUser): NavItem[] {
     icon: "users",
     also: user.isAdmin ? [] : ["/grupa"],
   });
+  // coaches use Players most after their games: right after the first entry (phone tab bar order)
+  add(hasTeams || user.managedClubIds.length > 0, { group: "teams", href: "/jucatori", label: "Jucători", icon: "players" });
   add(nationalTeams > 0 || (managesClub && !user.isAdmin), {
     group: "teams", href: "/national",
     label: "Național",
@@ -46,7 +48,6 @@ function navItems(user: CurrentUser): NavItem[] {
     also: regionalTeams ? [] : ["/echipe"],
   });
   add(user.managedClubIds.length > 0, { group: "teams", href: "/club", label: "Clubul meu", short: "Club", icon: "club" });
-  add(hasTeams || user.managedClubIds.length > 0, { group: "teams", href: "/jucatori", label: "Jucători", icon: "players" });
   // admins
   add(user.isAdmin, { group: "competitions", href: "/admin", label: "Regional", icon: "grid", also: ["/grupa"] });
   add(user.isAdmin, { group: "competitions", href: "/national", label: "Național", icon: "trophy" });
@@ -71,6 +72,7 @@ function navItems(user: CurrentUser): NavItem[] {
   add(user.canViewUsers, { group: "admin", href: "/admin/utilizatori", label: "Utilizatori", icon: "userCog", also: ["/admin/roluri"] });
   add(canEditNews(user), { group: "admin", href: "/admin/stiri", label: "Știri", icon: "news" });
   add(user.isMaster, { group: "admin", href: "/admin/statistici", label: "Statistici", icon: "stats" });
+  add(user.isMaster, { group: "admin", href: "/admin/contact", label: "Mesaje de contact", short: "Contact", icon: "mail" });
   add(user.isMaster, { group: "admin", href: "/admin/feedback", label: "Feedback", icon: "feedback" });
   add(true, { group: "account", href: "/cont", label: "Contul meu", short: "Cont", icon: "account" });
   return items;
@@ -90,6 +92,11 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       .select("id", { count: "exact", head: true })
       .is("resolved_at", null);
     if (count) for (const i of items) if (i.href === "/admin/feedback") i.badge = count;
+    const { count: contact } = await (await createSupabaseServer())
+      .from("contact_messages")
+      .select("id", { count: "exact", head: true })
+      .is("answered_at", null);
+    if (contact) for (const i of items) if (i.href === "/admin/contact") i.badge = contact;
   }
 
   return (

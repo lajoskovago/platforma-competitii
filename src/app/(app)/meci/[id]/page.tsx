@@ -160,7 +160,7 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
         (user.isAdmin || asOfficial ? (
           <SheetCard g={g} keeper />
         ) : (
-          ((g.home_team_id && user.teamIds.has(g.home_team_id)) || (g.away_team_id && user.teamIds.has(g.away_team_id))) && (
+          (user.isOfficial || (g.home_team_id && user.teamIds.has(g.home_team_id)) || (g.away_team_id && user.teamIds.has(g.away_team_id))) && (
             <SheetCard g={g} keeper={false} />
           )
         ))}

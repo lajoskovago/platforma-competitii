@@ -173,6 +173,90 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"coach_notices": {
+                  Row: {
+                    "key": string,"sent_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "key": string,"sent_at"?: string
+                  }
+                  Update: {
+                    "key"?: string,"sent_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"consent_links": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"expires_at": string,"player_id": string,"token": string,"used_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"expires_at"?: string,"player_id": string,"token"?: string,"used_at"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"expires_at"?: string,"player_id"?: string,"token"?: string,"used_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "consent_links_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profile_names"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "consent_links_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "consent_links_player_id_fkey"
+      columns: ["player_id"]
+isOneToOne: false
+      referencedRelation: "players"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"contact_messages": {
+                  Row: {
+                    "answered_at": string | null,"answered_by": string | null,"created_at": string,"email": string,"id": string,"ip_hash": string | null,"message": string,"name": string,"organisation": string | null,"phone": string | null,"topic": string,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answered_at"?: string | null,"answered_by"?: string | null,"created_at"?: string,"email": string,"id"?: string,"ip_hash"?: string | null,"message": string,"name": string,"organisation"?: string | null,"phone"?: string | null,"topic": string,"user_id"?: string | null
+                  }
+                  Update: {
+                    "answered_at"?: string | null,"answered_by"?: string | null,"created_at"?: string,"email"?: string,"id"?: string,"ip_hash"?: string | null,"message"?: string,"name"?: string,"organisation"?: string | null,"phone"?: string | null,"topic"?: string,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "contact_messages_answered_by_fkey"
+      columns: ["answered_by"]
+isOneToOne: false
+      referencedRelation: "profile_names"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "contact_messages_answered_by_fkey"
+      columns: ["answered_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "contact_messages_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profile_names"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "contact_messages_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"external_clubs": {
                   Row: {
                     "created_at": string,"created_by": string | null,"id": string,"name": string
@@ -1938,7 +2022,7 @@ isOneToOne: false
                   ]
                 },"group_standings": {
                   Row: {
-                    "group_id": string,"lost": number | null,"played": number | null,"points": number | null,"points_against": number | null,"points_for": number | null,"team_id": string,"won": number | null
+                    "group_id": string,"lost": number,"played": number,"points": number,"points_against": number,"points_for": number,"team_id": string,"won": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -2276,6 +2360,9 @@ isOneToOne: false
 "can_view_sheet":
 { Args: { "p_sheet_id": string }; Returns: boolean
                            },
+"canonical_city":
+{ Args: { "p": string }; Returns: string
+                           },
 "city_key":
 { Args: { "p": string }; Returns: string
                            },
@@ -2372,6 +2459,15 @@ isOneToOne: false
                            },
 "owner_stats":
 { Args: { "p_since": string }; Returns: Json
+                           },
+"placeholder_ref":
+{ Args: { "p_label": string }; Returns: string
+                           },
+"placeholder_source":
+{ Args: { "p_group": string,"p_ref": string }; Returns: string
+                           },
+"placeholder_team":
+{ Args: { "p_group": string,"p_label": string }; Returns: string
                            },
 "profile_region":
 { Args: { "p_user_id": string }; Returns: Database["public"]['Enums']["region"]
