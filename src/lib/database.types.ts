@@ -49,6 +49,184 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"arena_answers": {
+                  Row: {
+                    "answer": NonNullable<Json>,"answered_at": string,"correct": boolean | null,"ms": number,"player_id": string,"points": number,"question_id": string,"session_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answer": NonNullable<Json>,"answered_at"?: string,"correct"?: boolean | null,"ms": number,"player_id": string,"points"?: number,"question_id": string,"session_id": string
+                  }
+                  Update: {
+                    "answer"?: NonNullable<Json>,"answered_at"?: string,"correct"?: boolean | null,"ms"?: number,"player_id"?: string,"points"?: number,"question_id"?: string,"session_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "arena_answers_player_id_fkey"
+      columns: ["player_id"]
+isOneToOne: false
+      referencedRelation: "arena_players"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "arena_answers_question_id_fkey"
+      columns: ["question_id"]
+isOneToOne: false
+      referencedRelation: "arena_questions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "arena_answers_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "arena_sessions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"arena_players": {
+                  Row: {
+                    "id": string,"joined_at": string,"kicked": boolean,"nickname": string,"prize_code": string | null,"session_id": string,"token_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"joined_at"?: string,"kicked"?: boolean,"nickname": string,"prize_code"?: string | null,"session_id": string,"token_hash": string
+                  }
+                  Update: {
+                    "id"?: string,"joined_at"?: string,"kicked"?: boolean,"nickname"?: string,"prize_code"?: string | null,"session_id"?: string,"token_hash"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "arena_players_session_id_fkey"
+      columns: ["session_id"]
+isOneToOne: false
+      referencedRelation: "arena_sessions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"arena_questions": {
+                  Row: {
+                    "correct": (number)[],"created_at": string,"id": string,"image_path": string | null,"kind": string,"number_answer": number | null,"number_tolerance": number | null,"options": (string)[],"points": number,"position": number,"prompt": string,"quiz_id": string,"time_limit": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "correct"?: (number)[],"created_at"?: string,"id"?: string,"image_path"?: string | null,"kind": string,"number_answer"?: number | null,"number_tolerance"?: number | null,"options"?: (string)[],"points"?: number,"position"?: number,"prompt": string,"quiz_id": string,"time_limit"?: number
+                  }
+                  Update: {
+                    "correct"?: (number)[],"created_at"?: string,"id"?: string,"image_path"?: string | null,"kind"?: string,"number_answer"?: number | null,"number_tolerance"?: number | null,"options"?: (string)[],"points"?: number,"position"?: number,"prompt"?: string,"quiz_id"?: string,"time_limit"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "arena_questions_quiz_id_fkey"
+      columns: ["quiz_id"]
+isOneToOne: false
+      referencedRelation: "arena_quizzes"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"arena_quizzes": {
+                  Row: {
+                    "club_id": string,"created_at": string,"created_by": string | null,"id": string,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "club_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "club_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "arena_quizzes_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "arena_quizzes_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "public_clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "arena_quizzes_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "public_group_teams"
+      referencedColumns: ["club_id"]
+    },{
+      foreignKeyName: "arena_quizzes_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "public_teams"
+      referencedColumns: ["club_id"]
+    },{
+      foreignKeyName: "arena_quizzes_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profile_names"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "arena_quizzes_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"arena_sessions": {
+                  Row: {
+                    "club_id": string,"created_at": string,"current_index": number,"ended_at": string | null,"host_id": string | null,"id": string,"pin": string,"question_started_at": string | null,"quiz_id": string,"status": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "club_id": string,"created_at"?: string,"current_index"?: number,"ended_at"?: string | null,"host_id"?: string | null,"id"?: string,"pin": string,"question_started_at"?: string | null,"quiz_id": string,"status"?: string,"version"?: number
+                  }
+                  Update: {
+                    "club_id"?: string,"created_at"?: string,"current_index"?: number,"ended_at"?: string | null,"host_id"?: string | null,"id"?: string,"pin"?: string,"question_started_at"?: string | null,"quiz_id"?: string,"status"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "arena_sessions_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "arena_sessions_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "public_clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "arena_sessions_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "public_group_teams"
+      referencedColumns: ["club_id"]
+    },{
+      foreignKeyName: "arena_sessions_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "public_teams"
+      referencedColumns: ["club_id"]
+    },{
+      foreignKeyName: "arena_sessions_host_id_fkey"
+      columns: ["host_id"]
+isOneToOne: false
+      referencedRelation: "profile_names"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "arena_sessions_host_id_fkey"
+      columns: ["host_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "arena_sessions_quiz_id_fkey"
+      columns: ["quiz_id"]
+isOneToOne: false
+      referencedRelation: "arena_quizzes"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"categories": {
                   Row: {
                     "code": string,"id": string,"name": string,"scope": Database["public"]['Enums']["category_scope"],"sort_order": number
@@ -107,6 +285,68 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "club_managers_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"club_marketers": {
+                  Row: {
+                    "added_at": string,"added_by": string | null,"club_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_at"?: string,"added_by"?: string | null,"club_id": string,"user_id": string
+                  }
+                  Update: {
+                    "added_at"?: string,"added_by"?: string | null,"club_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "club_marketers_added_by_fkey"
+      columns: ["added_by"]
+isOneToOne: false
+      referencedRelation: "profile_names"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_marketers_added_by_fkey"
+      columns: ["added_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_marketers_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_marketers_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "public_clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_marketers_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "public_group_teams"
+      referencedColumns: ["club_id"]
+    },{
+      foreignKeyName: "club_marketers_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "public_teams"
+      referencedColumns: ["club_id"]
+    },{
+      foreignKeyName: "club_marketers_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profile_names"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_marketers_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
@@ -2332,6 +2572,9 @@ isOneToOne: false
                            },
 "can_nominate_region":
 { Args: { "p_region": Database["public"]['Enums']["region"] }; Returns: boolean
+                           },
+"can_run_arena":
+{ Args: { "p_club_id": string }; Returns: boolean
                            },
 "can_stream_game":
 { Args: { "p_game_id": string }; Returns: boolean

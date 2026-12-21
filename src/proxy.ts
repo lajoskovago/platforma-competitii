@@ -30,6 +30,8 @@ const PUBLIC_PATHS = [
   "/inregistrare-oficiali",
   "/inregistrare-antrenori",
   "/api/cron", // protected by CRON_SECRET instead of a login
+  "/arena", // fans join the quiz without an account (the screen and the remote check the login themselves)
+  "/api/arena", // the fans' phones; the host part checks the login itself
   "/sw.js",
   "/manifest.webmanifest",
   "/pwa-icon",

@@ -44,6 +44,8 @@ export type CurrentUser = {
   tableSkills: string[];
   /** clubs this user administers */
   managedClubIds: string[];
+  /** clubs whose arena (fan quiz) this user runs: managed clubs + clubs where they do marketing */
+  arenaClubIds: string[];
   /** teams this user coaches or manages through a club */
   teamIds: Set<string>;
   /** the subset of teamIds playing in the national championship */
@@ -76,7 +78,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return null;
 
-  const [{ data: profile }, { data: clubs }, { data: teamIds }, { data: roleRows }] = await Promise.all([
+  const [{ data: profile }, { data: clubs }, { data: teamIds }, { data: marketing }, { data: roleRows }] = await Promise.all([
     supabase
       .from("profiles")
       .select("email, full_name, phone, role, region, is_referee, is_table_official, city, table_skills, terms_version, club_data_confirmed_at")
@@ -84,6 +86,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
       .single(),
     supabase.from("club_managers").select("club_id").eq("user_id", auth.user.id),
     supabase.rpc("my_team_ids"),
+    supabase.from("club_marketers").select("club_id").eq("user_id", auth.user.id),
     supabase.from("organiser_roles").select("id, organiser, role, city").eq("user_id", auth.user.id),
   ]);
   const orgRoles = (roleRows ?? []) as OrganiserRoleRow[];
@@ -128,6 +131,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     city: profile?.city ?? null,
     tableSkills: profile?.table_skills ?? [],
     managedClubIds: (clubs ?? []).map((c) => c.club_id),
+    arenaClubIds: [...new Set([...(clubs ?? []), ...(marketing ?? [])].map((c) => c.club_id))],
     teamIds: new Set(ids),
     nationalTeamIds: new Set((national ?? []).map((t) => t.id)),
     regionNominations,

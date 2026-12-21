@@ -48,6 +48,7 @@ function navItems(user: CurrentUser): NavItem[] {
     also: regionalTeams ? [] : ["/echipe"],
   });
   add(user.managedClubIds.length > 0, { group: "teams", href: "/club", label: "Clubul meu", short: "Club", icon: "club" });
+  add(user.arenaClubIds.length > 0 || user.isMaster, { group: "teams", href: "/quiz", label: "Arena (quiz fani)", short: "Arena", icon: "arena", also: ["/arena"] });
   // admins
   add(user.isAdmin, { group: "competitions", href: "/admin", label: "Regional", icon: "grid", also: ["/grupa"] });
   add(user.isAdmin, { group: "competitions", href: "/national", label: "Național", icon: "trophy" });
