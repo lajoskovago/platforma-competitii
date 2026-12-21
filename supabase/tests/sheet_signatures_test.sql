@@ -87,7 +87,9 @@ select pg_temp.as_user('00000000-0000-0000-0000-0000000005a1');
 select pg_temp.check(public.sheet_sign_roles((select id from sh)) = '{}', 'coach cannot sign after the end');
 select pg_temp.check((select count(*) from sheet_signatures where sheet_id = (select id from sh)) = 3, 'coach sees signatures');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000005a5');
-select pg_temp.check((select count(*) from sheet_signatures where sheet_id = (select id from sh)) = 0, 'outsider sees nothing');
+-- a referee not on this game may look at the sheet (since 2026-12-29) but signs nothing
+select pg_temp.check((select count(*) from sheet_signatures where sheet_id = (select id from sh)) = 3, 'other referee sees signatures');
+select pg_temp.check(public.sheet_sign_roles((select id from sh)) = '{}', 'other referee cannot sign');
 select pg_temp.check(public.sheet_sign_roles((select id from sh)) = '{}', 'outsider signs nothing');
 
 -- a correction after the end removes the officials' signatures, keeps the coach's

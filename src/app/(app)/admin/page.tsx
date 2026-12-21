@@ -41,7 +41,7 @@ export default async function AdminGroupsPage({ searchParams }: PageProps<"/admi
     const q = query(over);
     return q ? `/admin?${q}` : "/admin";
   };
-  const byDate = f.sort === "data";
+  const byDate = f.sort !== "grupa";
   const sections = rows.reduce<{ heading: string; groups: ListedGroup[] }[]>((acc, g) => {
     const heading = byDate
       ? g.host
@@ -112,6 +112,24 @@ export default async function AdminGroupsPage({ searchParams }: PageProps<"/admi
         </Card>
       )}
 
+      <div className="mb-3 inline-flex rounded-xl border border-slate-300 bg-white p-1 text-sm">
+        {[
+          { key: "", label: "Următoare" },
+          { key: "trecute", label: "Trecute" },
+          { key: "toate", label: "Toate" },
+        ].map((x) => (
+          <Link
+            key={x.key}
+            href={href({ cand: x.key })}
+            className={`min-h-9 rounded-lg px-4 py-1.5 font-semibold ${
+              f.cand === x.key ? "bg-brand-900 text-white" : "text-slate-600 hover:bg-slate-100"
+            }`}
+          >
+            {x.label}
+          </Link>
+        ))}
+      </div>
+
       <div className="-mx-4 mb-2 flex gap-2 overflow-x-auto px-4 pb-1">
         {FILTERS.map((x) => (
           <Link
@@ -134,6 +152,7 @@ export default async function AdminGroupsPage({ searchParams }: PageProps<"/admi
       >
         <input type="hidden" name="status" value={f.status} />
         <input type="hidden" name="sort" value={f.sort} />
+        <input type="hidden" name="cand" value={f.cand} />
         <input
           type="search"
           name="q"
@@ -194,8 +213,8 @@ export default async function AdminGroupsPage({ searchParams }: PageProps<"/admi
         <div className="flex items-center gap-1 text-sm">
           <span className="text-slate-500">Ordonare:</span>
           {[
-            { key: "", label: "Categorie / grupă" },
-            { key: "data", label: "Data turneului" },
+            { key: "", label: "Data turneului" },
+            { key: "grupa", label: "Categorie / grupă" },
           ].map((o) => (
             <Link
               key={o.key}
@@ -213,7 +232,7 @@ export default async function AdminGroupsPage({ searchParams }: PageProps<"/admi
         </a>
       </div>
       <p className="mb-2 text-xs text-slate-500">
-        {rows.length} {rows.length === 1 ? "grupă" : "grupe"} afișate
+        {rows.length === 1 ? "1 grupă afișată" : `${rows.length} grupe afișate`}
       </p>
 
       {rows.length === 0 && <p className="text-sm text-slate-500">Nicio grupă pentru filtrul ales.</p>}

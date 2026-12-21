@@ -79,7 +79,9 @@ select pg_temp.check((select count(*) from sheet_events where sheet_id = (select
 select pg_temp.expect_fail($q$insert into sheet_events (id, sheet_id, period, side, kind) select gen_random_uuid(), (select id from sh), 1, 'home', 'timeout'$q$, 'coach records');
 select pg_temp.expect_fail($q$select public.save_game_roster((select id from g), (select ubt from g), '[]'::jsonb, null, null)$q$, 'coach list locked');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f4');
-select pg_temp.check((select count(*) from sheet_events where sheet_id = (select id from sh)) = 0, 'official of another game sees nothing');
+-- since 2026-12-29 every referee / table official may follow any sheet (read only)
+select pg_temp.check((select count(*) from sheet_events where sheet_id = (select id from sh)) = 4, 'any official can follow the sheet');
+select pg_temp.expect_fail($q$insert into sheet_events (id, sheet_id, period, side, kind) select gen_random_uuid(), (select id from sh), 1, 'home', 'timeout'$q$, 'official of another game cannot record');
 
 -- end: result saved on the game
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f3');

@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
 
   const f = readGroupFilters((k) => request.nextUrl.searchParams.get(k));
   const { rows } = await getGroupsListing(f);
-  const byDate = f.sort === "data";
+  const byDate = f.sort !== "grupa";
 
   const sections: PdfSection[] = [];
   for (const g of rows) {
