@@ -35,7 +35,7 @@ export default async function QuizEditPage({ params }: PageProps<"/quiz/[id]">) 
 
       <Card className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex-1 text-sm text-slate-600">
-          Gata? Porniți jocul: primiți telecomanda pe telefon și deschideți ecranul pe laptopul din sală. Fanii intră scanând codul QR de pe ecran.
+          Gata? Porniți jocul de pe telefonul celui care citește întrebările: el primește telecomanda și trimite linkul ecranului celui cu laptopul din sală (ecranul nu cere cont și nu are butoane). Fanii intră scanând codul QR de pe ecran.
         </div>
         <ActionForm action={startSession} className="">
           <input type="hidden" name="quiz_id" value={quiz.id} />

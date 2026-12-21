@@ -1,195 +1,326 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { answerStyle } from "../../answer-style";
-import { NEXT_LABEL, nextAction, useHost, useSecondsLeft, type HostState } from "../../use-host";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import "../../arena.css";
+import { answerStyle, type ArenaDist, type ArenaQuestion } from "../../answer-style";
+import { useSecondsLeft } from "../../use-host";
 
-/** Full-screen arena view: lobby with the QR code, questions with a countdown, answers, leaderboard, podium. */
-export function Screen({ sessionId, qrSvg }: { sessionId: string; qrSvg: string }) {
-  const { state, error, deadline, act } = useHost(sessionId, 1000);
-  const left = useSecondsLeft(deadline);
-  const revealed = useRef<number>(-1);
+type ScreenState = {
+  status: "lobby" | "question" | "reveal" | "leaderboard" | "ended";
+  version: number;
+  title: string;
+  club: string;
+  clubLogo: string | null;
+  index: number;
+  total: number;
+  question: ArenaQuestion | null;
+  remainingMs: number | null;
+  answered: number;
+  playerCount: number;
+  players: { id: string; nickname: string }[];
+  dist: ArenaDist | null;
+  top: { id: string; nickname: string; points: number }[];
+};
 
-  // show the answer by itself when the time is up or everybody answered (once per question)
+/** Polls the public screen state; the server moves the game on, the screen only shows it. */
+function useScreen(sessionId: string) {
+  const [state, setState] = useState<ScreenState | null>(null);
+  const [error, setError] = useState("");
+  const deadline = useRef<number | null>(null);
+  const load = useCallback(async () => {
+    const res = await fetch(`/api/arena/screen?s=${sessionId}`, { cache: "no-store" }).catch(() => null);
+    if (!res) return setError("Reconectare…");
+    if (!res.ok) return setError(res.status === 404 ? "Sesiunea nu mai există." : "Reconectare…");
+    setError("");
+    const s = (await res.json()) as ScreenState;
+    deadline.current = s.remainingMs == null ? null : Date.now() + s.remainingMs;
+    setState(s);
+  }, [sessionId]);
   useEffect(() => {
-    if (!state || state.status !== "question" || revealed.current === state.version) return;
-    const everyone = state.players.length > 0 && state.answered >= state.players.length;
-    if (left === 0 || everyone) {
-      revealed.current = state.version;
-      void act("reveal", { v: state.version });
-    }
-  }, [state, left, act]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- first read right away, then on a timer
+    void load();
+    const t = setInterval(load, 1000);
+    return () => clearInterval(t);
+  }, [load]);
+  return { state, error, deadline };
+}
 
-  // Space / → : next step (the remote does the same from a phone)
+/** Hide the mouse pointer when it has not moved for a while (the laptop is connected to the arena screen). */
+function useIdleCursor() {
+  const [idle, setIdle] = useState(false);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!state || (e.key !== " " && e.key !== "ArrowRight")) return;
-      e.preventDefault();
-      const a = nextAction(state);
-      if (a) void act(a, { v: state.version });
+    let t: ReturnType<typeof setTimeout>;
+    const wake = () => {
+      setIdle(false);
+      clearTimeout(t);
+      t = setTimeout(() => setIdle(true), 2500);
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [state, act]);
+    wake();
+    window.addEventListener("mousemove", wake);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("mousemove", wake);
+    };
+  }, []);
+  return idle;
+}
 
-  if (!state) return <div className="flex min-h-dvh items-center justify-center text-2xl text-slate-500">{error || "Se încarcă…"}</div>;
-  const a = nextAction(state);
+/**
+ * The big screen in the gym. No buttons: whoever holds the phone remote runs the game,
+ * the laptop only shows it. A click anywhere switches to full screen.
+ */
+export function Screen({ sessionId, qrSvg }: { sessionId: string; qrSvg: string }) {
+  const { state, error, deadline } = useScreen(sessionId);
+  const left = useSecondsLeft(deadline);
+  const idle = useIdleCursor();
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    const on = () => setFull(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", on);
+    return () => document.removeEventListener("fullscreenchange", on);
+  }, []);
+  const toggleFull = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void document.documentElement.requestFullscreen().catch(() => {});
+  };
 
+  const playing = state && state.status !== "lobby" && state.status !== "ended";
   return (
-    <div className="flex min-h-dvh flex-col bg-page">
-      <header className="flex items-center gap-4 border-b border-slate-200 bg-white px-8 py-4">
-        {state.clubLogo && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={state.clubLogo} alt="" className="h-14 w-14 object-contain" />
+    <div className={`ar-stage flex min-h-dvh flex-col text-navy select-none ${idle ? "cursor-none" : ""}`} onClick={toggleFull}>
+      <div aria-hidden className="ar-blob ar-blob-a" />
+      <div aria-hidden className="ar-blob ar-blob-b" />
+      <div aria-hidden className="ar-blob ar-blob-c" />
+      <CourtLines />
+
+      <header className="flex items-center gap-5 px-[3vw] pt-[2.5vh]">
+        {state?.clubLogo && (
+          <span className="flex h-[9vh] w-[9vh] shrink-0 items-center justify-center rounded-2xl bg-white p-2 shadow-lg ring-1 ring-slate-200">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={state.clubLogo} alt="" className="h-full w-full object-contain" />
+          </span>
         )}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-2xl font-extrabold text-navy">{state.title}</p>
-          <p className="text-slate-500">{state.club}</p>
+          <p className="truncate text-[3.2vh] leading-tight font-extrabold">{state?.title ?? "Arena"}</p>
+          {state?.club && <p className="text-[2vh] font-semibold text-slate-500">{state.club}</p>}
         </div>
-        {state.status !== "lobby" && state.status !== "ended" && (
-          <p className="text-xl font-bold text-slate-500 tabular-nums">
-            {state.index + 1} / {state.total}
-          </p>
+        {playing && (
+          <div className="flex items-center gap-2 rounded-full bg-navy px-5 py-2 text-[2.4vh] font-extrabold text-white tabular-nums shadow-lg">
+            {state.index + 1}
+            <span className="text-white/50">/</span>
+            {state.total}
+          </div>
         )}
-        {state.status !== "lobby" && state.status !== "ended" && (
-          // late fans can still scan to join during the game
-          <div className="ml-4 flex items-center gap-2">
-            <span className="text-right text-sm leading-tight text-slate-500">
-              Scanează
+        {playing && (
+          <div className="flex items-center gap-3 rounded-2xl bg-white/90 p-2 pr-4 shadow-lg ring-1 ring-slate-200">
+            <div className="h-[10vh] w-[10vh] [&_svg]:h-full [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: qrSvg }} />
+            <span className="text-[1.8vh] leading-tight font-bold text-slate-600">
+              Intră
               <br />
-              și joacă
+              și tu!
             </span>
-            <div className="h-20 w-20 rounded-lg bg-white p-1 ring-1 ring-slate-200 [&_svg]:h-full [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: qrSvg }} />
           </div>
         )}
       </header>
 
-      <main className="flex flex-1 flex-col px-8 py-6">
-        {state.status === "lobby" && <Lobby state={state} qrSvg={qrSvg} onKick={(p) => act("kick", { player: p })} />}
-        {state.status === "question" && <Question state={state} left={left} />}
-        {(state.status === "reveal" || state.status === "leaderboard") && state.question && (state.status === "reveal" ? <Reveal state={state} /> : <Board state={state} />)}
-        {state.status === "ended" && <Podium state={state} />}
+      <main className="flex flex-1 flex-col px-[3vw] py-[2.5vh]">
+        {!state ? (
+          <div className="flex flex-1 items-center justify-center text-[4vh] font-bold text-slate-400">{error || "Se încarcă…"}</div>
+        ) : (
+          <div key={`${state.status}-${state.index}`} className="flex flex-1 flex-col">
+            {state.status === "lobby" && <Lobby state={state} qrSvg={qrSvg} />}
+            {state.status === "question" && state.question && <Question state={state} left={left} />}
+            {state.status === "reveal" && state.question && <Reveal state={state} />}
+            {state.status === "leaderboard" && <Board state={state} />}
+            {state.status === "ended" && <Podium state={state} />}
+          </div>
+        )}
       </main>
 
-      <footer className="flex items-center gap-3 border-t border-slate-200 bg-white px-8 py-3">
+      <footer className="flex items-center gap-4 px-[3vw] pb-[2vh]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/fivecourt-logo-full.png" alt="FiveCourt" className="h-7 w-auto" />
-        <span className="text-sm text-slate-500">Cinci pe teren. Tot meciul sincronizat.</span>
+        <img src="/brand/fivecourt-logo-full.png" alt="FiveCourt" className="h-[3.6vh] w-auto" />
+        <span className="text-[1.8vh] font-semibold text-slate-500">Cinci pe teren. Tot meciul sincronizat.</span>
         <span className="flex-1" />
-        {error && <span className="text-sm text-amber-700">{error}</span>}
-        <button
-          onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())}
-          className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-navy"
-        >
-          Ecran complet
-        </button>
-        {state.status !== "ended" && (
-          <button onClick={() => confirm("Închei jocul acum?") && act("end")} className="rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-red-700">
-            Încheie
-          </button>
-        )}
-        {a && (
-          <button onClick={() => act(a, { v: state.version })} className="rounded-xl bg-court-orange-strong px-5 py-2 font-bold text-white">
-            {state.status === "leaderboard" && state.index + 1 >= state.total ? "Podiumul" : NEXT_LABEL[state.status]} →
-          </button>
-        )}
+        {error && state && <span className="rounded-full bg-amber-100 px-3 py-1 text-[1.6vh] font-semibold text-amber-800">{error}</span>}
+        {!full && !idle && <span className="ar-fade text-[1.6vh] text-slate-400">Click oriunde pentru ecran complet</span>}
       </footer>
     </div>
   );
 }
 
-function Lobby({ state, qrSvg, onKick }: { state: HostState; qrSvg: string; onKick: (id: string) => void }) {
+/** Faint court markings in the background. */
+function CourtLines() {
   return (
-    <div className="grid flex-1 items-center gap-10 lg:grid-cols-[auto_1fr]">
-      <div className="mx-auto flex flex-col items-center">
-        <div className="w-[min(52vh,520px)] rounded-3xl bg-white p-4 shadow-lg [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: qrSvg }} />
-        <p className="mt-4 text-center text-3xl font-extrabold text-navy">Scanează codul cu telefonul și joacă!</p>
-        <p className="mt-1 text-center text-lg text-slate-500">Fără cont, doar o poreclă.</p>
+    <svg aria-hidden className="pointer-events-none absolute inset-0 -z-10 h-full w-full opacity-[0.07]" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+      <g fill="none" stroke="#0A1628" strokeWidth="6">
+        <line x1="800" y1="0" x2="800" y2="900" />
+        <circle cx="800" cy="450" r="150" />
+        <circle cx="800" cy="450" r="40" />
+        <path d="M0 120 H260 A330 330 0 0 1 260 780 H0" />
+        <path d="M1600 120 H1340 A330 330 0 0 0 1340 780 H1600" />
+        <rect x="0" y="330" width="300" height="240" />
+        <rect x="1300" y="330" width="300" height="240" />
+      </g>
+    </svg>
+  );
+}
+
+function Lobby({ state, qrSvg }: { state: ScreenState; qrSvg: string }) {
+  return (
+    <div className="grid flex-1 items-center gap-[4vw] lg:grid-cols-[auto_1fr]">
+      <div className="ar-zoom-in mx-auto flex flex-col items-center">
+        <div className="ar-qr-glow rounded-[2rem]">
+          <div className="w-[min(50vh,46vw)] rounded-[2rem] bg-white p-[2vh] shadow-2xl [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: qrSvg }} />
+        </div>
+        <p className="ar-gradient-text mt-[3vh] text-center text-[5vh] leading-tight font-extrabold">Scanează și joacă!</p>
+        <p className="mt-1 text-center text-[2.4vh] font-semibold text-slate-500">Fără cont · doar o poreclă · premii pentru primii 3</p>
       </div>
       <div className="min-w-0">
-        <p className="text-4xl font-extrabold text-navy">
-          {state.players.length} {state.players.length === 1 ? "jucător" : "jucători"}
+        <p className="text-[2.6vh] font-bold tracking-[0.2em] text-slate-500 uppercase">În arenă</p>
+        <p className="flex items-baseline gap-4">
+          <span key={state.playerCount} className="ar-bump inline-block text-[16vh] leading-none font-extrabold tabular-nums">
+            {state.playerCount}
+          </span>
+          <span className="text-[4vh] font-bold text-slate-500">{state.playerCount === 1 ? "jucător" : "jucători"}</span>
         </p>
-        <p className="mb-5 text-lg text-slate-500">Jocul începe când apasă organizatorul. Click pe o poreclă o scoate din joc.</p>
-        <ul className="flex flex-wrap gap-2">
-          {state.players.map((p) => (
-            <li key={p.id}>
-              <button
-                onClick={() => confirm(`Scoți „${p.nickname}” din joc?`) && onKick(p.id)}
-                className="rounded-full border border-slate-200 bg-white px-4 py-2 text-lg font-bold text-navy shadow-sm hover:border-red-300"
-              >
-                {p.nickname}
-              </button>
+        <ul className="mt-[3vh] flex max-h-[38vh] flex-wrap content-start gap-3 overflow-hidden">
+          {state.players.map((p, i) => (
+            <li
+              key={p.id}
+              className="ar-pop-in rounded-full bg-white px-5 py-2 text-[2.6vh] font-bold shadow-md ring-1 ring-slate-200"
+              style={{ "--ar-tilt": `${((i * 37) % 9) - 4}deg` } as CSSProperties}
+            >
+              {p.nickname}
             </li>
           ))}
         </ul>
+        <p className="mt-[3vh] text-[2.6vh] font-semibold text-slate-500">
+          <span className="ar-bounce mr-2">🏀</span> Așteptăm startul…
+        </p>
       </div>
     </div>
   );
 }
 
-function Question({ state, left }: { state: HostState; left: number | null }) {
+const RING_R = 54;
+const RING_LEN = 2 * Math.PI * RING_R;
+
+function Countdown({ total, left }: { total: number; left: number | null }) {
+  // the ring starts where the question is now (the screen may join mid-question) and empties by itself
+  const [start] = useState(() => (left == null ? total : left));
+  const hurry = left != null && left <= 5;
+  return (
+    <div className={`ar-countdown relative h-[17vh] w-[17vh] shrink-0 ${hurry ? "ar-hurry" : ""}`}>
+      <svg viewBox="0 0 120 120" className="h-full w-full">
+        <circle className="ar-track" cx="60" cy="60" r={RING_R} fill="white" strokeWidth="10" />
+        <circle
+          className="ar-bar"
+          cx="60"
+          cy="60"
+          r={RING_R}
+          fill="none"
+          strokeWidth="10"
+          strokeDasharray={RING_LEN}
+          style={
+            {
+              "--ar-len": RING_LEN,
+              "--ar-from": RING_LEN * (1 - start / Math.max(1, total)),
+              animationDuration: `${start}s`,
+            } as CSSProperties
+          }
+        />
+      </svg>
+      <span className={`absolute inset-0 flex items-center justify-center text-[7vh] font-extrabold tabular-nums ${hurry ? "text-red-600" : ""}`}>
+        {left ?? total}
+      </span>
+    </div>
+  );
+}
+
+function Question({ state, left }: { state: ScreenState; left: number | null }) {
   const q = state.question!;
+  const pct = state.playerCount ? Math.min(100, (state.answered / state.playerCount) * 100) : 0;
   return (
     <div className="flex flex-1 flex-col">
-      <div className="flex items-start gap-6">
-        <h1 className="flex-1 text-5xl leading-tight font-extrabold text-navy">{q.prompt}</h1>
-        <div className={`flex h-28 w-28 shrink-0 items-center justify-center rounded-full text-5xl font-extrabold tabular-nums ${left != null && left <= 5 ? "bg-red-600 text-white" : "bg-navy text-white"}`}>
-          {left ?? q.timeLimit}
-        </div>
+      <div className="flex items-center gap-[3vw]">
+        <h1 className="ar-zoom-in flex-1 text-[6vh] leading-[1.1] font-extrabold">{q.prompt}</h1>
+        <Countdown total={q.timeLimit} left={left} />
       </div>
       {q.image && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={q.image} alt="" className="mx-auto my-4 max-h-[32vh] rounded-2xl object-contain" />
+        <img src={q.image} alt="" className="ar-zoom-in mx-auto mt-[2vh] max-h-[30vh] rounded-3xl object-contain shadow-xl" />
       )}
-      <Options state={state} reveal={false} />
-      <p className="mt-4 text-right text-2xl font-bold text-slate-500 tabular-nums">
-        {state.answered} / {state.players.length} au răspuns
-      </p>
+      <Options q={q} dist={null} reveal={false} />
+      <div className="mt-[2.5vh] flex items-center gap-4">
+        <div className="h-[1.6vh] flex-1 overflow-hidden rounded-full bg-slate-200">
+          <div className="h-full rounded-full bg-court-orange transition-[width] duration-500" style={{ width: `${pct}%` }} />
+        </div>
+        <p className="text-[3vh] font-extrabold tabular-nums">
+          {state.answered} <span className="text-slate-400">/ {state.playerCount}</span>
+          <span className="ml-2 text-[2.2vh] font-semibold text-slate-500">au răspuns</span>
+        </p>
+      </div>
     </div>
   );
 }
 
-function Options({ state, reveal }: { state: HostState; reveal: boolean }) {
-  const q = state.question!;
+function Options({ q, dist, reveal }: { q: ArenaQuestion; dist: ArenaDist | null; reveal: boolean }) {
   if (q.kind === "number") {
-    return reveal ? null : <p className="mt-10 text-center text-4xl font-bold text-slate-500">Scrieți un număr pe telefon. Cel mai aproape câștigă!</p>;
+    return reveal ? null : (
+      <p className="ar-rise mt-[6vh] text-center text-[4.5vh] font-bold text-slate-500">🔢 Scrieți un număr pe telefon. Cel mai aproape câștigă!</p>
+    );
   }
   if (q.kind === "order") {
     const text = new Map(q.options.map((o) => [o.i, o.text]));
     const list = reveal && q.rightOrder ? q.rightOrder.map((i) => ({ i, text: text.get(i)! })) : q.options;
     return (
-      <ol className="mt-6 grid gap-3">
+      <ol className="mt-[3vh] grid gap-[1.6vh]">
         {list.map((o, pos) => (
-          <li key={o.i} className={`flex items-center gap-4 rounded-2xl px-6 py-4 text-3xl font-bold ${reveal ? "bg-emerald-600 text-white" : "bg-white text-navy shadow-sm"}`}>
-            {reveal && <span className="tabular-nums">{pos + 1}.</span>}
+          <li
+            key={o.i}
+            className={`ar-rise flex items-center gap-5 rounded-3xl px-[2vw] py-[2vh] text-[3.6vh] font-bold shadow-md ${reveal ? "bg-emerald-600 text-white" : "bg-white"}`}
+            style={{ animationDelay: `${pos * 110}ms` }}
+          >
+            {reveal && <span className="ar-check tabular-nums">{pos + 1}.</span>}
             {o.text}
           </li>
         ))}
       </ol>
     );
   }
-  const counts = state.dist?.counts ?? [];
+  const counts = dist?.counts ?? [];
   const max = Math.max(1, ...counts);
   return (
-    <div className={`mt-6 grid flex-1 gap-4 ${q.options.length > 2 ? "grid-cols-2" : "grid-cols-1"}`}>
-      {q.options.map((o) => {
+    <div className={`mt-[3vh] grid flex-1 gap-[2vh] ${q.options.length > 2 ? "grid-cols-2" : "grid-cols-1"}`}>
+      {q.options.map((o, pos) => {
         const st = answerStyle(o.i);
-        const right = q.correct?.includes(o.i);
-        const dim = reveal && q.kind !== "poll" && !right;
+        const right = reveal && q.kind !== "poll" && q.correct?.includes(o.i);
+        const wrong = reveal && q.kind !== "poll" && !right;
         return (
-          <div key={o.i} className={`relative flex items-center gap-4 overflow-hidden rounded-3xl px-6 py-5 ${st.bg} ${st.text} ${dim ? "opacity-35" : ""}`}>
-            <span aria-hidden className="text-4xl">
+          <div
+            key={o.i}
+            className={`ar-rise relative flex min-h-[12vh] items-center gap-5 overflow-hidden rounded-[1.75rem] px-[2vw] py-[2vh] shadow-lg ${st.bg} ${st.text} ${
+              right ? "ar-right" : ""
+            } ${wrong ? "ar-wrong" : ""}`}
+            style={{ animationDelay: right ? undefined : `${pos * 90}ms` }}
+          >
+            <span aria-hidden className="text-[5vh] leading-none">
               {st.shape}
             </span>
-            <span className="flex-1 text-3xl leading-tight font-bold">{o.text}</span>
+            <span className="relative z-10 flex-1 text-[3.6vh] leading-tight font-bold">{o.text}</span>
             {reveal && (
-              <span className="text-3xl font-extrabold tabular-nums">
-                {right && q.kind !== "poll" ? "✓ " : ""}
+              <span className="relative z-10 flex items-center gap-2 text-[4vh] font-extrabold tabular-nums">
+                {right && <span className="ar-check">✓</span>}
                 {counts[o.i] ?? 0}
               </span>
             )}
-            {reveal && <span className="absolute inset-x-0 bottom-0 h-2 bg-white/60" style={{ width: `${((counts[o.i] ?? 0) / max) * 100}%` }} />}
+            {reveal && (
+              <span
+                aria-hidden
+                className="ar-bar-grow absolute inset-y-0 left-0 bg-white/20"
+                style={{ width: `${((counts[o.i] ?? 0) / max) * 100}%` }}
+              />
+            )}
           </div>
         );
       })}
@@ -197,75 +328,133 @@ function Options({ state, reveal }: { state: HostState; reveal: boolean }) {
   );
 }
 
-function Reveal({ state }: { state: HostState }) {
+/** Counts up to the right number (number questions). */
+function CountUp({ to }: { to: number }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    const start = performance.now();
+    let raf = 0;
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - start) / 1200);
+      setShown(Math.round(to * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [to]);
+  return <>{shown}</>;
+}
+
+function Reveal({ state }: { state: ScreenState }) {
   const q = state.question!;
   const d = state.dist;
   return (
     <div className="flex flex-1 flex-col">
-      <h1 className="text-4xl leading-tight font-extrabold text-navy">{q.prompt}</h1>
+      <h1 className="text-[4.6vh] leading-tight font-extrabold">{q.prompt}</h1>
       {q.kind === "number" ? (
-        <div className="mt-10 text-center">
-          <p className="text-2xl text-slate-500">Răspunsul corect</p>
-          <p className="text-8xl font-extrabold text-navy tabular-nums">{q.numberAnswer}</p>
+        <div className="ar-zoom-in mt-[4vh] text-center">
+          <p className="text-[3vh] font-semibold text-slate-500">Răspunsul corect</p>
+          <p className="text-[18vh] leading-none font-extrabold text-emerald-600 tabular-nums">
+            {q.numberAnswer != null ? <CountUp to={q.numberAnswer} /> : "–"}
+          </p>
           {d?.closest && (
-            <p className="mt-6 text-3xl text-slate-700">
+            <p className="ar-rise mt-[3vh] text-[3.6vh] text-slate-600" style={{ animationDelay: "900ms" }}>
               Cel mai aproape: <b className="text-navy">{d.closest.nickname}</b> ({d.closest.value})
             </p>
           )}
         </div>
       ) : (
-        <Options state={state} reveal />
+        <Options q={q} dist={d} reveal />
       )}
       {q.kind !== "poll" && d && (
-        <p className="mt-4 text-right text-2xl font-bold text-slate-500 tabular-nums">
-          {d.right} din {d.answered} au răspuns corect
+        <p className="ar-rise mt-[2.5vh] text-right text-[3vh] font-extrabold tabular-nums" style={{ animationDelay: "600ms" }}>
+          <span className="text-emerald-600">{d.right}</span> din {d.answered} au răspuns corect
         </p>
       )}
+      {q.kind === "poll" && d && <p className="ar-rise mt-[2.5vh] text-right text-[3vh] font-bold text-slate-500">Sondaj · {d.answered} voturi</p>}
     </div>
   );
 }
 
-function Board({ state }: { state: HostState }) {
+function Board({ state }: { state: ScreenState }) {
   return (
-    <div className="mx-auto w-full max-w-4xl">
-      <h1 className="mb-6 text-center text-5xl font-extrabold text-navy">Clasament</h1>
-      <ol className="space-y-3">
-        {state.top.slice(0, 8).map((r, i) => (
-          <li key={r.id} className={`flex items-center gap-5 rounded-2xl px-6 py-4 text-3xl font-bold ${i === 0 ? "bg-court-orange text-white" : "bg-white text-navy shadow-sm"}`}>
-            <span className="w-10 tabular-nums">{i + 1}.</span>
+    <div className="mx-auto flex w-full max-w-[70vw] flex-1 flex-col justify-center">
+      <h1 className="ar-zoom-in mb-[3vh] text-center text-[6vh] font-extrabold">
+        <span className="ar-gradient-text">Clasament</span>
+      </h1>
+      <ol className="space-y-[1.4vh]">
+        {state.top.map((r, i) => (
+          <li
+            key={r.id}
+            className={`ar-slide-in flex items-center gap-[2vw] rounded-3xl px-[2.4vw] py-[1.8vh] text-[3.6vh] font-bold shadow-md ${
+              i === 0 ? "ar-shine bg-court-orange text-white" : i < 3 ? "bg-navy text-white" : "bg-white"
+            }`}
+            style={{ animationDelay: `${(state.top.length - i) * 110}ms` }}
+          >
+            <span className="w-[4vw] tabular-nums">{i + 1}.</span>
             <span className="flex-1 truncate">{r.nickname}</span>
             <span className="tabular-nums">{r.points}</span>
           </li>
         ))}
       </ol>
-      {state.top.length === 0 && <p className="text-center text-2xl text-slate-500">Încă nimeni nu are puncte.</p>}
+      {state.top.length === 0 && <p className="text-center text-[3vh] text-slate-500">Încă nimeni nu are puncte.</p>}
     </div>
   );
 }
 
-function Podium({ state }: { state: HostState }) {
-  const [first, second, third] = state.top;
-  const step = (r: HostState["top"][number] | undefined, place: number, h: string, medal: string) => (
+const CONFETTI = ["#FF5E1A", "#0A1628", "#F59E0B", "#10B981", "#3B82F6", "#E11D48"];
+
+function Podium({ state }: { state: ScreenState }) {
+  // only fans who scored stand on the podium (the same ones who get a prize code)
+  const [first, second, third] = state.top.filter((r) => r.points > 0);
+  const step = (r: ScreenState["top"][number] | undefined, place: number, h: string, medal: string, delay: number) => (
     <div className="flex w-1/3 flex-col items-center justify-end">
       {r && (
-        <>
-          <p className="text-5xl">{medal}</p>
-          <p className="mt-2 max-w-full truncate text-3xl font-extrabold text-navy">{r.nickname}</p>
-          <p className="text-2xl text-slate-500 tabular-nums">{r.points} p</p>
-        </>
+        <div className="ar-drop flex flex-col items-center" style={{ animationDelay: `${delay + 700}ms` }}>
+          <p className="text-[8vh] leading-none">{medal}</p>
+          <p className="mt-2 max-w-full truncate text-[4.4vh] font-extrabold">{r.nickname}</p>
+          <p className="text-[2.8vh] font-semibold text-slate-500 tabular-nums">{r.points} puncte</p>
+        </div>
       )}
-      <div className={`mt-3 flex w-full items-start justify-center rounded-t-3xl pt-4 text-5xl font-extrabold text-white ${h} ${place === 1 ? "bg-court-orange" : "bg-navy"}`}>{place}</div>
+      <div
+        className={`ar-podium mt-[1.5vh] flex w-full items-start justify-center rounded-t-[2rem] pt-[2vh] text-[7vh] font-extrabold text-white shadow-2xl ${h} ${
+          place === 1 ? "bg-court-orange" : "bg-navy"
+        }`}
+        style={{ animationDelay: `${delay}ms` }}
+      >
+        {place}
+      </div>
     </div>
   );
   return (
-    <div className="flex flex-1 flex-col">
-      <h1 className="text-center text-5xl font-extrabold text-navy">Câștigătorii</h1>
-      <div className="mx-auto mt-auto flex w-full max-w-4xl items-end gap-4">
-        {step(second, 2, "h-40", "🥈")}
-        {step(first, 1, "h-56", "🥇")}
-        {step(third, 3, "h-28", "🥉")}
+    <div className="relative flex flex-1 flex-col">
+      {Array.from({ length: 70 }, (_, i) => (
+        <span
+          key={i}
+          aria-hidden
+          className="ar-confetti"
+          style={
+            {
+              left: `${(i * 53) % 100}%`,
+              background: CONFETTI[i % CONFETTI.length],
+              animationDuration: `${3.2 + ((i * 7) % 10) / 4}s`,
+              animationDelay: `${((i * 13) % 40) / 10}s`,
+              "--ar-sway": `${((i * 29) % 160) - 80}px`,
+            } as CSSProperties
+          }
+        />
+      ))}
+      <h1 className="ar-zoom-in text-center text-[7vh] font-extrabold">
+        <span className="ar-gradient-text">Câștigătorii!</span>
+      </h1>
+      <div className="mx-auto mt-auto flex w-full max-w-[70vw] items-end gap-[1.5vw]">
+        {step(second, 2, "h-[24vh]", "🥈", 400)}
+        {step(first, 1, "h-[34vh]", "🥇", 800)}
+        {step(third, 3, "h-[16vh]", "🥉", 0)}
       </div>
-      <p className="mt-6 text-center text-xl text-slate-600">Câștigătorii au un cod pe telefon: arătați-l la standul de premii.</p>
+      <p className="ar-fade mt-[2.5vh] text-center text-[2.6vh] font-semibold text-slate-600" style={{ animationDelay: "2s" }}>
+        Câștigătorii au un cod pe telefon: arătați-l la standul de premii.
+      </p>
     </div>
   );
 }

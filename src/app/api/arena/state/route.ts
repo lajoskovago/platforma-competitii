@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { distribution, hashToken, leaderboard, loadSnapshot, publicQuestion, remainingMs } from "@/lib/arena";
+import { advanceIfDone, distribution, hashToken, leaderboard, loadSnapshot, publicQuestion, remainingMs } from "@/lib/arena";
 import { createSupabaseAdmin } from "@/lib/supabase/server";
 
 // the player id behind a token, remembered so 100 phones polling do not each cost a read
@@ -24,8 +24,9 @@ export async function GET(req: NextRequest) {
   const sessionId = req.nextUrl.searchParams.get("s") ?? "";
   const token = req.nextUrl.searchParams.get("t") ?? "";
   if (!/^[0-9a-f-]{36}$/.test(sessionId) || !token) return NextResponse.json({ error: "bad request" }, { status: 400 });
-  const snap = await loadSnapshot(sessionId);
-  if (!snap) return NextResponse.json({ gone: true }, { status: 404 });
+  const loaded = await loadSnapshot(sessionId);
+  if (!loaded) return NextResponse.json({ gone: true }, { status: 404 });
+  const snap = await advanceIfDone(loaded);
   const playerId = await playerFor(sessionId, token);
   if (!playerId) return NextResponse.json({ error: "Nu sunteți înscris în acest joc." }, { status: 403 });
   const me = snap.players.find((p) => p.id === playerId);

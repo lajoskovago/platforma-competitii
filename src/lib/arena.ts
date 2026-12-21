@@ -242,6 +242,27 @@ export function acceptsAnswers(snap: Snapshot, now = Date.now()) {
   return now <= new Date(snap.session.question_started_at).getTime() + q.time_limit * 1000 + GRACE_MS;
 }
 
+/**
+ * Show the answer by itself once the time (plus the grace for late phones) is up, or everyone answered.
+ * Called by every poll (screen, remote, phones), so the game moves on even when nobody presses anything;
+ * the version check makes sure only the first caller changes the session.
+ */
+export async function advanceIfDone(snap: Snapshot): Promise<Snapshot> {
+  const { status, version, id } = snap.session;
+  if (status !== "question") return snap;
+  const active = snap.players.filter((p) => !p.kicked).length;
+  const everyone = active > 0 && snap.current.length >= active;
+  if (!everyone && acceptsAnswers(snap)) return snap;
+  await createSupabaseAdmin()
+    .from("arena_sessions")
+    .update({ status: "reveal", version: version + 1 })
+    .eq("id", id)
+    .eq("version", version)
+    .eq("status", "question");
+  forgetSnapshot(id);
+  return (await loadSnapshot(id)) ?? snap;
+}
+
 /** What everybody may see of a question (no right answers while it runs). */
 export function publicQuestion(q: Question, reveal: boolean) {
   const order = q.kind === "order" ? shuffledOrder(q) : null;

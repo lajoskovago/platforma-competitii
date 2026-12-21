@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
+  advanceIfDone,
   distribution,
   forgetSnapshot,
   leaderboard,
@@ -26,8 +27,9 @@ async function hostOf(sessionId: string) {
 export async function GET(req: NextRequest) {
   const sessionId = req.nextUrl.searchParams.get("s") ?? "";
   if (!(await hostOf(sessionId))) return NextResponse.json({ error: "Fără acces." }, { status: 403 });
-  const snap = await loadSnapshot(sessionId);
-  if (!snap) return NextResponse.json({ error: "Sesiunea nu există." }, { status: 404 });
+  const loaded = await loadSnapshot(sessionId);
+  if (!loaded) return NextResponse.json({ error: "Sesiunea nu există." }, { status: 404 });
+  const snap = await advanceIfDone(loaded);
   const { status, current_index: index } = snap.session;
   const q = snap.questions[index];
   const active = snap.players.filter((p) => !p.kicked);

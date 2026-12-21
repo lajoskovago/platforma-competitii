@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { answerStyle, type ArenaDist, type ArenaQuestion } from "../answer-style";
+import { PRIZE_KEEP_MS, savePrize } from "../prize-store";
 
 type Me = {
   nickname: string;
@@ -144,7 +145,7 @@ export function Player({ pin }: { pin: string }) {
       ) : (state.status === "reveal" || state.status === "leaderboard") && state.question ? (
         <Result state={state} />
       ) : state.status === "ended" ? (
-        <Final state={state} />
+        <Final state={state} pin={pin} sessionId={saved.sessionId} />
       ) : (
         <Center>Așteaptă…</Center>
       )}
@@ -396,8 +397,12 @@ function Result({ state }: { state: State }) {
   );
 }
 
-function Final({ state }: { state: State }) {
-  const { rank, points, prizeCode, players } = state.me;
+function Final({ state, pin, sessionId }: { state: State; pin: string; sessionId: string }) {
+  const { rank, points, prizeCode, players, nickname } = state.me;
+  // remember the win on this phone, so the code is still at hand after leaving this page
+  useEffect(() => {
+    if (prizeCode) savePrize({ pin, sessionId, code: prizeCode, nickname, place: rank, title: state.title, club: state.club });
+  }, [prizeCode, pin, sessionId, nickname, rank, state.title, state.club]);
   return (
     <Center>
       <p className="text-5xl">{rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : "🏁"}</p>
@@ -409,7 +414,10 @@ function Final({ state }: { state: State }) {
         <div className="mt-6 w-full rounded-3xl border-2 border-court-orange bg-orange-50 p-5">
           <p className="text-sm font-bold text-court-orange uppercase">Ai câștigat un premiu!</p>
           <p className="mt-2 text-4xl font-extrabold tracking-[0.25em] text-navy">{prizeCode}</p>
-          <p className="mt-2 text-sm text-slate-700">Arată acest cod la standul de premii. Nu închide pagina.</p>
+          <p className="mt-2 text-sm text-slate-700">
+            Arată acest cod la standul de premii. Rămâne salvat pe acest telefon {PRIZE_KEEP_MS / 3_600_000} ore: îl găsești sus pe
+            orice pagină FiveCourt, chiar dacă închizi jocul.
+          </p>
         </div>
       )}
       <Link href="/" className="mt-8 rounded-2xl bg-navy px-5 py-3 font-bold text-white">

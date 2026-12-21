@@ -1,6 +1,7 @@
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { FeedbackButton } from "@/components/feedback-button";
 import Link from "next/link";
+import { PrizeReminder } from "@/components/prize-reminder";
 import { House } from "lucide-react";
 import { BrandLogo, BrandMark } from "@/components/brand-logo";
 import { AppNav, CurrentSection, type NavItem } from "@/components/app-nav";
@@ -124,6 +125,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         {/* the login page's quiet court lines, behind every page */}
         <CourtBackdrop className="opacity-60 lg:left-60" />
         <InstallPrompt className="bottom-24 lg:bottom-6 lg:left-60" />
+        <PrizeReminder />
         {impersonating && (
           <div className="sticky top-0 z-20 bg-red-600 px-4 py-2 text-sm text-white">
             <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2">

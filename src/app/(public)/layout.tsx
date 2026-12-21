@@ -6,12 +6,14 @@ import { APP_HOME, APP_NAME, APP_TAGLINE } from "@/lib/brand";
 import { BrandLogo } from "@/components/brand-logo";
 import { CourtBackdrop } from "@/components/court-backdrop";
 import { InstallPrompt } from "@/components/install-prompt";
+import { PrizeReminder } from "@/components/prize-reminder";
 
 /** Layout of the public site (no login needed): results, standings, program and news. */
 export default async function PublicLayout({ children }: LayoutProps<"/">) {
   const user = await getCurrentUser();
   return (
     <>
+      <PrizeReminder />
       <header className="sticky top-0 z-20 border-b border-subtle bg-surface" style={{ viewTransitionName: "fc-header" }}>
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <Link href="/" aria-label={APP_NAME} className="min-w-0">
