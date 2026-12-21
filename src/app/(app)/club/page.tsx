@@ -10,6 +10,8 @@ import { getNames } from "@/lib/queries";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { createNationalTeam, deleteNationalTeam, inviteCoach, removeCoach } from "./actions";
 import { APP_HOME } from "@/lib/brand";
+import { ClubLogoEditor } from "@/components/club-logo-editor";
+import { clubLogoUrl } from "@/lib/public-site";
 
 export default async function ClubPage() {
   const user = await requireUser();
@@ -17,7 +19,7 @@ export default async function ClubPage() {
   const supabase = await createSupabaseServer();
 
   const [{ data: clubs }, { data: teams }, { data: nationalCats }] = await Promise.all([
-    supabase.from("clubs").select("id, name, city, region").in("id", user.managedClubIds).order("name"),
+    supabase.from("clubs").select("id, name, city, region, logo_path").in("id", user.managedClubIds).order("name"),
     supabase
       .from("teams")
       .select("id, name, club_id, category:categories(code, name, scope, sort_order), team_coaches(user_id), group_teams(group_id)")
@@ -42,6 +44,11 @@ export default async function ClubPage() {
             <h2 className="text-lg font-semibold">
               {club.name} <span className="text-sm font-normal text-slate-500">{[club.city, club.region].filter(Boolean).join(" · ")}</span>
             </h2>
+
+            <SectionTitle>Logo</SectionTitle>
+            <Card>
+              <ClubLogoEditor clubId={club.id} clubName={club.name} logoUrl={clubLogoUrl(club.logo_path)} />
+            </Card>
 
             <SectionTitle>Echipe ({clubTeams.length})</SectionTitle>
             <Card className="divide-y divide-slate-100 p-0!">

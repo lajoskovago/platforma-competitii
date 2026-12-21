@@ -115,14 +115,14 @@ isOneToOne: false
                   ]
                 },"clubs": {
                   Row: {
-                    "city": string | null,"created_at": string,"id": string,"name": string,"needs_review": boolean,"region": Database["public"]['Enums']["region"] | null
+                    "city": string | null,"created_at": string,"id": string,"logo_path": string | null,"name": string,"needs_review": boolean,"region": Database["public"]['Enums']["region"] | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "city"?: string | null,"created_at"?: string,"id"?: string,"name": string,"needs_review"?: boolean,"region"?: Database["public"]['Enums']["region"] | null
+                    "city"?: string | null,"created_at"?: string,"id"?: string,"logo_path"?: string | null,"name": string,"needs_review"?: boolean,"region"?: Database["public"]['Enums']["region"] | null
                   }
                   Update: {
-                    "city"?: string | null,"created_at"?: string,"id"?: string,"name"?: string,"needs_review"?: boolean,"region"?: Database["public"]['Enums']["region"] | null
+                    "city"?: string | null,"created_at"?: string,"id"?: string,"logo_path"?: string | null,"name"?: string,"needs_review"?: boolean,"region"?: Database["public"]['Enums']["region"] | null
                   }
                   Relationships: [
                     
@@ -2252,7 +2252,7 @@ isOneToOne: false
                   ]
                 },"public_teams": {
                   Row: {
-                    "category_code": string,"category_name": string,"category_scope": Database["public"]['Enums']["category_scope"],"category_sort": number,"club_city": string | null,"club_id": string,"club_name": string,"team_id": string,"team_name": string
+                    "category_code": string,"category_name": string,"category_scope": Database["public"]['Enums']["category_scope"],"category_sort": number,"club_city": string | null,"club_id": string,"club_logo": string | null,"club_name": string,"team_id": string,"team_name": string
                   }
                   ComputedFields: never
                   Relationships: [

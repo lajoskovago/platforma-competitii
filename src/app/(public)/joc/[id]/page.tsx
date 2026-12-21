@@ -400,7 +400,7 @@ function BoxScore({ team, players }: { team: string | null; players: BoxPlayer[]
 function Side({ name, teamId, dim }: { name: string | null; teamId: string | null; dim: boolean }) {
   const body = (
     <>
-      <TeamMark name={name ?? "?"} className={dim ? "inline-flex grayscale" : ""} />
+      <TeamMark name={name ?? "?"} teamId={teamId} size="lg" className={dim ? "inline-flex grayscale" : ""} />
       <span className={`line-clamp-2 text-sm font-bold leading-tight sm:text-base ${dim ? "text-slate-500" : "text-navy"}`}>
         {name ?? "—"}
       </span>

@@ -49,7 +49,7 @@ export function StandingsTable({ ranking, teamName }: { ranking: GroupRanking; t
                 </td>
                 <td className="py-2.5 pr-1">
                   <Link href={`/echipa/${p.teamId}`} className="flex min-w-0 items-center gap-2 hover:underline" title={teamName(p.teamId)}>
-                    <TeamMark name={teamName(p.teamId)} size="sm" className="hidden sm:inline-flex" />
+                    <TeamMark name={teamName(p.teamId)} teamId={p.teamId} size="sm" className="hidden sm:inline-flex" />
                     <span className="min-w-0 truncate font-medium text-slate-800">{teamName(p.teamId)}</span>
                   </Link>
                 </td>

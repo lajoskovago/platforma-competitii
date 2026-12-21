@@ -65,7 +65,7 @@ export default async function PublicTeamPage({ params }: PageProps<"/echipa/[id]
 
       <section className="rounded-3xl bg-gradient-to-br from-brand-950 via-brand-900 to-brand-800 p-5 text-white shadow-xl">
         <div className="flex items-center gap-4">
-          <TeamMark name={team.team_name} />
+          <TeamMark name={team.team_name} teamId={team.team_id} size="lg" />
           <div className="min-w-0">
             <p className="text-xs font-bold tracking-wide text-accent-400 uppercase">
               {national ? `Național · ${team.category_name}` : team.category_name}

@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Card, Empty, Field, PageTitle, SectionTitle, inputClass } from "@/components/ui";
 import { createSupabaseServer } from "@/lib/supabase/server";
+import { ClubLogoEditor } from "@/components/club-logo-editor";
+import { clubLogoUrl } from "@/lib/public-site";
 import { confirmClub, createTeam, deleteClub, deleteTeam, mergeClub, updateClub, updateTeam } from "../../actions";
 
 /** Admins: edit a club (name, city, region) and its teams. */
@@ -68,6 +70,11 @@ export default async function ClubPage({ params, searchParams }: PageProps<"/adm
           ✅ Echipa „{mutata}” a fost mutată la acest club, cu grupa și meciurile ei.
         </p>
       )}
+
+      <SectionTitle>Logo</SectionTitle>
+      <Card>
+        <ClubLogoEditor clubId={club.id} clubName={club.name} logoUrl={clubLogoUrl(club.logo_path)} />
+      </Card>
 
       <SectionTitle>Date club</SectionTitle>
       <Card>

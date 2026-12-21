@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createSupabasePublic, LIVE_TTL } from "@/lib/supabase/public";
 import type { Database } from "@/lib/database.types";
 import type { RankGame } from "@/lib/ranking";
@@ -37,6 +38,28 @@ export function toRankGame(g: PublicGame): RankGame {
 export function newsImageUrl(path: string | null | undefined) {
   return path ? `${supabaseUrl()}/storage/v1/object/public/news/${path}` : null;
 }
+
+/** Public URL of a club logo in the "club-logos" bucket. */
+export function clubLogoUrl(path: string | null | undefined) {
+  return path ? `${supabaseUrl()}/storage/v1/object/public/club-logos/${path}` : null;
+}
+
+/** Club logos of the public teams, by team id and by team name (one cached read per request). */
+export const getTeamLogos = cache(async () => {
+  const { data } = await createSupabasePublic()
+    .from("public_teams")
+    .select("team_id, team_name, club_logo")
+    .not("club_logo", "is", null);
+  const byId = new Map<string, string>();
+  const byName = new Map<string, string>();
+  for (const t of data ?? []) {
+    const url = clubLogoUrl(t.club_logo);
+    if (!url) continue;
+    if (t.team_id) byId.set(t.team_id, url);
+    if (t.team_name && !byName.has(t.team_name)) byName.set(t.team_name, url);
+  }
+  return { byId, byName };
+});
 
 /** "Știre nouă: U12 Masculin!" -> "stire-noua-u12-masculin" */
 export function slugify(text: string) {

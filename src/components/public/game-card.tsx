@@ -92,6 +92,7 @@ export function GameCard({
       <Link href={`/joc/${g.id}`} className="mt-3 block space-y-2">
         <TeamLine
           name={g.home_name}
+          teamId={g.home_team_id}
           score={score?.home}
           won={homeWon}
           lost={!liveNow && awayWon}
@@ -100,6 +101,7 @@ export function GameCard({
         />
         <TeamLine
           name={g.away_name}
+          teamId={g.away_team_id}
           score={score?.away}
           won={awayWon}
           lost={!liveNow && homeWon}
@@ -174,6 +176,7 @@ function StreamLink({ g, onAir }: { g: PublicGame; onAir: boolean }) {
 
 function TeamLine({
   name,
+  teamId,
   score,
   won,
   lost,
@@ -181,6 +184,7 @@ function TeamLine({
   placeholder,
 }: {
   name: string | null;
+  teamId: string | null;
   score?: number;
   won: boolean;
   lost: boolean;
@@ -197,7 +201,7 @@ function TeamLine({
   }
   return (
     <div className="flex items-center gap-3">
-      <TeamMark name={name ?? "?"} />
+      <TeamMark name={name ?? "?"} teamId={teamId} />
       <span className={`min-w-0 flex-1 truncate ${won ? "font-bold text-navy" : lost ? "text-slate-500" : "font-semibold text-navy"}`}>
         {name ?? "—"}
         {absent && <span className="ml-1 text-xs font-normal text-amber-700">(neprezentare)</span>}
