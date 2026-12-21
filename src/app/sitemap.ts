@@ -31,6 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/jocuri", "monthly", 0.4),
     page("/cauta", "monthly", 0.3),
     page("/termeni", "monthly", 0.1),
+    page("/contact", "monthly", 0.3),
     page("/confidentialitate", "monthly", 0.1),
     ...[...new Set((categories ?? []).map((c) => c.category_code))].map((code) =>
       page(`/campionat/${encodeURIComponent(code)}`, "daily", 0.8),

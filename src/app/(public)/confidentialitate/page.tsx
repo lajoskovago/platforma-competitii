@@ -53,6 +53,10 @@ export default function PrivacyPage() {
           <strong>Vizitatori care urmăresc o echipă</strong>: adresa tehnică de notificare a dispozitivului și echipele
           urmărite. Nu cerem nume sau email.
         </li>
+        <li>
+          <strong>Formularul de contact</strong>: numele, emailul, telefonul și organizația (opționale), mesajul și o
+          amprentă anonimizată a conexiunii (pentru limitarea mesajelor nedorite). Le folosim doar pentru a vă răspunde.
+        </li>
       </ul>
       <p>
         <strong>Nu colectăm CNP-ul</strong> și nu păstrăm documente medicale, ci doar data de valabilitate a vizei
@@ -133,6 +137,7 @@ export default function PrivacyPage() {
           contului.
         </li>
         <li>Acordurile retrase: păstrăm data retragerii, ca dovadă.</li>
+        <li>Mesajele din formularul de contact: cel mult 2 ani de la ultimul schimb de mesaje.</li>
       </ul>
 
       <h2>6. Cookie-uri</h2>

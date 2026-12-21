@@ -4,7 +4,6 @@ import { SiteNav } from "@/components/public/site-nav";
 import { getCurrentUser } from "@/lib/auth";
 import { APP_HOME, APP_NAME, APP_TAGLINE } from "@/lib/brand";
 import { BrandLogo } from "@/components/brand-logo";
-import { OPERATOR } from "@/lib/legal";
 import { CourtBackdrop } from "@/components/court-backdrop";
 import { InstallPrompt } from "@/components/install-prompt";
 
@@ -80,6 +79,12 @@ export default async function PublicLayout({ children }: LayoutProps<"/">) {
             <Link href={user ? APP_HOME : "/login"} className="block hover:text-white">
               {user ? "Aplicația mea" : "Intră în cont"}
             </Link>
+            <Link href="/contact?subiect=organizer" className="block font-semibold text-white hover:underline">
+              FiveCourt pentru competiția ta →
+            </Link>
+            <Link href="/contact" className="block hover:text-white">
+              Contact
+            </Link>
           </div>
         </div>
         <div className="border-t border-white/10">
@@ -94,9 +99,9 @@ export default async function PublicLayout({ children }: LayoutProps<"/">) {
             <Link href="/acord-parinti" className="hover:text-white">
               Acordul părinților
             </Link>
-            <a href={`mailto:${OPERATOR.email}`} className="hover:text-white">
+            <Link href="/contact" className="hover:text-white">
               Contact
-            </a>
+            </Link>
           </div>
         </div>
       </footer>
