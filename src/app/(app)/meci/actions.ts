@@ -12,8 +12,12 @@ import { POSITION_LABEL, bucharestToISO, type OfficialPosition } from "@/lib/for
 import { cleanStreamUrl } from "@/lib/stream";
 import {
   notifyGameChanges,
+  describe,
+  gameInfo,
   notifyNominated,
+  notifyNominatedMany,
   notifyNominationCancelled,
+  notifyNominationCancelledMany,
   prepareGameCancellation,
   snapshotGames,
 } from "@/lib/push";
@@ -29,6 +33,71 @@ const TIME_RE = /^\d{2}:\d{2}$/;
  * Form fields: `user_id__<position>` for every position (empty = free).
  * Changed positions are cleared first and then filled, so people can be swapped between positions.
  */
+type Existing = { id: string; position: string; user_id: string; status: string };
+type Chosen = { position: OfficialPosition; userId: string };
+
+/**
+ * Sets the chosen positions of one game (empty userId = nobody); positions not in `chosen` stay as they are.
+ * Same rules for the game page and the period grid: one person, one active position per game.
+ */
+async function applyGameNominations(
+  supabase: Awaited<ReturnType<typeof createSupabaseServer>>,
+  gameId: string,
+  existing: Existing[],
+  chosen: Chosen[],
+): Promise<
+  | { error: string; touched: boolean }
+  | { added: Chosen[]; removed: Existing[]; changes: number; stillOn: Set<string> }
+> {
+  const withCurrent = chosen.map((c) => ({ ...c, current: existing.find((e) => e.position === c.position) }));
+  const changes = withCurrent.filter((c) => (c.current?.user_id ?? "") !== c.userId);
+
+  // final state of the game: untouched positions + chosen ones
+  const finalState = new Map<string, { userId: string; status: string }>();
+  for (const e of existing) finalState.set(e.position, { userId: e.user_id, status: e.status });
+  for (const c of withCurrent) {
+    if (!c.userId) finalState.delete(c.position);
+    else if (c.current?.user_id !== c.userId) finalState.set(c.position, { userId: c.userId, status: "pending" });
+  }
+  const active = new Map<string, string>();
+  for (const [pos, v] of finalState) {
+    if (v.status === "rejected") continue; // refused, kept as history
+    const other = active.get(v.userId);
+    if (other) {
+      return {
+        error: `Aceeași persoană este aleasă la ${POSITION_LABEL[other as OfficialPosition]} și la ${POSITION_LABEL[pos as OfficialPosition]}.`,
+        touched: false,
+      };
+    }
+    active.set(v.userId, pos);
+  }
+  if (!changes.length) return { added: [], removed: [], changes: 0, stillOn: new Set() };
+
+  const removed = changes.filter((c) => c.current).map((c) => c.current!);
+  if (removed.length) {
+    const { error } = await supabase
+      .from("game_officials")
+      .delete()
+      .in(
+        "id",
+        removed.map((r) => r.id),
+      );
+    if (error) return { error: dbError(error).error ?? "Eroare la salvare.", touched: false };
+  }
+  const added = changes.filter((c) => c.userId).map(({ position, userId }) => ({ position, userId }));
+  if (added.length) {
+    const { error } = await supabase
+      .from("game_officials")
+      .insert(added.map((c) => ({ game_id: gameId, position: c.position, user_id: c.userId })));
+    if (error) {
+      if (error.code === "23505") return { error: "O persoană este deja nominalizată la acest meci.", touched: true };
+      return { error: dbError(error).error ?? "Eroare la salvare.", touched: true };
+    }
+  }
+  const stillOn = new Set([...finalState.values()].map((v) => v.userId));
+  return { added, removed, changes: changes.length, stillOn };
+}
+
 export async function saveNominations(_: ActionState, fd: FormData): Promise<ActionState> {
   const me = await requireUser();
   if (!isNominator(me)) return { error: "Nu aveți drept de nominalizare." }; // per-region check: RLS
@@ -56,54 +125,22 @@ export async function saveNominations(_: ActionState, fd: FormData): Promise<Act
 
   const chosen = (Object.keys(POSITION_LABEL) as OfficialPosition[])
     .filter((p) => fd.has(`user_id__${p}`))
-    .map((p) => ({ position: p, userId: str(fd, `user_id__${p}`), current: existing.find((e) => e.position === p) }));
-  const changes = chosen.filter((c) => (c.current?.user_id ?? "") !== c.userId);
-
-  // one person, one active position: check before touching anything
-  const active = new Map<string, string>();
-  for (const c of chosen) {
-    if (!c.userId) continue;
-    if (c.current?.user_id === c.userId && c.current.status === "rejected") continue; // refused, kept as history
-    const other = active.get(c.userId);
-    if (other) {
-      return {
-        error: `Aceeași persoană este aleasă la ${POSITION_LABEL[other as OfficialPosition]} și la ${POSITION_LABEL[c.position]}.`,
-      };
+    .map((p) => ({ position: p, userId: str(fd, `user_id__${p}`) }));
+  const res = await applyGameNominations(supabase, gameId, existing, chosen);
+  if ("error" in res) {
+    if (res.touched) {
+      publicDataChanged();
+      refresh();
     }
-    active.set(c.userId, c.position);
+    return { error: res.error };
   }
-
-  if (!changes.length) {
+  const { added, removed, changes, stillOn } = res;
+  if (!changes) {
     if (scoresheetChanged) refresh();
     return { ok: scoresheetChanged ? "Tipul foii de joc a fost salvat." : "Fără modificări." };
   }
 
-  const removed = changes.filter((c) => c.current).map((c) => c.current!);
-  if (removed.length) {
-    const { error } = await supabase
-      .from("game_officials")
-      .delete()
-      .in(
-        "id",
-        removed.map((r) => r.id),
-      );
-    if (error) return dbError(error);
-  }
-  const added = changes.filter((c) => c.userId);
-  if (added.length) {
-    const { error } = await supabase
-      .from("game_officials")
-      .insert(added.map((c) => ({ game_id: gameId, position: c.position, user_id: c.userId })));
-    if (error) {
-      publicDataChanged();
-      refresh();
-      if (error.code === "23505") return { error: "O persoană este deja nominalizată la acest meci." };
-      return dbError(error);
-    }
-  }
-
   // push: new nominations; people who lost their place (and had not refused) and are no longer on the game
-  const stillOn = new Set(chosen.map((c) => c.userId).filter(Boolean));
   await Promise.all([
     ...added.map((c) => notifyNominated(c.userId, gameId, c.position)),
     ...removed
@@ -113,8 +150,73 @@ export async function saveNominations(_: ActionState, fd: FormData): Promise<Act
   publicDataChanged();
   refresh();
   return {
-    ok: `Nominalizările au fost salvate (${changes.length} ${changes.length === 1 ? "modificare" : "modificări"}).`,
+    ok: `Nominalizările au fost salvate (${changes} ${changes === 1 ? "modificare" : "modificări"}).`,
   };
+}
+
+/**
+ * Period grid: many games at once. `changes` = JSON [{ g: gameId, p: position, u: userId | "" }].
+ * Each game is saved with the same rules as the game page; the database checks the nominator's rights.
+ */
+export async function saveBulkNominations(_: ActionState, fd: FormData): Promise<ActionState> {
+  const me = await requireUser();
+  if (!isNominator(me)) return { error: "Nu aveți drept de nominalizare." };
+  let raw: unknown;
+  try {
+    raw = JSON.parse(str(fd, "changes") || "[]");
+  } catch {
+    return { error: "Date invalide." };
+  }
+  const valid = new Set(Object.keys(POSITION_LABEL));
+  const list = (Array.isArray(raw) ? raw : [])
+    .filter(
+      (c): c is { g: string; p: OfficialPosition; u: string } =>
+        !!c && typeof c.g === "string" && typeof c.p === "string" && valid.has(c.p) && typeof c.u === "string",
+    )
+    .slice(0, 2000);
+  if (!list.length) return { ok: "Fără modificări." };
+
+  const byGame = new Map<string, Chosen[]>();
+  for (const c of list) {
+    const arr = byGame.get(c.g) ?? [];
+    arr.push({ position: c.p, userId: c.u });
+    byGame.set(c.g, arr);
+  }
+  const supabase = await createSupabaseServer();
+  const { data: existingRows } = await supabase
+    .from("game_officials")
+    .select("id, game_id, position, user_id, status")
+    .in("game_id", [...byGame.keys()]);
+
+  const newFor = new Map<string, { gameId: string; position: string }[]>();
+  const cancelledFor = new Map<string, { gameId: string; position: string }[]>();
+  const errors: string[] = [];
+  let total = 0;
+  for (const [gameId, chosen] of byGame) {
+    const existing = (existingRows ?? []).filter((e) => e.game_id === gameId);
+    const res = await applyGameNominations(supabase, gameId, existing, chosen);
+    if ("error" in res) {
+      const info = await gameInfo(gameId);
+      errors.push(`${info ? describe(info) : "Un meci"}: ${res.error}`);
+      continue;
+    }
+    total += res.changes;
+    for (const a of res.added) newFor.set(a.userId, [...(newFor.get(a.userId) ?? []), { gameId, position: a.position }]);
+    for (const r of res.removed.filter((r) => r.status !== "rejected" && !res.stillOn.has(r.user_id)))
+      cancelledFor.set(r.user_id, [...(cancelledFor.get(r.user_id) ?? []), { gameId, position: r.position }]);
+  }
+  await Promise.all([
+    ...[...newFor].map(([uid, items]) => notifyNominatedMany(uid, items)),
+    ...[...cancelledFor].map(([uid, items]) => notifyNominationCancelledMany(uid, items)),
+  ]);
+  if (total) {
+    publicDataChanged();
+    refresh();
+  }
+  if (errors.length) {
+    return { error: `${total ? `${total} modificări salvate. ` : ""}Nu s-au salvat: ${errors.join(" · ")}` };
+  }
+  return { ok: total ? `Nominalizările au fost salvate (${total} ${total === 1 ? "modificare" : "modificări"}).` : "Fără modificări." };
 }
 
 export async function respondNomination(_: ActionState, fd: FormData): Promise<ActionState> {
@@ -305,8 +407,6 @@ export async function addUnavailability(_: ActionState, fd: FormData): Promise<A
   const endTime = str(fd, "end_time");
   if (!DATE_RE.test(start) || !DATE_RE.test(end)) return { error: "Alegeți data." };
   if (end < start) return { error: "Data de final este înaintea datei de început." };
-  const singleDay = start === end;
-  if (!singleDay && (startTime || endTime)) return { error: "Orele se pot completa doar pentru o singură zi." };
   if (startTime && endTime && endTime <= startTime) return { error: "Ora de final trebuie să fie după ora de început." };
 
   const supabase = await createSupabaseServer();
@@ -314,8 +414,8 @@ export async function addUnavailability(_: ActionState, fd: FormData): Promise<A
     user_id: user.id,
     start_date: start,
     end_date: end,
-    start_time: singleDay && startTime ? startTime : null,
-    end_time: singleDay && endTime ? endTime : null,
+    start_time: startTime || null,
+    end_time: endTime || null,
     note: str(fd, "note") || null,
   });
   if (error) return dbError(error);

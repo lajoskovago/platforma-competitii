@@ -156,6 +156,33 @@ export async function notifyNominated(userId: string, gameId: string, position: 
   });
 }
 
+/** Several new nominations for one person (period grid): one notification instead of one per game. */
+export async function notifyNominatedMany(userId: string, items: { gameId: string; position: string }[]) {
+  if (items.length === 1) return notifyNominated(userId, items[0].gameId, items[0].position);
+  if (!items.length) return;
+  const infos = (await Promise.all(items.map((i) => gameInfo(i.gameId)))).filter((g): g is GameInfo => !!g);
+  infos.sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  const first = infos[0];
+  await sendPush([userId], {
+    title: `${items.length} nominalizări noi`,
+    body: `De la ${first ? describe(first) : ""}. Confirmați sau refuzați din „Nominalizările mele”.`,
+    url: "/nominalizari",
+    tag: `nominations-${userId}-${first?.id ?? ""}`,
+  });
+}
+
+/** Several cancelled nominations for one person: one notification. */
+export async function notifyNominationCancelledMany(userId: string, items: { gameId: string; position: string }[]) {
+  if (items.length === 1) return notifyNominationCancelled(userId, items[0].gameId, items[0].position);
+  if (!items.length) return;
+  await sendPush([userId], {
+    title: "Nominalizări anulate",
+    body: `Nu mai sunteți nominalizat la ${items.length} meciuri. Vedeți „Nominalizările mele”.`,
+    url: "/nominalizari",
+    tag: `nominations-cancel-${userId}`,
+  });
+}
+
 export async function notifyNominationCancelled(userId: string, gameId: string, position: string) {
   const g = await gameInfo(gameId);
   if (!g) return;

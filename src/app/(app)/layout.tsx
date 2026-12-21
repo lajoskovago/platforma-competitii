@@ -62,6 +62,8 @@ function navItems(user: CurrentUser): NavItem[] {
   add(user.isOfficial && user.regionNominations, { group: "officials", href: "/indisponibilitate", label: "Indisponibilitatea mea", short: "Indisponibil", icon: "calendarOff" });
   add(canUseQuiz(user), { group: "officials", href: "/teste", label: "Teste regulament", short: "Teste", icon: "quiz" });
   add(isNominator(user), { group: "officials", href: "/indisponibilitati", label: "Indisponibilități", icon: "calendarX" });
+  add(isNominator(user), { group: "officials", href: "/nominalizari-perioada", label: "Nominalizări pe perioadă", short: "Nominalizări", icon: "grid" });
+  add(isNominator(user), { group: "officials", href: "/disponibilitate", label: "Disponibilitate", icon: "calendarCheck" });
   add(decontAccess(user) !== null, { group: "finance", href: "/decont", label: "Decont", icon: "wallet" });
   add(isNominator(user), { group: "finance", href: "/raport", label: "Raport", icon: "chart" });
   add(user.isAdmin, { group: "admin", href: "/admin/cluburi", label: "Cluburi", icon: "shirt", also: ["/admin/echipe"] });

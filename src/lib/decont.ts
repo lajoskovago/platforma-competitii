@@ -4,6 +4,8 @@ import { createSupabaseAdmin } from "@/lib/supabase/server";
 
 /** Only games played in this city are settled here (gym city, diacritics-insensitive). */
 export const DECONT_CITY = "Oradea";
+/** The only region whose people see Decont (besides the platform owner). */
+export const DECONT_REGION = "SR5";
 
 const norm = (s: string | null | undefined) =>
   (s ?? "")
@@ -218,8 +220,8 @@ export function lei(n: number) {
 /** Master and anyone with nomination rights see everyone; Oradea officials see their own. */
 export function decontAccess(user: CurrentUser): "all" | "own" | null {
   if (user.isMaster) return "all";
-  // regions that do not use nominations (SR6) do not use Decont either
-  if (!user.regionNominations) return null;
+  // Decont is only used in SR5 (games in Oradea); SR6 nominates in the app but does not use it
+  if (!user.regionNominations || user.region !== DECONT_REGION) return null;
   if (user.isAdmin || user.canNominate) return "all";
   if (user.isOfficial && norm(user.city) === norm(DECONT_CITY)) return "own";
   return null;
