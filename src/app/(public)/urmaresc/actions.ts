@@ -23,15 +23,22 @@ function validEndpoint(e: unknown): e is string {
   }
 }
 
-/** Teams followed by this device (empty when it follows none). */
-export async function getFollows(endpoint: string): Promise<string[]> {
-  if (!validEndpoint(endpoint)) return [];
-  const { data } = await createSupabaseAdmin().from("team_follows").select("team_ids").eq("endpoint", endpoint).maybeSingle();
-  return data?.team_ids ?? [];
+const MAX_CLUBS = 10;
+
+/** Teams and clubs followed by this device (empty when it follows none). */
+export async function getFollows(endpoint: string): Promise<{ teamIds: string[]; clubIds: string[] }> {
+  if (!validEndpoint(endpoint)) return { teamIds: [], clubIds: [] };
+  const { data } = await createSupabaseAdmin().from("team_follows").select("team_ids, club_ids").eq("endpoint", endpoint).maybeSingle();
+  return { teamIds: data?.team_ids ?? [], clubIds: data?.club_ids ?? [] };
 }
 
-/** Saves the full list of teams this device follows (empty list = stop all notifications). */
-export async function saveFollows(sub: Sub, teamIds: string[], userAgent: string): Promise<{ ok: true; teamIds: string[] } | { error: string }> {
+/** Saves the full lists of teams and clubs this device follows (both empty = stop all notifications). */
+export async function saveFollows(
+  sub: Sub,
+  teamIds: string[],
+  userAgent: string,
+  clubIds: string[] = [],
+): Promise<{ ok: true; teamIds: string[]; clubIds: string[] } | { error: string }> {
   const endpoint = sub?.endpoint;
   const p256dh = sub?.keys?.p256dh ?? "";
   const auth = sub?.keys?.auth ?? "";
@@ -40,20 +47,34 @@ export async function saveFollows(sub: Sub, teamIds: string[], userAgent: string
   }
   const ids = [...new Set((teamIds ?? []).filter((t) => typeof t === "string" && UUID.test(t)))];
   if (ids.length > MAX_TEAMS) return { error: `Puteți urmări cel mult ${MAX_TEAMS} de echipe.` };
+  const cids = [...new Set((clubIds ?? []).filter((t) => typeof t === "string" && UUID.test(t)))];
+  if (cids.length > MAX_CLUBS) return { error: `Puteți urmări cel mult ${MAX_CLUBS} cluburi.` };
   const admin = createSupabaseAdmin();
 
-  if (!ids.length) {
+  if (!ids.length && !cids.length) {
     await admin.from("team_follows").delete().eq("endpoint", endpoint);
-    return { ok: true, teamIds: [] };
+    return { ok: true, teamIds: [], clubIds: [] };
   }
-  // only teams shown on the public site
-  const { data: known } = await admin.from("public_teams").select("team_id, team_name").in("team_id", ids);
+  // only teams and clubs shown on the public site
+  const [{ data: known }, { data: knownClubs }] = await Promise.all([
+    ids.length ? admin.from("public_teams").select("team_id, team_name").in("team_id", ids) : Promise.resolve({ data: [] }),
+    cids.length ? admin.from("public_clubs").select("id, name").in("id", cids) : Promise.resolve({ data: [] }),
+  ]);
   const valid = (known ?? []).map((t) => t.team_id);
-  if (!valid.length) return { error: "Echipa nu a fost găsită." };
+  const validClubs = (knownClubs ?? []).flatMap((c) => (c.id ? [c.id] : []));
+  if (!valid.length && !validClubs.length) return { error: ids.length ? "Echipa nu a fost găsită." : "Clubul nu a fost găsit." };
 
-  const { data: before } = await admin.from("team_follows").select("team_ids").eq("endpoint", endpoint).maybeSingle();
+  const { data: before } = await admin.from("team_follows").select("team_ids, club_ids").eq("endpoint", endpoint).maybeSingle();
   const { error } = await admin.from("team_follows").upsert(
-    { endpoint, p256dh, auth, team_ids: valid, user_agent: (userAgent || "").slice(0, 300), updated_at: new Date().toISOString() },
+    {
+      endpoint,
+      p256dh,
+      auth,
+      team_ids: valid,
+      club_ids: validClubs,
+      user_agent: (userAgent || "").slice(0, 300),
+      updated_at: new Date().toISOString(),
+    },
     { onConflict: "endpoint" },
   );
   if (error) {
@@ -61,8 +82,9 @@ export async function saveFollows(sub: Sub, teamIds: string[], userAgent: string
     return { error: "Nu s-a putut salva. Încercați din nou." };
   }
 
-  // confirmation for each newly followed team, so the person sees notifications work
+  // confirmation for each newly followed team or club, so the person sees notifications work
   const added = (known ?? []).filter((t) => !(before?.team_ids ?? []).includes(t.team_id));
+  const addedClubs = (knownClubs ?? []).filter((c) => c.id && !(before?.club_ids ?? []).includes(c.id));
   if (added.length) {
     await sendToDevices([{ endpoint, p256dh, auth }], {
       title: "⭐ Notificări pornite",
@@ -70,6 +92,13 @@ export async function saveFollows(sub: Sub, teamIds: string[], userAgent: string
       url: "/urmaresc",
       tag: "fan-welcome",
     });
+  } else if (addedClubs.length) {
+    await sendToDevices([{ endpoint, p256dh, auth }], {
+      title: "⭐ Notificări pornite",
+      body: `${addedClubs.map((c) => c.name).join(", ")}: veți primi noutățile clubului și notificări despre meciurile tuturor echipelor lui.`,
+      url: "/urmaresc",
+      tag: "fan-welcome",
+    });
   }
-  return { ok: true, teamIds: valid };
+  return { ok: true, teamIds: valid, clubIds: validClubs };
 }

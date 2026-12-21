@@ -6,7 +6,9 @@ export const metadata: Metadata = { title: `Echipele urmărite` };
 
 /** Choose the teams this device follows (push notifications, no account). */
 export default async function FollowPage() {
-  const { data } = await createSupabasePublic()
+  const supabase = createSupabasePublic();
+  const { data: clubs } = await supabase.from("public_clubs").select("id, name, slug").order("name");
+  const { data } = await supabase
     .from("public_teams")
     .select("team_id, team_name, club_name, club_city, category_code, category_name, category_scope, category_sort")
     .order("category_sort")
@@ -21,7 +23,10 @@ export default async function FollowPage() {
         Urmăriți echipele preferate, de la echipa copilului la echipa de seniori a orașului, și primiți notificări pe telefon: cu o zi înainte de meci, când începe meciul, scorul final
         și orice schimbare de oră sau sală. Nu e nevoie de cont.
       </p>
-      <FollowPicker teams={data ?? []} />
+      <FollowPicker
+        teams={data ?? []}
+        clubs={(clubs ?? []).flatMap((c) => (c.id && c.name && c.slug ? [{ id: c.id, name: c.name, slug: c.slug }] : []))}
+      />
     </>
   );
 }

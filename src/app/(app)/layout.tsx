@@ -49,6 +49,7 @@ function navItems(user: CurrentUser): NavItem[] {
     also: regionalTeams ? [] : ["/echipe"],
   });
   add(user.managedClubIds.length > 0, { group: "teams", href: "/club", label: "Clubul meu", short: "Club", icon: "club" });
+  add(user.arenaClubIds.length > 0 || hasTeams, { group: "teams", href: "/pagina-club", label: "Pagina clubului", short: "Pagina", icon: "megaphone" });
   add(user.arenaClubIds.length > 0 || user.isMaster, { group: "teams", href: "/quiz", label: "Arena (quiz fani)", short: "Arena", icon: "arena", also: ["/arena"] });
   // admins
   add(user.isAdmin, { group: "competitions", href: "/admin", label: "Regional", icon: "grid", also: ["/grupa"] });
@@ -80,6 +81,7 @@ function navItems(user: CurrentUser): NavItem[] {
   add(user.isAdmin, { group: "admin", href: "/jucatori", label: "Jucători", icon: "players" });
   add(user.canViewUsers, { group: "admin", href: "/admin/utilizatori", label: "Utilizatori", icon: "userCog", also: ["/admin/roluri"] });
   add(canEditNews(user), { group: "admin", href: "/admin/stiri", label: "Știri", icon: "news" });
+  add(user.isMaster || user.adminRegions.length > 0, { group: "admin", href: "/admin/postari-cluburi", label: "Postări cluburi", short: "Postări", icon: "shield" });
   add(user.isMaster, { group: "admin", href: "/admin/statistici", label: "Statistici", icon: "stats" });
   add(user.isMaster, { group: "admin", href: "/admin/contact", label: "Mesaje de contact", short: "Contact", icon: "mail" });
   add(user.isMaster, { group: "admin", href: "/admin/feedback", label: "Feedback", icon: "feedback" });

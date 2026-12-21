@@ -19,7 +19,8 @@ async function load(id: string) {
     supabase.from("public_games").select("*").or(`home_team_id.eq.${id},away_team_id.eq.${id}`).order("starts_at").limit(200),
   ]);
   if (!team) return null;
-  return { team, games: (games ?? []) as PublicGame[], live: await getLiveScores() };
+  const { data: club } = team.club_id ? await supabase.from("public_clubs").select("slug").eq("id", team.club_id).maybeSingle() : { data: null };
+  return { team, games: (games ?? []) as PublicGame[], live: await getLiveScores(), clubSlug: club?.slug ?? null };
 }
 
 export async function generateMetadata({ params }: PageProps<"/echipa/[id]">): Promise<Metadata> {
@@ -43,7 +44,7 @@ export async function generateMetadata({ params }: PageProps<"/echipa/[id]">): P
 export default async function PublicTeamPage({ params }: PageProps<"/echipa/[id]">) {
   const data = await load((await params).id);
   if (!data) notFound();
-  const { team, games, live } = data;
+  const { team, games, live, clubSlug } = data;
   const national = team.category_scope === "national";
   const upcoming = games.filter((g) => !g.is_done);
   const results = games.filter((g) => g.is_done).reverse();
@@ -72,7 +73,13 @@ export default async function PublicTeamPage({ params }: PageProps<"/echipa/[id]
             </p>
             <h1 className="font-display text-3xl leading-tight font-extrabold tracking-wide uppercase">{team.team_name}</h1>
             <p className="text-sm text-brand-100">
-              {team.club_name}
+              {clubSlug ? (
+                <Link href={`/cluburi/${clubSlug}`} className="font-semibold underline decoration-brand-300 underline-offset-2 hover:text-white">
+                  {team.club_name}
+                </Link>
+              ) : (
+                team.club_name
+              )}
               {team.club_city ? `, ${team.club_city}` : ""}
             </p>
           </div>

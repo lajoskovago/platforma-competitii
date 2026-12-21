@@ -253,6 +253,56 @@ isOneToOne: false
       referencedColumns: ["code"]
     }
                   ]
+                },"club_albums": {
+                  Row: {
+                    "club_id": string,"created_at": string,"created_by": string | null,"id": string,"taken_on": string | null,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "club_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"taken_on"?: string | null,"title": string
+                  }
+                  Update: {
+                    "club_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"taken_on"?: string | null,"title"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "club_albums_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_albums_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "public_clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_albums_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "public_group_teams"
+      referencedColumns: ["club_id"]
+    },{
+      foreignKeyName: "club_albums_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "public_teams"
+      referencedColumns: ["club_id"]
+    },{
+      foreignKeyName: "club_albums_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profile_names"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_albums_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"club_managers": {
                   Row: {
                     "club_id": string,"user_id": string
@@ -365,16 +415,210 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"clubs": {
+                },"club_photos": {
                   Row: {
-                    "city": string | null,"created_at": string,"id": string,"logo_path": string | null,"name": string,"needs_review": boolean,"region": Database["public"]['Enums']["region"] | null
+                    "album_id": string,"caption": string | null,"club_id": string,"created_at": string,"height": number | null,"id": string,"path": string,"width": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "city"?: string | null,"created_at"?: string,"id"?: string,"logo_path"?: string | null,"name": string,"needs_review"?: boolean,"region"?: Database["public"]['Enums']["region"] | null
+                    "album_id": string,"caption"?: string | null,"club_id": string,"created_at"?: string,"height"?: number | null,"id"?: string,"path": string,"width"?: number | null
                   }
                   Update: {
-                    "city"?: string | null,"created_at"?: string,"id"?: string,"logo_path"?: string | null,"name"?: string,"needs_review"?: boolean,"region"?: Database["public"]['Enums']["region"] | null
+                    "album_id"?: string,"caption"?: string | null,"club_id"?: string,"created_at"?: string,"height"?: number | null,"id"?: string,"path"?: string,"width"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "club_photos_album_id_fkey"
+      columns: ["album_id"]
+isOneToOne: false
+      referencedRelation: "club_albums"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_photos_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_photos_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "public_clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_photos_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "public_group_teams"
+      referencedColumns: ["club_id"]
+    },{
+      foreignKeyName: "club_photos_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "public_teams"
+      referencedColumns: ["club_id"]
+    }
+                  ]
+                },"club_post_reports": {
+                  Row: {
+                    "created_at": string,"id": string,"ip_hash": string | null,"post_id": string,"reason": string,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"ip_hash"?: string | null,"post_id": string,"reason": string,"user_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"ip_hash"?: string | null,"post_id"?: string,"reason"?: string,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "club_post_reports_post_id_fkey"
+      columns: ["post_id"]
+isOneToOne: false
+      referencedRelation: "club_posts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_post_reports_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profile_names"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_post_reports_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"club_posts": {
+                  Row: {
+                    "body": string,"club_id": string,"created_at": string,"created_by": string | null,"hidden_at": string | null,"hidden_by": string | null,"hidden_reason": string | null,"id": string,"image_path": string | null,"notified_at": string | null,"report_count": number,"team_id": string | null,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string,"club_id": string,"created_at"?: string,"created_by"?: string | null,"hidden_at"?: string | null,"hidden_by"?: string | null,"hidden_reason"?: string | null,"id"?: string,"image_path"?: string | null,"notified_at"?: string | null,"report_count"?: number,"team_id"?: string | null,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "body"?: string,"club_id"?: string,"created_at"?: string,"created_by"?: string | null,"hidden_at"?: string | null,"hidden_by"?: string | null,"hidden_reason"?: string | null,"id"?: string,"image_path"?: string | null,"notified_at"?: string | null,"report_count"?: number,"team_id"?: string | null,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "club_posts_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_posts_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "public_clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_posts_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "public_group_teams"
+      referencedColumns: ["club_id"]
+    },{
+      foreignKeyName: "club_posts_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "public_teams"
+      referencedColumns: ["club_id"]
+    },{
+      foreignKeyName: "club_posts_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profile_names"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_posts_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_posts_hidden_by_fkey"
+      columns: ["hidden_by"]
+isOneToOne: false
+      referencedRelation: "profile_names"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_posts_hidden_by_fkey"
+      columns: ["hidden_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_posts_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "public_group_teams"
+      referencedColumns: ["team_id"]
+    },{
+      foreignKeyName: "club_posts_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "public_teams"
+      referencedColumns: ["team_id"]
+    },{
+      foreignKeyName: "club_posts_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"club_sponsors": {
+                  Row: {
+                    "club_id": string,"id": string,"logo_path": string | null,"name": string,"position": number,"url": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "club_id": string,"id"?: string,"logo_path"?: string | null,"name": string,"position"?: number,"url"?: string | null
+                  }
+                  Update: {
+                    "club_id"?: string,"id"?: string,"logo_path"?: string | null,"name"?: string,"position"?: number,"url"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "club_sponsors_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_sponsors_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "public_clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "club_sponsors_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "public_group_teams"
+      referencedColumns: ["club_id"]
+    },{
+      foreignKeyName: "club_sponsors_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "public_teams"
+      referencedColumns: ["club_id"]
+    }
+                  ]
+                },"clubs": {
+                  Row: {
+                    "about": string | null,"city": string | null,"contact_email": string | null,"contact_phone": string | null,"cover_path": string | null,"created_at": string,"facebook": string | null,"founded": number | null,"id": string,"instagram": string | null,"logo_path": string | null,"name": string,"needs_review": boolean,"page_updated_at": string | null,"recruit_contact": string | null,"recruit_on": boolean,"recruit_text": string | null,"region": Database["public"]['Enums']["region"] | null,"slug": string,"website": string | null,"youtube": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "about"?: string | null,"city"?: string | null,"contact_email"?: string | null,"contact_phone"?: string | null,"cover_path"?: string | null,"created_at"?: string,"facebook"?: string | null,"founded"?: number | null,"id"?: string,"instagram"?: string | null,"logo_path"?: string | null,"name": string,"needs_review"?: boolean,"page_updated_at"?: string | null,"recruit_contact"?: string | null,"recruit_on"?: boolean,"recruit_text"?: string | null,"region"?: Database["public"]['Enums']["region"] | null,"slug"?: string,"website"?: string | null,"youtube"?: string | null
+                  }
+                  Update: {
+                    "about"?: string | null,"city"?: string | null,"contact_email"?: string | null,"contact_phone"?: string | null,"cover_path"?: string | null,"created_at"?: string,"facebook"?: string | null,"founded"?: number | null,"id"?: string,"instagram"?: string | null,"logo_path"?: string | null,"name"?: string,"needs_review"?: boolean,"page_updated_at"?: string | null,"recruit_contact"?: string | null,"recruit_on"?: boolean,"recruit_text"?: string | null,"region"?: Database["public"]['Enums']["region"] | null,"slug"?: string,"website"?: string | null,"youtube"?: string | null
                   }
                   Relationships: [
                     
@@ -2305,14 +2549,14 @@ isOneToOne: true
                   ]
                 },"team_follows": {
                   Row: {
-                    "auth": string,"created_at": string,"endpoint": string,"last_used_at": string | null,"p256dh": string,"team_ids": (string)[],"updated_at": string,"user_agent": string | null
+                    "auth": string,"club_ids": (string)[],"created_at": string,"endpoint": string,"last_used_at": string | null,"p256dh": string,"team_ids": (string)[],"updated_at": string,"user_agent": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "auth": string,"created_at"?: string,"endpoint": string,"last_used_at"?: string | null,"p256dh": string,"team_ids"?: (string)[],"updated_at"?: string,"user_agent"?: string | null
+                    "auth": string,"club_ids"?: (string)[],"created_at"?: string,"endpoint": string,"last_used_at"?: string | null,"p256dh": string,"team_ids"?: (string)[],"updated_at"?: string,"user_agent"?: string | null
                   }
                   Update: {
-                    "auth"?: string,"created_at"?: string,"endpoint"?: string,"last_used_at"?: string | null,"p256dh"?: string,"team_ids"?: (string)[],"updated_at"?: string,"user_agent"?: string | null
+                    "auth"?: string,"club_ids"?: (string)[],"created_at"?: string,"endpoint"?: string,"last_used_at"?: string | null,"p256dh"?: string,"team_ids"?: (string)[],"updated_at"?: string,"user_agent"?: string | null
                   }
                   Relationships: [
                     
@@ -2566,14 +2810,14 @@ isOneToOne: false
                   ]
                 },"public_clubs": {
                   Row: {
-                    "city": string | null,"id": string,"name": string
+                    "about": string | null,"city": string | null,"contact_email": string | null,"contact_phone": string | null,"cover_path": string | null,"facebook": string | null,"founded": number | null,"id": string,"instagram": string | null,"logo_path": string | null,"name": string,"page_updated_at": string | null,"recruit_contact": string | null,"recruit_on": boolean,"recruit_text": string | null,"region": Database["public"]['Enums']["region"] | null,"slug": string,"website": string | null,"youtube": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                           "city"?: string | null,"id"?: string | null,"name"?: string | null
+                           "about"?: string | null,"city"?: string | null,"contact_email"?: string | null,"contact_phone"?: string | null,"cover_path"?: string | null,"facebook"?: string | null,"founded"?: number | null,"id"?: string | null,"instagram"?: string | null,"logo_path"?: string | null,"name"?: string | null,"page_updated_at"?: string | null,"recruit_contact"?: string | null,"recruit_on"?: boolean | null,"recruit_text"?: string | null,"region"?: Database["public"]['Enums']["region"] | null,"slug"?: string | null,"website"?: string | null,"youtube"?: string | null
                          }
                         Update: {
-                           "city"?: string | null,"id"?: string | null,"name"?: string | null
+                           "about"?: string | null,"city"?: string | null,"contact_email"?: string | null,"contact_phone"?: string | null,"cover_path"?: string | null,"facebook"?: string | null,"founded"?: number | null,"id"?: string | null,"instagram"?: string | null,"logo_path"?: string | null,"name"?: string | null,"page_updated_at"?: string | null,"recruit_contact"?: string | null,"recruit_on"?: boolean | null,"recruit_text"?: string | null,"region"?: Database["public"]['Enums']["region"] | null,"slug"?: string | null,"website"?: string | null,"youtube"?: string | null
                          }
                         Relationships: [
                     
@@ -3072,6 +3316,9 @@ isOneToOne: false
 "city_key":
 { Args: { "p": string }; Returns: string
                            },
+"club_slug_base":
+{ Args: { "p": string }; Returns: string
+                           },
 "confirm_club_data":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -3306,6 +3553,9 @@ isOneToOne: false
                            },
 "stage_group_organiser":
 { Args: { "p_group": string }; Returns: string
+                           },
+"unique_club_slug":
+{ Args: { "p_id": string,"p_name": string }; Returns: string
                            },
 "unsign_sheet":
 { Args: { "p_role": string,"p_sheet_id": string }; Returns: undefined

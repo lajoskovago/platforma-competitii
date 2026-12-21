@@ -2,6 +2,7 @@ import "server-only";
 import { formatDateTime, isoToBucharest } from "@/lib/format";
 import { sendToDevices, type PushPayload } from "@/lib/push";
 import { createSupabaseAdmin } from "@/lib/supabase/server";
+import { CLUB_PUSHES_PER_DAY } from "@/lib/club-media";
 
 /**
  * Push notifications for fans following teams on the public site (table team_follows, no account).
@@ -16,6 +17,8 @@ type FanGame = {
   away_score: number | null;
   home_team_id: string | null;
   away_team_id: string | null;
+  home_club: string | null;
+  away_club: string | null;
   home: string;
   away: string;
   category: string;
@@ -28,7 +31,7 @@ async function loadGames(ids: string[]): Promise<FanGame[]> {
   const { data } = await admin
     .from("games")
     .select(
-      "id, starts_at, status, competition, home_score, away_score, home_team_id, away_team_id, home_external, away_external, home_label, away_label, category:categories(code), gym:gyms(name, city), home:teams!games_home_team_id_fkey(name), away:teams!games_away_team_id_fkey(name)",
+      "id, starts_at, status, competition, home_score, away_score, home_team_id, away_team_id, home_external, away_external, home_label, away_label, category:categories(code), gym:gyms(name, city), home:teams!games_home_team_id_fkey(name, club_id), away:teams!games_away_team_id_fkey(name, club_id)",
     )
     .in("id", ids);
   return (data ?? [])
@@ -41,6 +44,8 @@ async function loadGames(ids: string[]): Promise<FanGame[]> {
       away_score: g.away_score,
       home_team_id: g.home_team_id,
       away_team_id: g.away_team_id,
+      home_club: g.home?.club_id ?? null,
+      away_club: g.away?.club_id ?? null,
       home: g.home?.name ?? g.home_external ?? g.home_label ?? "?",
       away: g.away?.name ?? g.away_external ?? g.away_label ?? "?",
       category: g.category?.code ?? "",
@@ -48,16 +53,30 @@ async function loadGames(ids: string[]): Promise<FanGame[]> {
     }));
 }
 
-type Follow = { endpoint: string; p256dh: string; auth: string; team_ids: string[] };
+type Follow = { endpoint: string; p256dh: string; auth: string; team_ids: string[]; club_ids: string[] };
 
-/** Devices following at least one of the teams. */
-async function followersOf(teamIds: (string | null)[]): Promise<Follow[]> {
-  const ids = [...new Set(teamIds.filter((t): t is string => !!t))];
-  if (!ids.length) return [];
+const ids = (list: (string | null | undefined)[]) => [...new Set(list.filter((t): t is string => !!t))];
+
+/** Devices following at least one of the teams, or one of the clubs (a club = all its teams). */
+async function followersOf(teamIds: (string | null)[], clubIds: (string | null)[] = []): Promise<Follow[]> {
+  const teams = ids(teamIds);
+  const clubs = ids(clubIds);
+  if (!teams.length && !clubs.length) return [];
   const admin = createSupabaseAdmin();
-  const { data } = await admin.from("team_follows").select("endpoint, p256dh, auth, team_ids").overlaps("team_ids", ids);
+  const filters = [
+    teams.length ? `team_ids.ov.{${teams.join(",")}}` : null,
+    clubs.length ? `club_ids.ov.{${clubs.join(",")}}` : null,
+  ].filter(Boolean);
+  const { data } = await admin.from("team_follows").select("endpoint, p256dh, auth, team_ids, club_ids").or(filters.join(","));
   return data ?? [];
 }
+
+const gameFans = (g: FanGame) => followersOf([g.home_team_id, g.away_team_id], [g.home_club, g.away_club]);
+const followsGame = (f: Follow, g: FanGame) =>
+  f.team_ids.includes(g.home_team_id ?? "") ||
+  f.team_ids.includes(g.away_team_id ?? "") ||
+  f.club_ids.includes(g.home_club ?? "") ||
+  f.club_ids.includes(g.away_club ?? "");
 
 async function deliver(devices: Follow[], payload: PushPayload) {
   if (!devices.length) return;
@@ -83,7 +102,7 @@ export async function notifyFansStart(gameId: string) {
   try {
     const [g] = await loadGames([gameId]);
     if (!g || g.status !== "scheduled") return;
-    const fans = await followersOf([g.home_team_id, g.away_team_id]);
+    const fans = await gameFans(g);
     if (!fans.length || !(await firstTime(g.id, "start"))) return;
     await deliver(fans, {
       title: "🏀 Începe meciul",
@@ -101,7 +120,7 @@ export async function notifyFansResult(gameId: string) {
   try {
     const [g] = await loadGames([gameId]);
     if (!g || g.status === "scheduled") return;
-    const fans = await followersOf([g.home_team_id, g.away_team_id]);
+    const fans = await gameFans(g);
     if (!fans.length || !(await firstTime(g.id, "final"))) return;
     const title =
       g.status === "played"
@@ -123,7 +142,7 @@ export async function notifyFansChanged(gameIds: string[]) {
   try {
     for (const g of await loadGames(gameIds)) {
       if (g.status !== "scheduled" || new Date(g.starts_at).getTime() < Date.now()) continue;
-      const fans = await followersOf([g.home_team_id, g.away_team_id]);
+      const fans = await gameFans(g);
       await deliver(fans, {
         title: "📅 Program modificat",
         body: `${g.home} – ${g.away} · ${g.category} · ${formatDateTime(g.starts_at)}${g.gym ? ` · ${g.gym}` : ""}`,
@@ -144,10 +163,13 @@ export async function remindFans(gameIds: string[]) {
     const fresh: FanGame[] = [];
     for (const g of games) if (await firstTime(g.id, "reminder")) fresh.push(g);
     if (!fresh.length) return 0;
-    const fans = await followersOf(fresh.flatMap((g) => [g.home_team_id, g.away_team_id]));
+    const fans = await followersOf(
+      fresh.flatMap((g) => [g.home_team_id, g.away_team_id]),
+      fresh.flatMap((g) => [g.home_club, g.away_club]),
+    );
     for (const f of fans) {
       const mine = fresh
-        .filter((g) => f.team_ids.includes(g.home_team_id ?? "") || f.team_ids.includes(g.away_team_id ?? ""))
+        .filter((g) => followsGame(f, g))
         .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
       if (!mine.length) continue;
       const first = mine[0];
@@ -208,4 +230,44 @@ export async function notifyFansNews(ids: string[] = []) {
     console.error("[fans] news", e);
   }
   return sent;
+}
+
+/**
+ * A club posted on its page: tell the club's followers (and the followers of the team the post is about).
+ * At most CLUB_PUSHES_PER_DAY posts of a club send a push in 24 hours, so followers don't get spammed.
+ */
+export async function notifyClubPost(postId: string) {
+  try {
+    const admin = createSupabaseAdmin();
+    const { data: post } = await admin
+      .from("club_posts")
+      .select("id, club_id, team_id, title, body, hidden_at, notified_at, club:clubs(name, slug)")
+      .eq("id", postId)
+      .maybeSingle();
+    if (!post || post.hidden_at || post.notified_at || !post.club) return false;
+    const { count } = await admin
+      .from("club_posts")
+      .select("id", { count: "exact", head: true })
+      .eq("club_id", post.club_id)
+      .gte("notified_at", new Date(Date.now() - 86_400_000).toISOString());
+    if ((count ?? 0) >= CLUB_PUSHES_PER_DAY) return false;
+    const { data: claimed } = await admin
+      .from("club_posts")
+      .update({ notified_at: new Date().toISOString() })
+      .eq("id", post.id)
+      .is("notified_at", null)
+      .select("id");
+    if (!claimed?.length) return false;
+    const fans = await followersOf([post.team_id], [post.club_id]);
+    await deliver(fans, {
+      title: `📣 ${post.club.name}`,
+      body: `${post.title}${post.body ? ` · ${post.body.replace(/\s+/g, " ").slice(0, 100)}` : ""}`,
+      url: `/cluburi/${post.club.slug}/postari/${post.id}`,
+      tag: `club-post-${post.id}`,
+    });
+    return true;
+  } catch (e) {
+    console.error("[fans] club post", e);
+    return false;
+  }
 }

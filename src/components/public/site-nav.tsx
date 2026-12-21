@@ -13,6 +13,7 @@ const DESKTOP: Item[] = [
   { href: "/campionatul-national", label: "Național" },
   { href: "/program", label: "Program și rezultate" },
   { href: "/stiri", label: "Știri" },
+  { href: "/cluburi", label: "Cluburi" },
   { href: "/urmaresc", label: "⭐ Echipele mele", also: ["/echipa"] },
 ];
 

@@ -13,6 +13,7 @@ const PUBLIC_PATHS = [
   "/program",
   "/joc",
   "/echipa",
+  "/cluburi",
   "/urmaresc",
   "/start", // home-screen app: public home or the app, depending on login
   "/stiri",

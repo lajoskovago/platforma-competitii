@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { SupportHint, toggleFollow, useFollows } from "@/components/public/follow";
+import { SupportHint, toggleFollow, toggleFollowClub, useFollows } from "@/components/public/follow";
 
 type Team = {
   team_id: string;
@@ -17,7 +17,7 @@ type Team = {
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-export function FollowPicker({ teams }: { teams: Team[] }) {
+export function FollowPicker({ teams, clubs = [] }: { teams: Team[]; clubs?: { id: string; name: string; slug: string }[] }) {
   const f = useFollows();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string>("");
@@ -36,6 +36,31 @@ export function FollowPicker({ teams }: { teams: Team[] }) {
         </div>
       )}
       {f.message && <p className="rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-900">{f.message}</p>}
+
+      {f.clubIds.length > 0 && (
+        <section>
+          <h2 className="mb-2 text-sm font-bold tracking-wide text-slate-500 uppercase">Cluburile urmărite</h2>
+          <div className="divide-y divide-slate-100 rounded-2xl border border-subtle bg-surface">
+            {clubs
+              .filter((c) => f.clubIds.includes(c.id))
+              .map((c) => (
+                <div key={c.id} className="flex items-center gap-3 px-4 py-2.5">
+                  <Link href={`/cluburi/${c.slug}`} className="min-w-0 flex-1 truncate font-semibold text-navy hover:underline">
+                    {c.name}
+                  </Link>
+                  <button
+                    type="button"
+                    disabled={f.busy}
+                    onClick={() => void toggleFollowClub(c.id)}
+                    className="min-h-9 rounded-full bg-accent-400 px-3 text-sm font-bold text-brand-900 disabled:opacity-60"
+                  >
+                    ★ Urmăresc
+                  </button>
+                </div>
+              ))}
+          </div>
+        </section>
+      )}
 
       <section>
         <h2 className="mb-2 font-display text-xl font-bold tracking-wide text-brand-900 uppercase">Urmăresc</h2>
