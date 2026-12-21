@@ -1,6 +1,7 @@
 import "server-only";
 import { isoToBucharest } from "@/lib/format";
 import { createSupabaseServer } from "@/lib/supabase/server";
+import { sameCity, uniqueCities } from "@/lib/city";
 
 export type UnavailabilityFilters = {
   cand: string;
@@ -44,15 +45,13 @@ export async function getUnavailabilityList(f: UnavailabilityFilters) {
     : { data: [] };
   const person = (id: string) => (people ?? []).find((p) => p.id === id);
 
-  const cities = [...new Set((people ?? []).map((p) => p.city?.trim()).filter(Boolean) as string[])].sort((a, b) =>
-    a.localeCompare(b, "ro"),
-  );
+  const cities = uniqueCities((people ?? []).map((p) => p.city));
   const needle = norm(f.q);
   const list = (rows ?? [])
     .map((r) => ({ ...r, person: person(r.user_id) }))
     .filter((r) => {
       if (f.regiune && r.person?.region !== f.regiune) return false;
-      if (f.oras && norm(r.person?.city ?? "") !== norm(f.oras)) return false;
+      if (f.oras && !sameCity(r.person?.city, f.oras)) return false;
       if (needle && !norm(r.person?.full_name ?? "").includes(needle)) return false;
       return true;
     });

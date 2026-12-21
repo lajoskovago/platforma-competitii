@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import type { Database } from "@/lib/database.types";
 import { APP_HOME } from "@/lib/brand";
+import { cityKey } from "@/lib/city";
 
 export type Region = Database["public"]["Enums"]["region"];
 export type Role = Database["public"]["Enums"]["user_role"];
@@ -181,14 +182,6 @@ export function canNominateRegion(user: CurrentUser, region: Region | null | und
   if (user.isMaster || isOrgAdmin(user, region)) return true;
   return region == null ? user.nominationRegions.length > 0 : user.nominationRegions.includes(region);
 }
-
-const cityKey = (c: string | null | undefined) =>
-  (c ?? "")
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .replace(/[-\s]+/g, " ")
-    .toLowerCase()
-    .trim();
 
 /** Mirrors public.can_nominate_position(): which kinds this user may nominate for a game. */
 export function nominationKinds(user: CurrentUser, region: Region | null | undefined, city: string | null | undefined) {

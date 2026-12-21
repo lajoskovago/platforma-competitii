@@ -11,6 +11,7 @@ import {
 import { addMinutes, hoursLabel, hoursOverlap } from "@/lib/hours";
 import { getNominations, sideName } from "@/lib/queries";
 import { createSupabaseServer } from "@/lib/supabase/server";
+import { sameCity, uniqueCities } from "@/lib/city";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 export const PLAN_MAX_DAYS = 31;
@@ -31,12 +32,6 @@ export function cleanPlanFilters(sp: Record<string, string | undefined>, isMaste
   return { de, pana, oras: sp.oras ?? "", regiune: isMaster ? (sp.regiune ?? "") : "", toate: sp.toate === "1" };
 }
 
-const norm = (s: string | null | undefined) =>
-  (s ?? "")
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .trim();
 
 export type PlanCell = { userId: string; status: "pending" | "accepted" | "rejected"; name: string };
 export type PlanGame = {
@@ -83,7 +78,7 @@ export async function getNominationPlan(user: CurrentUser, f: PlanFilters) {
   for (const g of games ?? []) {
     const region = regionOf.get(g.id) ?? (g.region as Region | null);
     if (f.regiune && region !== f.regiune) continue;
-    if (f.oras && norm(g.gym?.city) !== norm(f.oras)) continue;
+    if (f.oras && !sameCity(g.gym?.city, f.oras)) continue;
     if (!(await uses(region))) continue;
     const k = nominationKinds(user, region, g.gym?.city);
     const referees = k.referees && g.competition !== "international";
@@ -126,7 +121,7 @@ export async function getNominationPlan(user: CurrentUser, f: PlanFilters) {
     for (const og of dayGames ?? []) {
       if (og.id === g.id || isoToBucharest(og.starts_at).date !== date) continue;
       const sameGym = !!g.gym_id && og.gym_id === g.gym_id;
-      const otherCity = !!g.gym?.city && !!og.gym?.city && norm(og.gym.city) !== norm(g.gym.city);
+      const otherCity = !!g.gym?.city && !!og.gym?.city && !sameCity(og.gym.city, g.gym.city);
       const close = Math.abs(new Date(og.starts_at).getTime() - start) / 60000 < GAME_BLOCK_MINUTES;
       if (sameGym && !close) continue;
       for (const o of og.game_officials) {
@@ -188,9 +183,7 @@ export async function getNominationPlan(user: CurrentUser, f: PlanFilters) {
     referee: !!p.is_referee,
     table: !!p.is_table_official,
   }));
-  const cities = [...new Set((games ?? []).map((g) => g.gym?.city?.trim()).filter(Boolean) as string[])].sort((a, b) =>
-    a.localeCompare(b, "ro"),
-  );
+  const cities = uniqueCities((games ?? []).map((g) => g.gym?.city));
 
   return { blocks: [...blocks.values()], positions, people: plannedPeople, warnings, cities };
 }

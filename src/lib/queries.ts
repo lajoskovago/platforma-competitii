@@ -3,6 +3,7 @@ import { createSupabaseServer } from "@/lib/supabase/server";
 import type { Database } from "@/lib/database.types";
 import type { Region } from "@/lib/auth";
 import { bucharestToISO, upcomingCutoff } from "@/lib/format";
+import { sameCity, uniqueCities } from "@/lib/city";
 
 type Tables = Database["public"]["Tables"];
 export type Gym = Tables["gyms"]["Row"];
@@ -247,8 +248,8 @@ export async function listGames(opts: {
   if (opts.competition) q = q.eq("competition", opts.competition);
   if (opts.categoryCode) q = q.eq("category.code", opts.categoryCode);
   if (opts.city) {
-    const { data: gyms } = await supabase.from("gyms").select("id").ilike("city", opts.city.trim());
-    q = q.in("gym_id", (gyms ?? []).map((g) => g.id).concat(["00000000-0000-0000-0000-000000000000"]));
+    const { data: gyms } = await supabase.from("gyms").select("id, city");
+    q = q.in("gym_id", (gyms ?? []).filter((g) => sameCity(g.city, opts.city)).map((g) => g.id).concat(["00000000-0000-0000-0000-000000000000"]));
   }
   const DATE = /^\d{4}-\d{2}-\d{2}$/;
   if ((opts.from && DATE.test(opts.from)) || (opts.to && DATE.test(opts.to))) {
@@ -279,5 +280,5 @@ export function sideName(
 export async function getGymCities() {
   const supabase = await createSupabaseServer();
   const { data } = await supabase.from("gyms").select("city");
-  return [...new Set((data ?? []).map((g) => g.city.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ro"));
+  return uniqueCities((data ?? []).map((g) => g.city));
 }

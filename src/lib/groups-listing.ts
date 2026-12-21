@@ -1,5 +1,6 @@
 import "server-only";
 import { createSupabaseServer } from "@/lib/supabase/server";
+import { sameCity, uniqueCities } from "@/lib/city";
 
 export type GroupFilters = {
   status: string;
@@ -56,9 +57,7 @@ export async function getGroupsListing(f: GroupFilters) {
     return { ...g, host, teams };
   });
 
-  const cities = [...new Set((hosts ?? []).map((h) => h.gym?.city?.trim()).filter(Boolean) as string[])].sort((a, b) =>
-    a.localeCompare(b, "ro"),
-  );
+  const cities = uniqueCities((hosts ?? []).map((h) => h.gym?.city));
 
   const needle = norm(f.q);
   const de = DATE.test(f.de) ? f.de : "";
@@ -69,7 +68,7 @@ export async function getGroupsListing(f: GroupFilters) {
     if (f.categorie && g.category_code !== f.categorie) return false;
     if (f.turneu && g.tournament_name !== f.turneu) return false;
     if (f.regiune === "mixt" ? g.region !== null : f.regiune && g.region !== f.regiune) return false;
-    if (f.oras && norm(g.host?.gym?.city) !== norm(f.oras)) return false;
+    if (f.oras && !sameCity(g.host?.gym?.city, f.oras)) return false;
     if (de || pana) {
       if (!g.host) return false;
       if (de && (g.host.end_date ?? g.host.start_date) < de) return false;

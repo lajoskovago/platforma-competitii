@@ -2,6 +2,7 @@ import "server-only";
 import type { CurrentUser } from "@/lib/auth";
 import { bucharestToISO, isoToBucharest } from "@/lib/format";
 import { createSupabaseAdmin } from "@/lib/supabase/server";
+import { sameCity } from "@/lib/city";
 
 export const BUCKETS = [
   { key: "youth_regional", label: "Tineret regional", short: "Tin. reg." },
@@ -98,7 +99,7 @@ export async function getActivityReport(user: CurrentUser, f: ReportFilters) {
   const visible = (people ?? []).filter(
     (p) =>
       (!regionFilter || p.region === regionFilter) &&
-      (!f.oras || norm(p.city) === norm(f.oras)) &&
+      (!f.oras || sameCity(p.city, f.oras)) &&
       (!needle || norm(p.full_name).includes(needle)),
   );
   const cities = [

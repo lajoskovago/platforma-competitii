@@ -5,6 +5,7 @@ import { inputClass } from "@/components/ui";
 import { upcomingCutoff } from "@/lib/format";
 import { getLiveScores, type PublicGame } from "@/lib/public-site";
 import { createSupabasePublic } from "@/lib/supabase/public";
+import { uniqueCities } from "@/lib/city";
 
 export const metadata = {
   title: `Program și rezultate`,
@@ -51,7 +52,7 @@ export default async function ProgramPage({ searchParams }: PageProps<"/program"
   const categories = [...new Map(options.map((o) => [`${o.category_scope}:${o.category_code}`, o] as const)).values()].sort(
     (a, b) => (a.category_sort ?? 0) - (b.category_sort ?? 0),
   );
-  const cities = [...new Set(options.map((o) => o.gym_city).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, "ro"));
+  const cities = uniqueCities(options.map((o) => o.gym_city));
   const anyFilter = !!(tip || cat || club || oras);
 
   const tabHref = (v: string) => {

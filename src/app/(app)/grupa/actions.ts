@@ -11,6 +11,7 @@ import { dbError, str, type ActionState } from "@/lib/action-state";
 import { bucharestToISO } from "@/lib/format";
 import { notifyGroup } from "@/lib/notify";
 import { notifyGameChanges, prepareGameCancellation, snapshotGames } from "@/lib/push";
+import { sameCity } from "@/lib/city";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_RE = /^\d{2}:\d{2}$/;
@@ -25,12 +26,8 @@ async function resolveGym(fd: FormData, userId: string): Promise<{ id?: string; 
   if (!name || !city) return { error: "Alegeți o sală din listă sau completați numele și orașul sălii noi." };
 
   const supabase = await createSupabaseServer();
-  const { data: existing } = await supabase
-    .from("gyms")
-    .select("id")
-    .ilike("name", name)
-    .ilike("city", city)
-    .maybeSingle();
+  const { data: sameName } = await supabase.from("gyms").select("id, city").ilike("name", name);
+  const existing = (sameName ?? []).find((g) => sameCity(g.city, city));
   if (existing) return { id: existing.id };
 
   const { data, error } = await supabase

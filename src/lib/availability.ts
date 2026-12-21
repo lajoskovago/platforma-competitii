@@ -2,6 +2,7 @@ import "server-only";
 import { GAME_BLOCK_MINUTES, bucharestToISO, isoToBucharest } from "@/lib/format";
 import { addMinutes, hoursLabel, hoursOverlap } from "@/lib/hours";
 import { createSupabaseServer } from "@/lib/supabase/server";
+import { sameCity, uniqueCities } from "@/lib/city";
 
 export type AvailabilityKind = "toti" | "masa" | "arbitri";
 export type AvailabilityFilters = {
@@ -22,12 +23,6 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^\d{2}:\d{2}$/;
 export const MAX_DAYS = 31;
 
-const norm = (s: string | null | undefined) =>
-  (s ?? "")
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .trim();
 
 export function cleanAvailabilityFilters(sp: Record<string, string | undefined>, isMaster: boolean): AvailabilityFilters {
   const today = isoToBucharest(new Date().toISOString()).date;
@@ -93,19 +88,14 @@ export async function getAvailability(f: AvailabilityFilters, myRegion: string |
       .lte("starts_at", bucharestToISO(f.pana, "23:59")),
   ]);
 
-  const cities = [
-    ...new Set(
-      (people ?? [])
-        .filter((p) => p.is_table_official && (!region || p.region === region))
-        .map((p) => p.city?.trim())
-        .filter(Boolean) as string[],
-    ),
-  ].sort((a, b) => a.localeCompare(b, "ro"));
+  const cities = uniqueCities(
+    (people ?? []).filter((p) => p.is_table_official && (!region || p.region === region)).map((p) => p.city),
+  );
 
   // table officials of the city (or all, if no city chosen) and referees of the whole region
   const pool = (people ?? []).filter((p) => {
     if (region && p.region !== region) return false;
-    const asTable = f.tip !== "arbitri" && p.is_table_official && (!f.oras || norm(p.city) === norm(f.oras));
+    const asTable = f.tip !== "arbitri" && p.is_table_official && (!f.oras || sameCity(p.city, f.oras));
     const asReferee = f.tip !== "masa" && p.is_referee;
     return asTable || asReferee;
   });

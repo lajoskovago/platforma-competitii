@@ -1,18 +1,13 @@
 import "server-only";
 import type { CurrentUser } from "@/lib/auth";
 import { createSupabaseAdmin } from "@/lib/supabase/server";
+import { sameCity } from "@/lib/city";
 
 /** Only games played in this city are settled here (gym city, diacritics-insensitive). */
 export const DECONT_CITY = "Oradea";
 /** The only region whose people see Decont (besides the platform owner). */
 export const DECONT_REGION = "SR5";
 
-const norm = (s: string | null | undefined) =>
-  (s ?? "")
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .trim();
 
 /** who pays the game's fee: one team all of it, or split in half */
 export type Payer = "home" | "away" | "both";
@@ -93,7 +88,7 @@ export async function getDecont() {
     .in("competition", ["regional", "national", "international"])
     .lt("starts_at", now)
     .order("starts_at", { ascending: false });
-  const games = (gamesRaw ?? []).filter((g) => norm(g.gym?.city) === norm(DECONT_CITY));
+  const games = (gamesRaw ?? []).filter((g) => sameCity(g.gym?.city, DECONT_CITY));
   const gameIds = games.map((g) => g.id);
   const none = ["00000000-0000-0000-0000-000000000000"];
 
@@ -223,6 +218,6 @@ export function decontAccess(user: CurrentUser): "all" | "own" | null {
   // Decont is only used in SR5 (games in Oradea); SR6 nominates in the app but does not use it
   if (!user.regionNominations || user.region !== DECONT_REGION) return null;
   if (user.isAdmin || user.canNominate) return "all";
-  if (user.isOfficial && norm(user.city) === norm(DECONT_CITY)) return "own";
+  if (user.isOfficial && sameCity(user.city, DECONT_CITY)) return "own";
   return null;
 }
