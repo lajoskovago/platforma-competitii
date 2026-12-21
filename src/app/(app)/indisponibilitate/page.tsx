@@ -43,7 +43,10 @@ export default async function UnavailabilityPage() {
               <input name="end_time" type="time" className={inputClass} />
             </Field>
           </div>
-          <p className="-mt-2 text-xs text-slate-500">Orele se pot completa doar când este o singură zi.</p>
+          <p className="-mt-2 text-xs text-slate-500">
+            Fără ore = toată ziua. Cu ore = doar în acel interval, în fiecare zi din perioadă (ex. sâmbătă–duminică,
+            10:00–15:00).
+          </p>
           <Field label="Observații (opțional)">
             <input name="note" placeholder="ex. examen, deplasare" className={inputClass} />
           </Field>
@@ -62,6 +65,7 @@ export default async function UnavailabilityPage() {
                 <div className="font-medium capitalize">{formatDateRange(u.start_date, u.end_date)}</div>
                 {(u.start_time || u.end_time) && (
                   <div className="text-slate-600">
+                    {u.end_date !== u.start_date && "zilnic "}
                     {u.start_time?.slice(0, 5) ?? "00:00"} – {u.end_time?.slice(0, 5) ?? "24:00"}
                   </div>
                 )}

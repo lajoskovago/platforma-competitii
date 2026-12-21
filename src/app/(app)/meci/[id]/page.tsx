@@ -28,6 +28,7 @@ import { createSupabaseServer } from "@/lib/supabase/server";
 import { saveResult } from "../../grupa/actions";
 import { openGameSheet } from "../../../foaie/actions";
 import { respondNomination, saveNominations, setGameStream } from "../actions";
+import { addMinutes, hoursLabel, hoursOverlap } from "@/lib/hours";
 import { streamSite } from "@/lib/stream";
 import { APP_HOME } from "@/lib/brand";
 import { formatDay, frbLicenceStatus, fullName, medicalStatus, sortByJersey } from "@/lib/players";
@@ -177,8 +178,8 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
 
       {(user.isAdmin || asOfficial) && !international && <CoachDocsSection g={g} />}
 
-      {/* Officials */}
-      {international ? (
+      {/* Officials: only for admins and officials (coaches and clubs do not see nominations) */}
+      {!(user.isAdmin || user.isOfficial || user.canNominate || canNominate) ? null : international ? (
         <>
           <SectionTitle>Oficiali de masă</SectionTitle>
           <p className="-mt-1 mb-2 text-sm text-slate-500">Arbitrii sunt delegați de FIBA; aici se nominalizează doar oficialii de masă.</p>
@@ -335,8 +336,9 @@ async function NominationEditor({ g, referees, table }: { g: G; referees: boolea
     const warnings: string[] = [];
     const notes: string[] = [];
     for (const u of (unavailable ?? []).filter((x) => x.user_id === uid)) {
-      const inHours = !u.start_time || (time >= u.start_time.slice(0, 5) && (!u.end_time || time < u.end_time.slice(0, 5)));
-      if (inHours) warnings.push(`indisponibil${u.note ? `: ${u.note}` : ""}`);
+      // the game (start + GAME_BLOCK_MINUTES) overlaps the unavailable hours of that day
+      if (hoursOverlap(u.start_time, u.end_time, time, addMinutes(time, GAME_BLOCK_MINUTES)))
+        warnings.push(`indisponibil ${hoursLabel(u.start_time, u.end_time)}${u.note ? `: ${u.note}` : ""}`);
     }
     const thisStart = new Date(g.starts_at).getTime();
     for (const og of sameDay ?? []) {

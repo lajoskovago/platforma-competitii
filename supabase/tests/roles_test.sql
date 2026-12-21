@@ -172,11 +172,11 @@ set local role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c2');
 -- club admin sees nothing yet: referee_1 is pending, scorer was refused
 select pg_temp.check((select count(*) from game_officials where game_id=(select v from ids where k='ng'))=0, 'club admin does not see pending / refused nominations');
--- referee confirms -> now visible to the club admin, the refusal stays hidden
+-- referee confirms -> still not visible to the club admin (nominations are for admins and officials)
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f5');
 select respond_to_nomination((select id from game_officials where game_id=(select v from ids where k='ng') and position='referee_1'),'accepted');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c2');
-select pg_temp.check((select count(*) from game_officials where game_id=(select v from ids where k='ng'))=1, 'club admin sees the accepted nomination');
+select pg_temp.check((select count(*) from game_officials where game_id=(select v from ids where k='ng'))=0, 'club admin does not see accepted nominations');
 select pg_temp.check((select count(*) from game_officials where game_id=(select v from ids where k='ng') and status='rejected')=0, 'refusal hidden from club admin');
 -- the regional admin of the game still sees everything
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a6');
@@ -188,7 +188,9 @@ select pg_temp.check((select count(*) from profiles where id='00000000-0000-0000
 -- ---------------- unavailability
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000f5');
 insert into official_unavailability (start_date, end_date, start_time, end_time, note) values ('2026-12-05','2026-12-05','14:00','20:00','Examen');
-select pg_temp.expect_fail($q$insert into official_unavailability (start_date, end_date, start_time) values ('2026-12-05','2026-12-07','10:00')$q$, 'hours on multi-day');
+-- hours on several days: the same hours each day (allowed since 2026-12-21)
+insert into official_unavailability (start_date, end_date, start_time, end_time) values ('2026-12-05','2026-12-07','10:00','15:00');
+delete from official_unavailability where start_date = '2026-12-05' and end_date = '2026-12-07';
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000c1');
 select pg_temp.check((select count(*) from official_unavailability)=0, 'coach cannot see unavailability');
 select pg_temp.expect_fail($q$insert into official_unavailability (start_date, end_date) values ('2026-12-05','2026-12-05')$q$, 'coach adds unavailability');

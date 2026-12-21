@@ -50,7 +50,9 @@ export async function GET(request: NextRequest) {
       [p?.is_referee && "Arbitru", p?.is_table_official && "Oficial de masă"].filter(Boolean).join(", ") || "—",
       [p?.city, p?.region].filter(Boolean).join(" · ") || "—",
       r.end_date !== r.start_date ? `${formatDate(r.start_date)} – ${formatDate(r.end_date)}` : formatDate(r.start_date),
-      r.start_time || r.end_time ? `${r.start_time?.slice(0, 5) ?? "00:00"}–${r.end_time?.slice(0, 5) ?? "24:00"}` : "Toată ziua",
+      r.start_time || r.end_time
+        ? `${r.end_date !== r.start_date ? "zilnic " : ""}${r.start_time?.slice(0, 5) ?? "00:00"}–${r.end_time?.slice(0, 5) ?? "24:00"}`
+        : "Toată ziua",
       r.note ?? "",
     ]);
   }

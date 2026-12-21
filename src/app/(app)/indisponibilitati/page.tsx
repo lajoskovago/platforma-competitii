@@ -131,7 +131,8 @@ export default async function AllUnavailabilityPage({ searchParams }: PageProps<
                         {(r.start_time || r.end_time) && (
                           <span className="normal-case">
                             {" "}
-                            · {r.start_time?.slice(0, 5) ?? "00:00"}–{r.end_time?.slice(0, 5) ?? "24:00"}
+                            · {r.end_date !== r.start_date && "zilnic "}
+                            {r.start_time?.slice(0, 5) ?? "00:00"}–{r.end_time?.slice(0, 5) ?? "24:00"}
                           </span>
                         )}
                       </div>
