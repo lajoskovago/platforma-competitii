@@ -24,8 +24,10 @@ export type CurrentUser = {
   isRegionalAdmin: boolean;
   /** owner, organiser admin or competition manager */
   isAdmin: boolean;
-  /** the user's roles per organiser (SR5, SR6, NAT…) */
+  /** the user's roles per organiser (SR5, SR6, NAT…); custom championships are not included */
   orgRoles: OrganiserRoleRow[];
+  /** custom championships (outside organisers) this user runs: organiser admin or competition manager */
+  customOrganisers: string[];
   /** regions where the user is organiser admin or competition manager */
   adminRegions: Region[];
   /** regions where the user nominates (nominations roles) */
@@ -87,9 +89,19 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     supabase.from("club_managers").select("club_id").eq("user_id", auth.user.id),
     supabase.rpc("my_team_ids"),
     supabase.from("club_marketers").select("club_id").eq("user_id", auth.user.id),
-    supabase.from("organiser_roles").select("id, organiser, role, city").eq("user_id", auth.user.id),
+    supabase.from("organiser_roles").select("id, organiser, role, city, org:organisers(kind)").eq("user_id", auth.user.id),
   ]);
-  const orgRoles = (roleRows ?? []) as OrganiserRoleRow[];
+  // roles in custom championships never count for SR5/SR6/national rights
+  const orgRoles: OrganiserRoleRow[] = (roleRows ?? [])
+    .filter((r) => r.org?.kind !== "custom")
+    .map(({ id, organiser, role, city }) => ({ id, organiser, role, city }));
+  const customOrganisers = [
+    ...new Set(
+      (roleRows ?? [])
+        .filter((r) => r.org?.kind === "custom" && (r.role === "organiser_admin" || r.role === "competition_manager"))
+        .map((r) => r.organiser),
+    ),
+  ];
   const isRegion = (o: string): o is Region => o === "SR5" || o === "SR6";
   const regionsWith = (roles: OrganiserRole[]) => [
     ...new Set(orgRoles.filter((r) => roles.includes(r.role) && isRegion(r.organiser)).map((r) => r.organiser as Region)),
@@ -120,6 +132,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     isRegionalAdmin: !isMaster && anyAdminRole,
     isAdmin: isMaster || anyAdminRole,
     orgRoles,
+    customOrganisers,
     adminRegions,
     nominationRegions,
     canManageUsers: isMaster || orgRoles.some((r) => r.role === "organiser_admin"),

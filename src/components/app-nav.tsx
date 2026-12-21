@@ -4,11 +4,12 @@ import { FeedbackButton } from "@/components/feedback-button";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, Building2, CalendarCheck2, CalendarDays, CalendarOff, CalendarX2, CircleUser, ClipboardCheck, ClipboardList, Globe, GraduationCap, Handshake, IdCard, LayoutGrid, LogOut, Mail, Menu, MessageSquarePlus, Newspaper, PartyPopper, Shirt, TrendingUp, Trophy, UserCog, Users, Wallet, X, type LucideIcon } from "lucide-react";
+import { BarChart3, Building2, CalendarCheck2, CalendarDays, CalendarOff, CalendarX2, CircleUser, ClipboardCheck, ClipboardList, Globe, GraduationCap, Handshake, IdCard, LayoutGrid, LogOut, Mail, Medal, Menu, MessageSquarePlus, Newspaper, PartyPopper, Shirt, TrendingUp, Trophy, UserCog, Users, Wallet, X, type LucideIcon } from "lucide-react";
 
 const ICONS = {
   calendar: CalendarDays,
   trophy: Trophy,
+  medal: Medal,
   handshake: Handshake,
   globe: Globe,
   grid: LayoutGrid,

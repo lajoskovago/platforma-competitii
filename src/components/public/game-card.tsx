@@ -8,10 +8,13 @@ import { TeamMark } from "./team-mark";
 /** "Turneul 2 · Grupa C" (mixed lists only; inside one championship the group is shown around the list). */
 function stage(g: PublicGame, showCategory: boolean) {
   if (!showCategory || !g.group_name) return null;
+  // leagues and playoffs of outside organisers have one internal group ("Clasament", "Meciuri"): not worth showing
+  if (g.competition === "custom") return g.group_name.startsWith("Grupa") ? g.group_name : null;
   return [g.tournament_name, publicGroupName(g.group_name)].filter(Boolean).join(" · ");
 }
 
 function categoryHref(g: PublicGame) {
+  if (g.competition === "custom" && g.organiser_slug && g.competition_slug) return `/c/${g.organiser_slug}/${g.competition_slug}`;
   if (g.competition === "international") return "/program?tip=international";
   return g.category_scope === "national" ? `/campionatul-national?cat=${g.category_code}` : `/campionat/${g.category_code}`;
 }
@@ -36,6 +39,7 @@ export function GameCard({
   const awayWon = score ? score.away > score.home : false;
   const national = g.category_scope === "national";
   const international = g.competition === "international";
+  const custom = g.competition === "custom";
 
   return (
     <article
@@ -54,7 +58,13 @@ export function GameCard({
                   international ? "bg-brand-900 text-white" : national ? "bg-slate-200 text-slate-800" : "bg-brand-100 text-brand-800"
                 }`}
               >
-                {international ? `🌍 Internațional · ${g.category_code}` : national ? g.category_name : g.category_code}
+                {international
+                  ? `🌍 Internațional · ${g.category_code}`
+                  : custom
+                    ? g.competition_name
+                    : national
+                      ? g.category_name
+                      : g.category_code}
               </span>
             )}
             {stage(g, showCategory) && <span className="truncate">{stage(g, showCategory)}</span>}

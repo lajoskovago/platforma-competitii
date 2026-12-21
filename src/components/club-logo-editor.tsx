@@ -3,31 +3,10 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { removeClubLogo, uploadClubLogo } from "@/app/(app)/club/logo-actions";
+import { shrinkImage } from "@/lib/shrink-image";
 
 const MAX_SIDE = 256;
-
-/** Fit the logo in 256×256, keep transparency (WebP, PNG as fallback). */
-async function shrinkLogo(file: File): Promise<File> {
-  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("canvas");
-  ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  const toBlob = (type: string) => new Promise<Blob | null>((r) => canvas.toBlob(r, type, 0.9));
-  let blob = await toBlob("image/webp");
-  let ext = "webp";
-  if (!blob || blob.type !== "image/webp") {
-    blob = await toBlob("image/png");
-    ext = "png";
-  }
-  if (!blob) throw new Error("blob");
-  return new File([blob], `logo.${ext}`, { type: blob.type, lastModified: Date.now() });
-}
+const shrinkLogo = (file: File) => shrinkImage(file, MAX_SIDE, MAX_SIDE, "logo");
 
 /** Upload / replace / remove a club's logo, with a preview of how it looks on the site. */
 export function ClubLogoEditor({ clubId, clubName, logoUrl }: { clubId: string; clubName: string; logoUrl: string | null }) {

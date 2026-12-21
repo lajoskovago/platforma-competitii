@@ -7,6 +7,7 @@ import { supabaseUrl } from "@/lib/supabase/url";
 const PUBLIC_PATHS = [
   "/",
   "/campionat",
+  "/c",
   "/regional",
   "/campionatul-national",
   "/program",

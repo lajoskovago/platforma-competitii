@@ -18,7 +18,7 @@ const FILTERS = ["tip", "cat", "club", "oras"] as const;
 export default async function ProgramPage({ searchParams }: PageProps<"/program">) {
   const sp = (await searchParams) as Record<string, string | undefined>;
   const view = sp.vedere === "rezultate" ? "rezultate" : "program";
-  const tip = sp.tip === "regional" || sp.tip === "national" || sp.tip === "international" ? sp.tip : "";
+  const tip = sp.tip === "regional" || sp.tip === "national" || sp.tip === "international" || sp.tip === "custom" ? sp.tip : "";
   const cat = sp.cat ?? ""; // "regional:U12M" / "national:U16M"
   const club = sp.club ?? "";
   const oras = sp.oras ?? "";
@@ -33,7 +33,9 @@ export default async function ProgramPage({ searchParams }: PageProps<"/program"
     if (tip) q = q.eq("competition", tip);
     if (cat.includes(":")) {
       const [scope, code] = cat.split(":");
-      q = q.eq("category_scope", scope === "national" ? "national" : "regional").eq("category_code", code);
+      q = q
+        .eq("category_scope", scope === "national" ? "national" : scope === "custom" ? "custom" : "regional")
+        .eq("category_code", code);
     }
     if (club) q = q.or(`home_club_id.eq.${club},away_club_id.eq.${club}`);
     if (oras) q = q.eq("gym_city", oras);
@@ -66,7 +68,7 @@ export default async function ProgramPage({ searchParams }: PageProps<"/program"
   return (
     <>
       <h1 className="font-display text-4xl leading-none font-extrabold tracking-wide text-brand-900 uppercase sm:text-5xl">Program și rezultate</h1>
-      <p className="mt-1 text-sm text-slate-500">Toate meciurile din campionatele regionale, din Campionatul Național și meciurile internaționale.</p>
+      <p className="mt-1 text-sm text-slate-500">Toate meciurile din campionatele regionale, din Campionatul Național, din ligile locale și meciurile internaționale.</p>
 
       <div className="mt-5">
         <LinkTabs
@@ -86,12 +88,13 @@ export default async function ProgramPage({ searchParams }: PageProps<"/program"
             <option value="regional">Campionate regionale</option>
             <option value="national">Campionatul Național</option>
             <option value="international">Meciuri internaționale</option>
+            <option value="custom">Ligi locale</option>
           </select>
           <select name="cat" defaultValue={cat} aria-label="Categoria" className={inputClass}>
             <option value="">Toate categoriile</option>
             {categories.map((c) => (
               <option key={`${c.category_scope}:${c.category_code}`} value={`${c.category_scope}:${c.category_code}`}>
-                {c.category_scope === "national" ? "Național" : "Regional"} · {c.category_name}
+                {c.category_scope === "national" ? "Național" : c.category_scope === "custom" ? "Ligă" : "Regional"} · {c.category_name}
               </option>
             ))}
           </select>

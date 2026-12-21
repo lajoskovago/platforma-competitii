@@ -7,11 +7,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = await siteOrigin();
   const supabase = createSupabasePublic();
   const since = new Date(new Date().getTime() - 400 * 86_400_000).toISOString();
-  const [{ data: categories }, { data: teams }, { data: news }, { data: games }] = await Promise.all([
-    supabase.from("public_categories").select("category_code"),
+  const [{ data: categories }, { data: teams }, { data: news }, { data: games }, { data: organisers }, { data: comps }] = await Promise.all([
+    supabase.from("public_categories").select("category_code").neq("category_scope", "custom"),
     supabase.from("public_teams").select("team_id"),
     supabase.from("news").select("slug, updated_at").order("published_at", { ascending: false }).limit(1000),
     supabase.from("public_games").select("id, starts_at, is_done").gte("starts_at", since).order("starts_at").limit(10000),
+    supabase.from("public_organisers").select("slug"),
+    supabase.from("public_competitions").select("organiser_slug, slug"),
   ]);
 
   const now = new Date();
@@ -36,6 +38,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...[...new Set((categories ?? []).map((c) => c.category_code))].map((code) =>
       page(`/campionat/${encodeURIComponent(code)}`, "daily", 0.8),
     ),
+    ...(organisers ?? []).map((o) => page(`/c/${o.slug}`, "weekly", 0.6)),
+    ...(comps ?? []).map((c) => page(`/c/${c.organiser_slug}/${c.slug}`, "daily", 0.7)),
     ...(teams ?? []).map((t) => page(`/echipa/${t.team_id}`, "daily", 0.6)),
     ...(news ?? []).map((n) => ({
       url: `${origin}/stiri/${n.slug}`,

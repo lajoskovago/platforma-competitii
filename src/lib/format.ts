@@ -119,12 +119,13 @@ export const PROPOSAL_STATUS: Record<string, { label: string; tone: Tone }> = {
 
 export type Tone = "gray" | "amber" | "red" | "blue" | "green";
 
-export type Competition = "regional" | "national" | "friendly" | "international";
+export type Competition = "regional" | "national" | "friendly" | "international" | "custom";
 export const COMPETITION_LABEL: Record<Competition, { short: string; long: string; tone: Tone; path: string }> = {
   regional: { short: "Regional", long: "Campionat regional", tone: "gray", path: "/echipe" },
   national: { short: "Național", long: "Campionatul Național", tone: "blue", path: "/national" },
   friendly: { short: "Amical", long: "Meci amical", tone: "green", path: "/amicale" },
   international: { short: "Internațional", long: "Meci internațional", tone: "amber", path: "/internationale" },
+  custom: { short: "Campionat", long: "Campionat", tone: "blue", path: "/organizator" },
 };
 
 export const REFEREE_POSITIONS = ["referee_1", "referee_2", "referee_3"] as const;

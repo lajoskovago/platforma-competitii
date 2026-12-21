@@ -7,7 +7,14 @@ import { AutoRefresh } from "@/components/public/auto-refresh";
 import { GamesTeaser } from "@/components/public/games-teaser";
 import { TeamMark } from "@/components/public/team-mark";
 import { formatTime, mapsLink } from "@/lib/format";
-import { gameScore, longDay, periodLabel, publicGroupName, streamOnAir, type PublicGame } from "@/lib/public-site";
+import {
+  gameScore,
+  longDay,
+  periodLabel,
+  publicGroupName,
+  streamOnAir,
+  type PublicGame,
+} from "@/lib/public-site";
 import { streamSite, youtubeEmbedUrl } from "@/lib/stream";
 import { createSupabasePublic, LIVE_TTL } from "@/lib/supabase/public";
 import { siteOrigin } from "@/lib/site-url";
@@ -20,7 +27,15 @@ type Live = {
   home_fouls: number;
   away_fouls: number;
   quarters: { period: number; home: number; away: number }[];
-  feed: { period: number; side: "home" | "away"; kind: "score" | "timeout"; points: number | null; at: string; nr: string | null; name: string | null }[];
+  feed: {
+    period: number;
+    side: "home" | "away";
+    kind: "score" | "timeout";
+    points: number | null;
+    at: string;
+    nr: string | null;
+    name: string | null;
+  }[];
   players?: BoxPlayer[];
 };
 
@@ -50,7 +65,9 @@ async function load(id: string) {
   return { g: g as PublicGame, live: (live as Live | null) ?? null };
 }
 
-export async function generateMetadata({ params }: PageProps<"/joc/[id]">): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: PageProps<"/joc/[id]">): Promise<Metadata> {
   const data = await load((await params).id);
   if (!data) return { title: `Meci` };
   const { g, live } = data;
@@ -65,7 +82,9 @@ export async function generateMetadata({ params }: PageProps<"/joc/[id]">): Prom
       : `${home} – ${away}`;
   const when = `${longDay(g.starts_at)}, ${formatTime(g.starts_at)}`;
   const description = [
-    [g.category_code, g.tournament_name, publicGroupName(g.group_name)].filter(Boolean).join(" · "),
+    [g.category_code, g.tournament_name, publicGroupName(g.group_name)]
+      .filter(Boolean)
+      .join(" · "),
     final ? `Final · ${when}` : playing ? "Scor live" : when,
     [g.gym_name, g.gym_city].filter(Boolean).join(", "),
   ]
@@ -78,13 +97,28 @@ export async function generateMetadata({ params }: PageProps<"/joc/[id]">): Prom
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { type: "website", url, siteName: "FiveCourt", locale: "ro_RO", title, description, images: [{ url: image, width: 1200, height: 630 }] },
-    twitter: { card: "summary_large_image", title, description, images: [image] },
+    openGraph: {
+      type: "website",
+      url,
+      siteName: "FiveCourt",
+      locale: "ro_RO",
+      title,
+      description,
+      images: [{ url: image, width: 1200, height: 630 }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [image],
+    },
   };
 }
 
 /** Public page of one game: live score from the digital scoresheet, quarters and the latest baskets. */
-export default async function PublicGamePage({ params }: PageProps<"/joc/[id]">) {
+export default async function PublicGamePage({
+  params,
+}: PageProps<"/joc/[id]">) {
   const data = await load((await params).id);
   if (!data) notFound();
   const { g, live } = data;
@@ -94,10 +128,16 @@ export default async function PublicGamePage({ params }: PageProps<"/joc/[id]">)
   const onAir = !playing && streamOnAir(g, Date.now());
   const liveNow = playing || onAir;
   const final = gameScore(g);
-  const score = playing || (live && !final) ? { home: live!.home, away: live!.away } : final;
+  const score =
+    playing || (live && !final)
+      ? { home: live!.home, away: live!.away }
+      : final;
   const national = g.category_scope === "national";
   const international = g.competition === "international";
-  const stage = [g.tournament_name, publicGroupName(g.group_name), g.label].filter(Boolean).join(" · ");
+  const custom = g.competition === "custom" && !!g.organiser_slug;
+  const stage = [g.tournament_name, publicGroupName(g.group_name), g.label]
+    .filter(Boolean)
+    .join(" · ");
   const homeWon = !playing && score ? score.home > score.away : false;
   const awayWon = !playing && score ? score.away > score.home : false;
 
@@ -106,15 +146,24 @@ export default async function PublicGamePage({ params }: PageProps<"/joc/[id]">)
       {playing && <AutoRefresh seconds={5} />}
       <Link
         href={
-          international
-            ? "/program?tip=international"
-            : national
-              ? `/campionatul-national?cat=${g.category_code}`
-              : `/campionat/${g.category_code}`
+          custom
+            ? `/c/${g.organiser_slug}/${g.competition_slug}`
+            : international
+              ? "/program?tip=international"
+              : national
+                ? `/campionatul-national?cat=${g.category_code}`
+                : `/campionat/${g.category_code}`
         }
         className="mb-3 inline-block py-1 text-sm text-slate-500"
       >
-        ← {international ? "Meciuri internaționale" : national ? g.category_name : g.category_code}
+        ←{" "}
+        {custom
+          ? g.competition_name
+          : international
+            ? "Meciuri internaționale"
+            : national
+              ? g.category_name
+              : g.category_code}
       </Link>
 
       {/* Match Center header: white surface, navy ink, Court Orange accent bar while live */}
@@ -123,23 +172,40 @@ export default async function PublicGamePage({ params }: PageProps<"/joc/[id]">)
           liveNow ? "border-court-orange" : "border-subtle"
         }`}
       >
-        {liveNow && <div aria-hidden className="absolute inset-x-0 top-0 h-1.5 bg-court-orange" />}
+        {liveNow && (
+          <div
+            aria-hidden
+            className="absolute inset-x-0 top-0 h-1.5 bg-court-orange"
+          />
+        )}
         <CourtLines className="pointer-events-none absolute inset-0 h-full w-full opacity-60" />
         <div className="relative flex items-center justify-between gap-2 text-xs text-muted">
           <span className="truncate">
             <span className="mr-1.5 rounded bg-navy px-1.5 py-0.5 font-bold text-white">
-              {international ? `🌍 ${g.category_code}` : national ? g.category_name : g.category_code}
+              {custom
+                ? g.competition_name
+                : international
+                  ? `🌍 ${g.category_code}`
+                  : national
+                    ? g.category_name
+                    : g.category_code}
             </span>
             {stage}
           </span>
           {playing ? (
             <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-court-orange-strong px-2 py-0.5 font-bold text-white uppercase">
-              <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
+              <span
+                aria-hidden
+                className="h-1.5 w-1.5 animate-pulse rounded-full bg-white"
+              />
               Live · {periodLabel(live!.period)}
             </span>
           ) : onAir ? (
             <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-court-orange-strong px-2 py-0.5 font-bold text-white uppercase">
-              <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
+              <span
+                aria-hidden
+                className="h-1.5 w-1.5 animate-pulse rounded-full bg-white"
+              />
               Live acum
             </span>
           ) : score ? (
@@ -158,9 +224,13 @@ export default async function PublicGamePage({ params }: PageProps<"/joc/[id]">)
           <div className="text-center font-display text-5xl font-extrabold tracking-tight text-navy tabular-nums sm:text-6xl">
             {score ? (
               <>
-                <span className={awayWon ? "text-slate-400" : ""}>{score.home}</span>
+                <span className={awayWon ? "text-slate-400" : ""}>
+                  {score.home}
+                </span>
                 <span className="mx-1 text-slate-300">–</span>
-                <span className={homeWon ? "text-slate-400" : ""}>{score.away}</span>
+                <span className={homeWon ? "text-slate-400" : ""}>
+                  {score.away}
+                </span>
               </>
             ) : (
               <span className="text-3xl text-slate-400">vs</span>
@@ -171,7 +241,8 @@ export default async function PublicGamePage({ params }: PageProps<"/joc/[id]">)
 
         {playing && (
           <p className="relative mt-3 text-center text-xs text-muted">
-            Greșeli de echipă în {periodLabel(live!.period)}: {live!.home_fouls} – {live!.away_fouls} · se actualizează automat
+            Greșeli de echipă în {periodLabel(live!.period)}: {live!.home_fouls}{" "}
+            – {live!.away_fouls} · se actualizează automat
           </p>
         )}
       </section>
@@ -182,7 +253,12 @@ export default async function PublicGamePage({ params }: PageProps<"/joc/[id]">)
         </span>
         {g.gym_name && (
           <a
-            href={mapsLink({ name: g.gym_name, city: g.gym_city ?? "", address: g.gym_address, maps_url: g.gym_maps_url })}
+            href={mapsLink({
+              name: g.gym_name,
+              city: g.gym_city ?? "",
+              address: g.gym_address,
+              maps_url: g.gym_maps_url,
+            })}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1 hover:text-slate-900"
@@ -193,11 +269,15 @@ export default async function PublicGamePage({ params }: PageProps<"/joc/[id]">)
         )}
       </div>
 
-      {g.stream_url && <Stream url={g.stream_url} playing={playing} done={!!g.is_done} />}
+      {g.stream_url && (
+        <Stream url={g.stream_url} playing={playing} done={!!g.is_done} />
+      )}
 
       {live && live.quarters.length > 0 && (
         <section className="mt-5">
-          <h2 className="mb-2 font-display text-xl font-bold tracking-wide text-brand-900 uppercase">Scor pe sferturi</h2>
+          <h2 className="mb-2 font-display text-xl font-bold tracking-wide text-brand-900 uppercase">
+            Scor pe sferturi
+          </h2>
           <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
             <table className="w-full text-center text-sm tabular-nums">
               <thead className="bg-slate-50 text-xs text-slate-500">
@@ -214,13 +294,17 @@ export default async function PublicGamePage({ params }: PageProps<"/joc/[id]">)
               <tbody>
                 {(["home", "away"] as const).map((side) => (
                   <tr key={side} className="border-t border-slate-100">
-                    <td className="max-w-40 truncate px-3 py-2 text-left font-medium">{side === "home" ? g.home_name : g.away_name}</td>
+                    <td className="max-w-40 truncate px-3 py-2 text-left font-medium">
+                      {side === "home" ? g.home_name : g.away_name}
+                    </td>
                     {live.quarters.map((q) => (
                       <td key={q.period} className="px-2 py-2">
                         {q[side]}
                       </td>
                     ))}
-                    <td className="px-3 py-2 font-display text-lg font-bold">{live[side]}</td>
+                    <td className="px-3 py-2 font-display text-lg font-bold">
+                      {live[side]}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -231,7 +315,9 @@ export default async function PublicGamePage({ params }: PageProps<"/joc/[id]">)
 
       {live && (live.players ?? []).length > 0 && (
         <section className="mt-5">
-          <h2 className="mb-2 font-display text-xl font-bold tracking-wide text-brand-900 uppercase">Jucători</h2>
+          <h2 className="mb-2 font-display text-xl font-bold tracking-wide text-brand-900 uppercase">
+            Jucători
+          </h2>
           <div className="grid gap-3 lg:grid-cols-2">
             {(["home", "away"] as const).map((side) => (
               <BoxScore
@@ -242,7 +328,8 @@ export default async function PublicGamePage({ params }: PageProps<"/joc/[id]">)
             ))}
           </div>
           <p className="mt-1.5 text-xs text-slate-500">
-            Pct = puncte · 1p / 2p / 3p = coșuri reușite · Gr = greșeli personale · cu gri: nu a intrat încă în joc
+            Pct = puncte · 1p / 2p / 3p = coșuri reușite · Gr = greșeli
+            personale · cu gri: nu a intrat încă în joc
           </p>
         </section>
       )}
@@ -254,30 +341,45 @@ export default async function PublicGamePage({ params }: PageProps<"/joc/[id]">)
           </h2>
           <ol className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white">
             {live.feed.map((e, i) => (
-              <li key={i} className={`flex items-center gap-3 px-4 py-2 text-sm ${e.side === "away" ? "flex-row-reverse text-right" : ""}`}>
-                <span className="w-12 shrink-0 text-xs text-slate-400">{periodLabel(e.period)}</span>
+              <li
+                key={i}
+                className={`flex items-center gap-3 px-4 py-2 text-sm ${e.side === "away" ? "flex-row-reverse text-right" : ""}`}
+              >
+                <span className="w-12 shrink-0 text-xs text-slate-400">
+                  {periodLabel(e.period)}
+                </span>
                 <span className="min-w-0 flex-1 truncate">
                   {e.kind === "timeout" ? (
-                    <span className="text-slate-500">Time-out {e.side === "home" ? g.home_name : g.away_name}</span>
+                    <span className="text-slate-500">
+                      Time-out {e.side === "home" ? g.home_name : g.away_name}
+                    </span>
                   ) : (
                     <>
-                      <span className="font-mono font-semibold">#{e.nr}</span> {e.name}
+                      <span className="font-mono font-semibold">#{e.nr}</span>{" "}
+                      {e.name}
                     </>
                   )}
                 </span>
                 {e.kind === "score" && (
-                  <span className="shrink-0 rounded-md bg-brand-100 px-2 py-0.5 font-display font-bold text-brand-800">+{e.points}</span>
+                  <span className="shrink-0 rounded-md bg-brand-100 px-2 py-0.5 font-display font-bold text-brand-800">
+                    +{e.points}
+                  </span>
                 )}
               </li>
             ))}
           </ol>
-          {!playing && live.feed.length >= 40 && <p className="mt-1 text-xs text-slate-500">Ultimele 40 de acțiuni.</p>}
+          {!playing && live.feed.length >= 40 && (
+            <p className="mt-1 text-xs text-slate-500">
+              Ultimele 40 de acțiuni.
+            </p>
+          )}
         </section>
       )}
 
       {!live && !score && !international && (
         <p className="mt-5 rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
-          Scorul apare aici în timp real dacă meciul se ține cu foaia de joc digitală.
+          Scorul apare aici în timp real dacă meciul se ține cu foaia de joc
+          digitală.
         </p>
       )}
       {!g.is_done && !live && !liveNow && <GamesTeaser className="mt-5" />}
@@ -286,12 +388,26 @@ export default async function PublicGamePage({ params }: PageProps<"/joc/[id]">)
 }
 
 /** The YouTube player (privacy-enhanced embed), or a button for other sites / channel links. */
-function Stream({ url, playing, done }: { url: string; playing: boolean; done: boolean }) {
+function Stream({
+  url,
+  playing,
+  done,
+}: {
+  url: string;
+  playing: boolean;
+  done: boolean;
+}) {
   const embed = youtubeEmbedUrl(url);
-  const title = playing ? "Transmisiune live" : done ? "Reluarea meciului" : "Transmisiune live";
+  const title = playing
+    ? "Transmisiune live"
+    : done
+      ? "Reluarea meciului"
+      : "Transmisiune live";
   return (
     <section id="transmisiune" className="mt-5 scroll-mt-32">
-      <h2 className="mb-2 font-display text-xl font-bold tracking-wide text-brand-900 uppercase">📺 {title}</h2>
+      <h2 className="mb-2 font-display text-xl font-bold tracking-wide text-brand-900 uppercase">
+        📺 {title}
+      </h2>
       {embed ? (
         <>
           <div className="aspect-video overflow-hidden rounded-2xl bg-black shadow-sm">
@@ -305,7 +421,12 @@ function Stream({ url, playing, done }: { url: string; playing: boolean; done: b
               loading="lazy"
             />
           </div>
-          <a href={url} target="_blank" rel="noreferrer" className="mt-1.5 inline-block text-xs text-slate-500 underline">
+          <a
+            href={url}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-1.5 inline-block text-xs text-slate-500 underline"
+          >
             Deschide pe YouTube ↗
           </a>
         </>
@@ -324,8 +445,15 @@ function Stream({ url, playing, done }: { url: string; playing: boolean; done: b
 }
 
 /** Points, baskets by value and personal fouls of each player of one team (from the scoresheet). */
-function BoxScore({ team, players }: { team: string | null; players: BoxPlayer[] }) {
-  const total = (k: "points" | "p1" | "p2" | "p3" | "fouls") => players.reduce((n, p) => n + p[k], 0);
+function BoxScore({
+  team,
+  players,
+}: {
+  team: string | null;
+  players: BoxPlayer[];
+}) {
+  const total = (k: "points" | "p1" | "p2" | "p3" | "fouls") =>
+    players.reduce((n, p) => n + p[k], 0);
   return (
     <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
       <table className="w-full text-sm tabular-nums">
@@ -334,7 +462,9 @@ function BoxScore({ team, players }: { team: string | null; players: BoxPlayer[]
             <th className="px-3 py-2 text-left font-semibold" colSpan={2}>
               {team}
             </th>
-            <th className="px-2 py-2 text-center font-bold text-slate-700">Pct</th>
+            <th className="px-2 py-2 text-center font-bold text-slate-700">
+              Pct
+            </th>
             <th className="px-1.5 py-2 text-center font-semibold">1p</th>
             <th className="px-1.5 py-2 text-center font-semibold">2p</th>
             <th className="px-1.5 py-2 text-center font-semibold">3p</th>
@@ -343,18 +473,33 @@ function BoxScore({ team, players }: { team: string | null; players: BoxPlayer[]
         </thead>
         <tbody>
           {players.map((p, i) => (
-            <tr key={i} className={`border-t border-slate-100 ${p.played ? "" : "bg-slate-50 text-slate-500"}`}>
-              <td className="w-10 py-2 pl-3 font-mono font-semibold text-slate-500">#{p.nr}</td>
+            <tr
+              key={i}
+              className={`border-t border-slate-100 ${p.played ? "" : "bg-slate-50 text-slate-500"}`}
+            >
+              <td className="w-10 py-2 pl-3 font-mono font-semibold text-slate-500">
+                #{p.nr}
+              </td>
               <td className="max-w-36 truncate py-2 pr-2">
                 {p.name}
-                {p.captain && <span className="ml-1 text-xs text-slate-400">(C)</span>}
+                {p.captain && (
+                  <span className="ml-1 text-xs text-slate-400">(C)</span>
+                )}
               </td>
-              <td className={`px-2 py-2 text-center font-display text-base font-bold ${p.played ? "text-brand-900" : "text-slate-500"}`}>
+              <td
+                className={`px-2 py-2 text-center font-display text-base font-bold ${p.played ? "text-brand-900" : "text-slate-500"}`}
+              >
                 {p.points}
               </td>
-              <td className="px-1.5 py-2 text-center text-slate-600">{p.p1 || "–"}</td>
-              <td className="px-1.5 py-2 text-center text-slate-600">{p.p2 || "–"}</td>
-              <td className="px-1.5 py-2 text-center text-slate-600">{p.p3 || "–"}</td>
+              <td className="px-1.5 py-2 text-center text-slate-600">
+                {p.p1 || "–"}
+              </td>
+              <td className="px-1.5 py-2 text-center text-slate-600">
+                {p.p2 || "–"}
+              </td>
+              <td className="px-1.5 py-2 text-center text-slate-600">
+                {p.p3 || "–"}
+              </td>
               <td className="px-2 py-2 text-center">
                 <span
                   className={
@@ -372,7 +517,10 @@ function BoxScore({ team, players }: { team: string | null; players: BoxPlayer[]
           ))}
           {players.length === 0 && (
             <tr>
-              <td colSpan={7} className="px-3 py-3 text-center text-xs text-slate-400">
+              <td
+                colSpan={7}
+                className="px-3 py-3 text-center text-xs text-slate-400"
+              >
                 Lista nu a fost completată.
               </td>
             </tr>
@@ -384,7 +532,9 @@ function BoxScore({ team, players }: { team: string | null; players: BoxPlayer[]
               <td className="px-3 py-2" colSpan={2}>
                 Total
               </td>
-              <td className="px-2 py-2 text-center font-display text-base font-bold text-brand-900">{total("points")}</td>
+              <td className="px-2 py-2 text-center font-display text-base font-bold text-brand-900">
+                {total("points")}
+              </td>
               <td className="px-1.5 py-2 text-center">{total("p1")}</td>
               <td className="px-1.5 py-2 text-center">{total("p2")}</td>
               <td className="px-1.5 py-2 text-center">{total("p3")}</td>
@@ -397,11 +547,26 @@ function BoxScore({ team, players }: { team: string | null; players: BoxPlayer[]
   );
 }
 
-function Side({ name, teamId, dim }: { name: string | null; teamId: string | null; dim: boolean }) {
+function Side({
+  name,
+  teamId,
+  dim,
+}: {
+  name: string | null;
+  teamId: string | null;
+  dim: boolean;
+}) {
   const body = (
     <>
-      <TeamMark name={name ?? "?"} teamId={teamId} size="lg" className={dim ? "inline-flex grayscale" : ""} />
-      <span className={`line-clamp-2 text-sm font-bold leading-tight sm:text-base ${dim ? "text-slate-500" : "text-navy"}`}>
+      <TeamMark
+        name={name ?? "?"}
+        teamId={teamId}
+        size="lg"
+        className={dim ? "inline-flex grayscale" : ""}
+      />
+      <span
+        className={`line-clamp-2 text-sm font-bold leading-tight sm:text-base ${dim ? "text-slate-500" : "text-navy"}`}
+      >
         {name ?? "—"}
       </span>
     </>

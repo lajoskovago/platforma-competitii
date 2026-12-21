@@ -229,17 +229,29 @@ isOneToOne: false
                   ]
                 },"categories": {
                   Row: {
-                    "code": string,"id": string,"name": string,"scope": Database["public"]['Enums']["category_scope"],"sort_order": number
+                    "code": string,"id": string,"name": string,"organiser": string | null,"scope": Database["public"]['Enums']["category_scope"],"sort_order": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"id"?: string,"name": string,"scope"?: Database["public"]['Enums']["category_scope"],"sort_order"?: number
+                    "code": string,"id"?: string,"name": string,"organiser"?: string | null,"scope"?: Database["public"]['Enums']["category_scope"],"sort_order"?: number
                   }
                   Update: {
-                    "code"?: string,"id"?: string,"name"?: string,"scope"?: Database["public"]['Enums']["category_scope"],"sort_order"?: number
+                    "code"?: string,"id"?: string,"name"?: string,"organiser"?: string | null,"scope"?: Database["public"]['Enums']["category_scope"],"sort_order"?: number
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "categories_organiser_fkey"
+      columns: ["organiser"]
+isOneToOne: false
+      referencedRelation: "organisers"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "categories_organiser_fkey"
+      columns: ["organiser"]
+isOneToOne: false
+      referencedRelation: "public_organisers"
+      referencedColumns: ["code"]
+    }
                   ]
                 },"club_managers": {
                   Row: {
@@ -426,6 +438,76 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"competition_stages": {
+                  Row: {
+                    "competition_id": string,"created_at": string,"id": string,"kind": string,"legs": number,"name": string,"position": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "competition_id": string,"created_at"?: string,"id"?: string,"kind": string,"legs"?: number,"name": string,"position"?: number
+                  }
+                  Update: {
+                    "competition_id"?: string,"created_at"?: string,"id"?: string,"kind"?: string,"legs"?: number,"name"?: string,"position"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "competition_stages_competition_id_fkey"
+      columns: ["competition_id"]
+isOneToOne: false
+      referencedRelation: "competitions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "competition_stages_competition_id_fkey"
+      columns: ["competition_id"]
+isOneToOne: false
+      referencedRelation: "public_competitions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"competitions": {
+                  Row: {
+                    "about": string | null,"accent": string | null,"banner_path": string | null,"category_id": string,"created_at": string,"id": string,"logo_path": string | null,"name": string,"organiser": string,"season": string,"slug": string,"sort_order": number,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "about"?: string | null,"accent"?: string | null,"banner_path"?: string | null,"category_id": string,"created_at"?: string,"id"?: string,"logo_path"?: string | null,"name": string,"organiser": string,"season"?: string,"slug": string,"sort_order"?: number,"status"?: string
+                  }
+                  Update: {
+                    "about"?: string | null,"accent"?: string | null,"banner_path"?: string | null,"category_id"?: string,"created_at"?: string,"id"?: string,"logo_path"?: string | null,"name"?: string,"organiser"?: string,"season"?: string,"slug"?: string,"sort_order"?: number,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "competitions_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "competitions_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "group_overview"
+      referencedColumns: ["category_id"]
+    },{
+      foreignKeyName: "competitions_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "public_categories"
+      referencedColumns: ["category_id"]
+    },{
+      foreignKeyName: "competitions_organiser_fkey"
+      columns: ["organiser"]
+isOneToOne: false
+      referencedRelation: "organisers"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "competitions_organiser_fkey"
+      columns: ["organiser"]
+isOneToOne: false
+      referencedRelation: "public_organisers"
+      referencedColumns: ["code"]
+    }
                   ]
                 },"consent_links": {
                   Row: {
@@ -871,14 +953,14 @@ isOneToOne: false
                   ]
                 },"games": {
                   Row: {
-                    "away_external": string | null,"away_label": string | null,"away_score": number | null,"away_team_id": string | null,"category_id": string | null,"competition": Database["public"]['Enums']["game_competition"],"created_at": string,"created_by": string | null,"group_id": string | null,"gym_id": string | null,"home_external": string | null,"home_label": string | null,"home_score": number | null,"home_team_id": string | null,"id": string,"label": string | null,"region": Database["public"]['Enums']["region"] | null,"result_at": string | null,"result_by": string | null,"scoresheet": string | null,"scoresheet_started_at": string | null,"starts_at": string,"status": Database["public"]['Enums']["game_status"],"stream_url": string | null,"updated_at": string,"updated_by": string | null
+                    "away_external": string | null,"away_label": string | null,"away_score": number | null,"away_team_id": string | null,"category_id": string | null,"competition": Database["public"]['Enums']["game_competition"],"created_at": string,"created_by": string | null,"group_id": string | null,"gym_id": string | null,"home_external": string | null,"home_label": string | null,"home_score": number | null,"home_team_id": string | null,"id": string,"label": string | null,"region": Database["public"]['Enums']["region"] | null,"result_at": string | null,"result_by": string | null,"scoresheet": string | null,"scoresheet_started_at": string | null,"stage_group_id": string | null,"starts_at": string,"status": Database["public"]['Enums']["game_status"],"stream_url": string | null,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "away_external"?: string | null,"away_label"?: string | null,"away_score"?: number | null,"away_team_id"?: string | null,"category_id"?: string | null,"competition"?: Database["public"]['Enums']["game_competition"],"created_at"?: string,"created_by"?: string | null,"group_id"?: string | null,"gym_id"?: string | null,"home_external"?: string | null,"home_label"?: string | null,"home_score"?: number | null,"home_team_id"?: string | null,"id"?: string,"label"?: string | null,"region"?: Database["public"]['Enums']["region"] | null,"result_at"?: string | null,"result_by"?: string | null,"scoresheet"?: string | null,"scoresheet_started_at"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["game_status"],"stream_url"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "away_external"?: string | null,"away_label"?: string | null,"away_score"?: number | null,"away_team_id"?: string | null,"category_id"?: string | null,"competition"?: Database["public"]['Enums']["game_competition"],"created_at"?: string,"created_by"?: string | null,"group_id"?: string | null,"gym_id"?: string | null,"home_external"?: string | null,"home_label"?: string | null,"home_score"?: number | null,"home_team_id"?: string | null,"id"?: string,"label"?: string | null,"region"?: Database["public"]['Enums']["region"] | null,"result_at"?: string | null,"result_by"?: string | null,"scoresheet"?: string | null,"scoresheet_started_at"?: string | null,"stage_group_id"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["game_status"],"stream_url"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "away_external"?: string | null,"away_label"?: string | null,"away_score"?: number | null,"away_team_id"?: string | null,"category_id"?: string | null,"competition"?: Database["public"]['Enums']["game_competition"],"created_at"?: string,"created_by"?: string | null,"group_id"?: string | null,"gym_id"?: string | null,"home_external"?: string | null,"home_label"?: string | null,"home_score"?: number | null,"home_team_id"?: string | null,"id"?: string,"label"?: string | null,"region"?: Database["public"]['Enums']["region"] | null,"result_at"?: string | null,"result_by"?: string | null,"scoresheet"?: string | null,"scoresheet_started_at"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["game_status"],"stream_url"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "away_external"?: string | null,"away_label"?: string | null,"away_score"?: number | null,"away_team_id"?: string | null,"category_id"?: string | null,"competition"?: Database["public"]['Enums']["game_competition"],"created_at"?: string,"created_by"?: string | null,"group_id"?: string | null,"gym_id"?: string | null,"home_external"?: string | null,"home_label"?: string | null,"home_score"?: number | null,"home_team_id"?: string | null,"id"?: string,"label"?: string | null,"region"?: Database["public"]['Enums']["region"] | null,"result_at"?: string | null,"result_by"?: string | null,"scoresheet"?: string | null,"scoresheet_started_at"?: string | null,"stage_group_id"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["game_status"],"stream_url"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -982,6 +1064,18 @@ isOneToOne: false
       columns: ["result_by"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "games_stage_group_id_fkey"
+      columns: ["stage_group_id"]
+isOneToOne: false
+      referencedRelation: "public_stage_groups"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "games_stage_group_id_fkey"
+      columns: ["stage_group_id"]
+isOneToOne: false
+      referencedRelation: "stage_groups"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "games_updated_by_fkey"
@@ -1241,6 +1335,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "organisers"
       referencedColumns: ["code"]
+    },{
+      foreignKeyName: "news_organiser_fkey"
+      columns: ["organiser"]
+isOneToOne: false
+      referencedRelation: "public_organisers"
+      referencedColumns: ["code"]
     }
                   ]
                 },"official_notices": {
@@ -1376,6 +1476,12 @@ isOneToOne: false
       referencedRelation: "organisers"
       referencedColumns: ["code"]
     },{
+      foreignKeyName: "organiser_roles_organiser_fkey"
+      columns: ["organiser"]
+isOneToOne: false
+      referencedRelation: "public_organisers"
+      referencedColumns: ["code"]
+    },{
       foreignKeyName: "organiser_roles_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: false
@@ -1391,17 +1497,29 @@ isOneToOne: false
                   ]
                 },"organisers": {
                   Row: {
-                    "code": string,"created_at": string,"kind": string,"name": string
+                    "about": string | null,"accent": string | null,"banner_path": string | null,"code": string,"created_at": string,"created_by": string | null,"kind": string,"logo_path": string | null,"name": string,"published": boolean,"region": Database["public"]['Enums']["region"] | null,"slug": string | null,"website": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "code": string,"created_at"?: string,"kind": string,"name": string
+                    "about"?: string | null,"accent"?: string | null,"banner_path"?: string | null,"code": string,"created_at"?: string,"created_by"?: string | null,"kind": string,"logo_path"?: string | null,"name": string,"published"?: boolean,"region"?: Database["public"]['Enums']["region"] | null,"slug"?: string | null,"website"?: string | null
                   }
                   Update: {
-                    "code"?: string,"created_at"?: string,"kind"?: string,"name"?: string
+                    "about"?: string | null,"accent"?: string | null,"banner_path"?: string | null,"code"?: string,"created_at"?: string,"created_by"?: string | null,"kind"?: string,"logo_path"?: string | null,"name"?: string,"published"?: boolean,"region"?: Database["public"]['Enums']["region"] | null,"slug"?: string | null,"website"?: string | null
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "organisers_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profile_names"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "organisers_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"player_consents": {
                   Row: {
@@ -1793,6 +1911,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "organisers"
       referencedColumns: ["code"]
+    },{
+      foreignKeyName: "quiz_exams_organiser_fkey"
+      columns: ["organiser"]
+isOneToOne: false
+      referencedRelation: "public_organisers"
+      referencedColumns: ["code"]
     }
                   ]
                 },"quiz_questions": {
@@ -1992,6 +2116,114 @@ isOneToOne: false
       columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"sponsors": {
+                  Row: {
+                    "competition_id": string | null,"id": string,"logo_path": string,"name": string,"organiser": string,"position": number,"url": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "competition_id"?: string | null,"id"?: string,"logo_path": string,"name": string,"organiser": string,"position"?: number,"url"?: string | null
+                  }
+                  Update: {
+                    "competition_id"?: string | null,"id"?: string,"logo_path"?: string,"name"?: string,"organiser"?: string,"position"?: number,"url"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "sponsors_competition_id_fkey"
+      columns: ["competition_id"]
+isOneToOne: false
+      referencedRelation: "competitions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sponsors_competition_id_fkey"
+      columns: ["competition_id"]
+isOneToOne: false
+      referencedRelation: "public_competitions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sponsors_organiser_fkey"
+      columns: ["organiser"]
+isOneToOne: false
+      referencedRelation: "organisers"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "sponsors_organiser_fkey"
+      columns: ["organiser"]
+isOneToOne: false
+      referencedRelation: "public_organisers"
+      referencedColumns: ["code"]
+    }
+                  ]
+                },"stage_group_teams": {
+                  Row: {
+                    "group_id": string,"seed": number | null,"team_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "group_id": string,"seed"?: number | null,"team_id": string
+                  }
+                  Update: {
+                    "group_id"?: string,"seed"?: number | null,"team_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "stage_group_teams_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "public_stage_groups"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stage_group_teams_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "stage_groups"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stage_group_teams_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "public_group_teams"
+      referencedColumns: ["team_id"]
+    },{
+      foreignKeyName: "stage_group_teams_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "public_teams"
+      referencedColumns: ["team_id"]
+    },{
+      foreignKeyName: "stage_group_teams_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"stage_groups": {
+                  Row: {
+                    "id": string,"name": string,"position": number,"stage_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"name": string,"position"?: number,"stage_id": string
+                  }
+                  Update: {
+                    "id"?: string,"name"?: string,"position"?: number,"stage_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "stage_groups_stage_id_fkey"
+      columns: ["stage_id"]
+isOneToOne: false
+      referencedRelation: "competition_stages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stage_groups_stage_id_fkey"
+      columns: ["stage_id"]
+isOneToOne: false
+      referencedRelation: "public_stages"
       referencedColumns: ["id"]
     }
                   ]
@@ -2346,13 +2578,63 @@ isOneToOne: false
                         Relationships: [
                     
                   ]
-                },"public_games": {
+                },"public_competitions": {
                   Row: {
-                    "away_club_id": string | null,"away_label": string | null,"away_name": string | null,"away_score": number | null,"away_team_id": string | null,"category_code": string,"category_name": string,"category_scope": Database["public"]['Enums']["category_scope"],"category_sort": number,"competition": Database["public"]['Enums']["game_competition"],"group_id": string | null,"group_name": string | null,"gym_address": string | null,"gym_city": string | null,"gym_maps_url": string | null,"gym_name": string | null,"home_club_id": string | null,"home_label": string | null,"home_name": string | null,"home_score": number | null,"home_team_id": string | null,"id": string,"is_done": boolean | null,"label": string | null,"starts_at": string,"status": Database["public"]['Enums']["game_status"],"stream_url": string | null,"tournament_name": string | null,"tournament_number": number | null
+                    "about": string | null,"accent": string | null,"banner_path": string | null,"category_id": string,"category_name": string,"id": string,"logo_path": string | null,"name": string,"organiser": string,"organiser_name": string,"organiser_slug": string | null,"season": string,"slug": string,"sort_order": number,"status": string
                   }
                   ComputedFields: never
                   Relationships: [
                     {
+      foreignKeyName: "competitions_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "competitions_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "group_overview"
+      referencedColumns: ["category_id"]
+    },{
+      foreignKeyName: "competitions_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "public_categories"
+      referencedColumns: ["category_id"]
+    },{
+      foreignKeyName: "competitions_organiser_fkey"
+      columns: ["organiser"]
+isOneToOne: false
+      referencedRelation: "organisers"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "competitions_organiser_fkey"
+      columns: ["organiser"]
+isOneToOne: false
+      referencedRelation: "public_organisers"
+      referencedColumns: ["code"]
+    }
+                  ]
+                },"public_games": {
+                  Row: {
+                    "away_club_id": string | null,"away_label": string | null,"away_name": string | null,"away_score": number | null,"away_team_id": string | null,"category_code": string,"category_name": string,"category_scope": Database["public"]['Enums']["category_scope"],"category_sort": number,"competition": Database["public"]['Enums']["game_competition"],"competition_id": string | null,"competition_name": string | null,"competition_slug": string | null,"group_id": string | null,"group_name": string | null,"gym_address": string | null,"gym_city": string | null,"gym_maps_url": string | null,"gym_name": string | null,"home_club_id": string | null,"home_label": string | null,"home_name": string | null,"home_score": number | null,"home_team_id": string | null,"id": string,"is_done": boolean | null,"label": string | null,"organiser_slug": string | null,"stage_group_id": string | null,"starts_at": string,"status": Database["public"]['Enums']["game_status"],"stream_url": string | null,"tournament_name": string | null,"tournament_number": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "competition_stages_competition_id_fkey"
+      columns: ["competition_id"]
+isOneToOne: false
+      referencedRelation: "competitions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "competition_stages_competition_id_fkey"
+      columns: ["competition_id"]
+isOneToOne: false
+      referencedRelation: "public_competitions"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "games_away_team_id_fkey"
       columns: ["away_team_id"]
 isOneToOne: false
@@ -2405,6 +2687,18 @@ isOneToOne: false
       columns: ["home_team_id"]
 isOneToOne: false
       referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "games_stage_group_id_fkey"
+      columns: ["stage_group_id"]
+isOneToOne: false
+      referencedRelation: "public_stage_groups"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "games_stage_group_id_fkey"
+      columns: ["stage_group_id"]
+isOneToOne: false
+      referencedRelation: "stage_groups"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "teams_club_id_fkey"
@@ -2490,6 +2784,172 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"public_organisers": {
+                  Row: {
+                    "about": string | null,"accent": string | null,"banner_path": string | null,"code": string,"logo_path": string | null,"name": string,"slug": string | null,"website": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "about"?: string | null,"accent"?: string | null,"banner_path"?: string | null,"code"?: string | null,"logo_path"?: string | null,"name"?: string | null,"slug"?: string | null,"website"?: string | null
+                         }
+                        Update: {
+                           "about"?: string | null,"accent"?: string | null,"banner_path"?: string | null,"code"?: string | null,"logo_path"?: string | null,"name"?: string | null,"slug"?: string | null,"website"?: string | null
+                         }
+                        Relationships: [
+                    
+                  ]
+                },"public_sponsors": {
+                  Row: {
+                    "competition_id": string | null,"id": string,"logo_path": string,"name": string,"organiser": string,"position": number,"url": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "sponsors_competition_id_fkey"
+      columns: ["competition_id"]
+isOneToOne: false
+      referencedRelation: "competitions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sponsors_competition_id_fkey"
+      columns: ["competition_id"]
+isOneToOne: false
+      referencedRelation: "public_competitions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "sponsors_organiser_fkey"
+      columns: ["organiser"]
+isOneToOne: false
+      referencedRelation: "organisers"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "sponsors_organiser_fkey"
+      columns: ["organiser"]
+isOneToOne: false
+      referencedRelation: "public_organisers"
+      referencedColumns: ["code"]
+    }
+                  ]
+                },"public_stage_group_teams": {
+                  Row: {
+                    "club_id": string,"club_logo": string | null,"club_name": string,"group_id": string,"seed": number | null,"team_id": string,"team_name": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "stage_group_teams_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "public_stage_groups"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stage_group_teams_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "stage_groups"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stage_group_teams_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "public_group_teams"
+      referencedColumns: ["team_id"]
+    },{
+      foreignKeyName: "stage_group_teams_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "public_teams"
+      referencedColumns: ["team_id"]
+    },{
+      foreignKeyName: "stage_group_teams_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "teams_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "teams_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "public_clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "teams_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "public_group_teams"
+      referencedColumns: ["club_id"]
+    },{
+      foreignKeyName: "teams_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "public_teams"
+      referencedColumns: ["club_id"]
+    }
+                  ]
+                },"public_stage_groups": {
+                  Row: {
+                    "competition_id": string,"id": string,"name": string,"position": number,"stage_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "competition_stages_competition_id_fkey"
+      columns: ["competition_id"]
+isOneToOne: false
+      referencedRelation: "competitions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "competition_stages_competition_id_fkey"
+      columns: ["competition_id"]
+isOneToOne: false
+      referencedRelation: "public_competitions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stage_groups_stage_id_fkey"
+      columns: ["stage_id"]
+isOneToOne: false
+      referencedRelation: "competition_stages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stage_groups_stage_id_fkey"
+      columns: ["stage_id"]
+isOneToOne: false
+      referencedRelation: "public_stages"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"public_stages": {
+                  Row: {
+                    "competition_id": string,"id": string,"kind": string,"legs": number,"name": string,"position": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "competition_id"?: string | null,"id"?: string | null,"kind"?: string | null,"legs"?: number | null,"name"?: string | null,"position"?: number | null
+                         }
+                        Update: {
+                           "competition_id"?: string | null,"id"?: string | null,"kind"?: string | null,"legs"?: number | null,"name"?: string | null,"position"?: number | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "competition_stages_competition_id_fkey"
+      columns: ["competition_id"]
+isOneToOne: false
+      referencedRelation: "competitions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "competition_stages_competition_id_fkey"
+      columns: ["competition_id"]
+isOneToOne: false
+      referencedRelation: "public_competitions"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"public_teams": {
                   Row: {
                     "category_code": string,"category_name": string,"category_scope": Database["public"]['Enums']["category_scope"],"category_sort": number,"club_city": string | null,"club_id": string,"club_logo": string | null,"club_name": string,"team_id": string,"team_name": string
@@ -2530,6 +2990,9 @@ isOneToOne: false
                            },
 "can_act_for_team":
 { Args: { "p_team_id": string }; Returns: boolean
+                           },
+"can_admin_organiser":
+{ Args: { "p_organiser": string }; Returns: boolean
                            },
 "can_admin_region":
 { Args: { "p_region": Database["public"]['Enums']["region"] }; Returns: boolean
@@ -2841,6 +3304,9 @@ isOneToOne: false
 "sign_sheet":
 { Args: { "p_image": string,"p_role": string,"p_sheet_id": string }; Returns: undefined
                            },
+"stage_group_organiser":
+{ Args: { "p_group": string }; Returns: string
+                           },
 "unsign_sheet":
 { Args: { "p_role": string,"p_sheet_id": string }; Returns: undefined
                            },
@@ -2852,7 +3318,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "category_scope": "regional"|"national","game_competition": "regional"|"national"|"friendly"|"international","game_status": "scheduled"|"played"|"forfeit_home"|"forfeit_away","nomination_status": "pending"|"accepted"|"rejected","official_position": "referee_1"|"referee_2"|"referee_3"|"scorer"|"assistant_scorer"|"timekeeper"|"shot_clock"|"statistician_1"|"statistician_2"|"statistician_3","organiser_role": "organiser_admin"|"competition_manager"|"nominations_referees"|"nominations_table"|"news_editor"|"stream_editor","proposal_status": "pending"|"confirmed"|"withdrawn"|"not_selected","region": "SR5"|"SR6","response_kind": "accept"|"reject","user_role": "master_admin"|"user"|"regional_admin"
+            "category_scope": "regional"|"national"|"custom","game_competition": "regional"|"national"|"friendly"|"international"|"custom","game_status": "scheduled"|"played"|"forfeit_home"|"forfeit_away","nomination_status": "pending"|"accepted"|"rejected","official_position": "referee_1"|"referee_2"|"referee_3"|"scorer"|"assistant_scorer"|"timekeeper"|"shot_clock"|"statistician_1"|"statistician_2"|"statistician_3","organiser_role": "organiser_admin"|"competition_manager"|"nominations_referees"|"nominations_table"|"news_editor"|"stream_editor","proposal_status": "pending"|"confirmed"|"withdrawn"|"not_selected","region": "SR5"|"SR6","response_kind": "accept"|"reject","user_role": "master_admin"|"user"|"regional_admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -2972,7 +3438,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "category_scope": ["regional", "national"],"game_competition": ["regional", "national", "friendly", "international"],"game_status": ["scheduled", "played", "forfeit_home", "forfeit_away"],"nomination_status": ["pending", "accepted", "rejected"],"official_position": ["referee_1", "referee_2", "referee_3", "scorer", "assistant_scorer", "timekeeper", "shot_clock", "statistician_1", "statistician_2", "statistician_3"],"organiser_role": ["organiser_admin", "competition_manager", "nominations_referees", "nominations_table", "news_editor", "stream_editor"],"proposal_status": ["pending", "confirmed", "withdrawn", "not_selected"],"region": ["SR5", "SR6"],"response_kind": ["accept", "reject"],"user_role": ["master_admin", "user", "regional_admin"]
+            "category_scope": ["regional", "national", "custom"],"game_competition": ["regional", "national", "friendly", "international", "custom"],"game_status": ["scheduled", "played", "forfeit_home", "forfeit_away"],"nomination_status": ["pending", "accepted", "rejected"],"official_position": ["referee_1", "referee_2", "referee_3", "scorer", "assistant_scorer", "timekeeper", "shot_clock", "statistician_1", "statistician_2", "statistician_3"],"organiser_role": ["organiser_admin", "competition_manager", "nominations_referees", "nominations_table", "news_editor", "stream_editor"],"proposal_status": ["pending", "confirmed", "withdrawn", "not_selected"],"region": ["SR5", "SR6"],"response_kind": ["accept", "reject"],"user_role": ["master_admin", "user", "regional_admin"]
           }
         }
 } as const

@@ -56,8 +56,11 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
   const nominateTable = nominationsUsed && kinds.table;
   const canNominate = nominateReferees || nominateTable;
   const regionOfficial = !nominationsUsed && user.isOfficial && user.region === officialsRegion;
+  // games of outside organisers' championships are edited on their championship page
+  const custom = g.competition === "custom";
   const canEditNational =
     standalone &&
+    !custom &&
     (canAdminRegion(user, g.region) ||
       (!!g.home_team_id && user.teamIds.has(g.home_team_id)) ||
       (!!g.away_team_id && user.teamIds.has(g.away_team_id)));
@@ -157,6 +160,7 @@ export default async function GamePage({ params }: PageProps<"/meci/[id]">) {
       {bothSidesKnown &&
         g.competition !== "national" &&
         !international &&
+        !custom &&
         (user.isAdmin || asOfficial ? (
           <SheetCard g={g} keeper />
         ) : (

@@ -59,6 +59,13 @@ function navItems(user: CurrentUser): NavItem[] {
   });
   add(user.isAdmin || user.isOfficial || user.canNominate || hasStreamRole(user), { group: "competitions", href: "/meciuri", label: "Meciuri", icon: "calendar", also: ["/meci"] });
   // international games (e.g. FIBA Eurocup) of senior / national teams
+  add(user.isMaster || user.customOrganisers.length > 0, {
+    group: "competitions",
+    href: "/organizator",
+    label: "Campionate proprii",
+    short: "Campionate",
+    icon: "medal",
+  });
   add(user.isAdmin || nationalTeams > 0, { group: "competitions", href: "/internationale", label: "Internațional", icon: "globe" });
   add(user.isOfficial || user.isAdmin, { group: "competitions", href: "/foaie-test", label: "Meci de test", short: "Test", icon: "practice" });
   add(user.isOfficial && user.regionNominations, { group: "officials", href: "/indisponibilitate", label: "Indisponibilitatea mea", short: "Indisponibil", icon: "calendarOff" });
