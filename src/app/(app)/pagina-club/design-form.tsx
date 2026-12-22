@@ -7,6 +7,7 @@ import { updateClubDesign } from "./actions";
 
 const PRESETS: [string, string, string][] = [
   ["FiveCourt", DEFAULT_PRIMARY, DEFAULT_ACCENT],
+  ["Navy-roșu", "#1F2A44", "#E9453F"],
   ["Roșu-alb", "#B91C1C", "#FACC15"],
   ["Albastru", "#1D4ED8", "#F59E0B"],
   ["Verde", "#047857", "#FDE047"],
@@ -22,6 +23,7 @@ export function DesignForm({
   primary,
   accent,
   sections,
+  style,
 }: {
   clubId: string;
   clubName: string;
@@ -29,9 +31,11 @@ export function DesignForm({
   primary: string | null;
   accent: string | null;
   sections: string[];
+  style: string;
 }) {
   const [p, setP] = useState(primary ?? DEFAULT_PRIMARY);
   const [a, setA] = useState(accent ?? DEFAULT_ACCENT);
+  const [st, setSt] = useState(style === "sport" ? "sport" : "classic");
   const t = clubTheme({ color_primary: p, color_accent: a });
   const shown = new Set(sections);
   // shown sections in the saved order, then the hidden ones
@@ -51,8 +55,31 @@ export function DesignForm({
     <ActionForm action={updateClubDesign}>
       <input type="hidden" name="club_id" value={clubId} />
 
+      <fieldset>
+        <legend className="mb-1 text-sm font-medium text-slate-700">Stilul paginii</legend>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {(
+            [
+              ["classic", "Clasic", "Aerisit, colțuri rotunjite, ca restul FiveCourt."],
+              ["sport", "Sport", "Ca un site de club: bară în culoarea clubului, titluri mari înalte, știri pe poze colorate, parteneri pe toată lățimea."],
+            ] as const
+          ).map(([value, title, text]) => (
+            <label
+              key={value}
+              className={`flex cursor-pointer gap-2 rounded-xl border p-3 text-sm ${st === value ? "border-brand-500 bg-brand-50" : "border-slate-200 bg-white"}`}
+            >
+              <input type="radio" name="page_style" value={value} checked={st === value} onChange={() => setSt(value)} className="mt-0.5 h-4 w-4" />
+              <span>
+                <span className="font-bold text-navy">{title}</span>
+                <span className="block text-xs text-slate-500">{text}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
       <div
-        className="overflow-hidden rounded-2xl p-4 shadow-inner"
+        className={`overflow-hidden p-4 shadow-inner ${st === "sport" ? "rounded-none" : "rounded-2xl"}`}
         style={{ background: `linear-gradient(135deg, ${t.deep}, ${t.primary})`, color: t.text }}
       >
         <div className="flex items-center gap-3">
@@ -66,7 +93,7 @@ export function DesignForm({
           </span>
           <div className="min-w-0">
             <p className="text-[11px] font-bold tracking-wide uppercase" style={{ color: t.kicker }}>Club de baschet</p>
-            <p className="truncate font-display text-xl font-extrabold uppercase">{clubName}</p>
+            <p className={`truncate uppercase ${st === "sport" ? "font-sport text-3xl leading-none" : "font-display text-xl font-extrabold"}`}>{clubName}</p>
           </div>
         </div>
         <span className="mt-3 inline-flex rounded-full px-3 py-1.5 text-xs font-bold" style={{ background: t.accent, color: t.onAccent }}>
@@ -135,7 +162,7 @@ export function DesignForm({
             </div>
           ))}
         </div>
-        <p className="mt-1 text-xs text-slate-500">Echipele, „Vino la baschet”, contactul și sponsorii apar mereu în coloana laterală.</p>
+        <p className="mt-1 text-xs text-slate-500">Echipele, „Vino la baschet”, contactul și sponsorii apar mereu (în stilul Clasic, în coloana laterală).</p>
       </div>
 
       <label className="flex items-center gap-2 text-sm">

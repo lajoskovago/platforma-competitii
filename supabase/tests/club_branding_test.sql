@@ -26,6 +26,12 @@ do $$ begin
   update clubs set page_sections = array['news','shop'] where id = '00000000-0000-0000-0000-000000000ee1';
   raise exception 'FAIL: unknown section accepted';
 exception when check_violation then null; end $$;
+do $$ begin
+  update clubs set page_style = 'fancy' where id = '00000000-0000-0000-0000-000000000ee1';
+  raise exception 'FAIL: unknown page style accepted';
+exception when check_violation then null; end $$;
+select pg_temp.check((select page_style from clubs where id = '00000000-0000-0000-0000-000000000ee1') = 'classic', 'default style is classic');
+update clubs set page_style = 'sport', tiktok = 'tiktok.com/@test' where id = '00000000-0000-0000-0000-000000000ee1';
 update clubs set color_primary = '#0B5D3B', color_accent = '#F2C14E', page_sections = array['games','news']
  where id = '00000000-0000-0000-0000-000000000ee1';
 
@@ -33,6 +39,7 @@ set local role anon;
 select pg_temp.check((select club_logo from public_teams where team_id = '00000000-0000-0000-0000-000000000ee2') = 'clubs/x/club.png', 'team without logo shows the club logo');
 select pg_temp.check((select club_logo from public_teams where team_id = '00000000-0000-0000-0000-000000000ee3') = 'teams/x/team.png', 'team logo wins');
 select pg_temp.check((select color_primary || color_accent from public_clubs where id = '00000000-0000-0000-0000-000000000ee1') = '#0B5D3B#F2C14E', 'visitors read the colours');
+select pg_temp.check((select page_style || tiktok from public_clubs where id = '00000000-0000-0000-0000-000000000ee1') = 'sporttiktok.com/@test', 'visitors read the style and TikTok');
 select pg_temp.check((select page_sections from public_clubs where id = '00000000-0000-0000-0000-000000000ee1') = array['games','news'], 'visitors read the section order');
 do $$ begin
   update clubs set color_primary = '#000000' where id = '00000000-0000-0000-0000-000000000ee1';

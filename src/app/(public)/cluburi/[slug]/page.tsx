@@ -13,6 +13,7 @@ import { clubLogoUrl, getLiveScores, longDay, type PublicGame } from "@/lib/publ
 import { siteOrigin } from "@/lib/site-url";
 import { createSupabasePublic } from "@/lib/supabase/public";
 import { getClub } from "../club-data";
+import { SportClubPage } from "./sport";
 
 async function load(slug: string) {
   const club = await getClub(slug);
@@ -94,6 +95,19 @@ export default async function PublicClubPage({ params }: PageProps<"/cluburi/[sl
   const hasContact = club.contact_email || club.contact_phone || club.website;
   const theme = clubTheme(club);
   const order = clubSections(club.page_sections);
+  if (club.page_style === "sport") {
+    return (
+      <>
+        <Link href="/cluburi" className="mb-3 inline-block py-1 text-sm text-slate-500">
+          ← Cluburi
+        </Link>
+        <SportClubPage
+          {...{ club, logo, url, theme, order, upcoming, results, posts, albums, photos, sponsors, live, teamName }}
+          teams={teams}
+        />
+      </>
+    );
+  }
 
   const sections: Record<ClubSection, React.ReactNode> = {
     news: (

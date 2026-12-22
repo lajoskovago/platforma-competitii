@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { ImagePicker } from "@/components/image-picker";
 import { clubLogoUrl } from "@/lib/public-site";
+import { sportFonts } from "@/lib/sport-fonts";
 import { DesignForm } from "../design-form";
 import { ShareButtons } from "@/components/public/share-buttons";
 import { Badge, Card, Empty, Field, PageTitle, SectionTitle, inputClass } from "@/components/ui";
@@ -146,6 +147,7 @@ export default async function ClubPageEditor({ params }: PageProps<"/pagina-club
         <>
           <SectionTitle>Aspectul paginii</SectionTitle>
           <Card>
+            <div className={sportFonts}>
             <DesignForm
               clubId={club.id}
               clubName={club.name}
@@ -153,7 +155,9 @@ export default async function ClubPageEditor({ params }: PageProps<"/pagina-club
               primary={club.color_primary}
               accent={club.color_accent}
               sections={club.page_sections}
+              style={club.page_style}
             />
+            </div>
           </Card>
 
           <SectionTitle>Imagine de copertă</SectionTitle>
@@ -203,6 +207,9 @@ export default async function ClubPageEditor({ params }: PageProps<"/pagina-club
                 </Field>
                 <Field label="YouTube">
                   <input name="youtube" defaultValue={club.youtube ?? ""} className={inputClass} />
+                </Field>
+                <Field label="TikTok">
+                  <input name="tiktok" defaultValue={club.tiktok ?? ""} className={inputClass} placeholder="tiktok.com/@clubul-meu" />
                 </Field>
                 <Field label="Email public">
                   <input name="contact_email" type="email" defaultValue={club.contact_email ?? ""} className={inputClass} />

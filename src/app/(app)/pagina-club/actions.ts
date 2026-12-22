@@ -66,6 +66,7 @@ export async function updateClubPage(_: ActionState, fd: FormData): Promise<Acti
       facebook: orNull(clip(fd, "facebook", 300)),
       instagram: orNull(clip(fd, "instagram", 300)),
       youtube: orNull(clip(fd, "youtube", 300)),
+      tiktok: orNull(clip(fd, "tiktok", 300)),
       contact_email: orNull(email),
       contact_phone: orNull(clip(fd, "contact_phone", 40)),
       page_updated_at: new Date().toISOString(),
@@ -129,12 +130,14 @@ export async function updateClubDesign(_: ActionState, fd: FormData): Promise<Ac
     .sort((x, y) => x.pos - y.pos || x.i - y.i)
     .map((x) => x.key as ClubSection);
   if (!sections.length) return { error: "Lăsați cel puțin o secțiune vizibilă." };
+  const style = str(fd, "page_style") === "sport" ? "sport" : "classic";
   const { error } = await createSupabaseAdmin()
     .from("clubs")
     .update({
       color_primary: reset ? null : primary.toUpperCase(),
       color_accent: reset ? null : accent.toUpperCase(),
       page_sections: sections,
+      page_style: style,
       page_updated_at: new Date().toISOString(),
     })
     .eq("id", a.club.id);

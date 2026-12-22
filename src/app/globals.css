@@ -3,6 +3,8 @@
 @theme inline {
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-sport: var(--font-staatliches), Impact, "Arial Narrow", sans-serif;
+  --font-sport-body: var(--font-fira), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
 
 /*
