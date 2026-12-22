@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ClubInstall } from "@/components/public/club-install";
@@ -7,7 +7,6 @@ import { GameGrid } from "@/components/public/game-card";
 import { Paragraphs } from "@/components/public/rich-text";
 import { ShareButtons } from "@/components/public/share-buttons";
 import { SiteSection } from "@/components/public/tabs";
-import { clubIconUrl, clubShortName } from "@/lib/club-app";
 import { clubMediaUrl, clubSections, clubTheme, externalUrl, type ClubSection } from "@/lib/club-media";
 import { clubLogoUrl, getLiveScores, longDay, type PublicGame } from "@/lib/public-site";
 import { siteOrigin } from "@/lib/site-url";
@@ -47,27 +46,13 @@ export async function generateMetadata({ params }: PageProps<"/cluburi/[slug]">)
   const description = `${club.name}${club.city ? `, ${club.city}` : ""}: noutăți, echipe, meciuri, rezultate și poze pe FiveCourt.`;
   const image = clubMediaUrl(club.cover_path) ?? clubLogoUrl(club.logo_path);
   return {
-    title: club.name ?? "Club",
+    title: { absolute: club.name ?? "Club" },
     description,
     alternates: { canonical: url },
-    openGraph: { type: "website", url, siteName: "FiveCourt", locale: "ro_RO", title: club.name ?? "", description, images: image ? [{ url: image }] : undefined },
-    // the club's own installable app (name, colour, logo; opens on this page)
-    manifest: `/cluburi/${club.slug}/app.webmanifest`,
-    appleWebApp: { capable: true, title: clubShortName(club.name ?? "Club"), statusBarStyle: "default" },
-    icons: {
-      icon: [
-        { url: "/brand/favicon.ico", sizes: "any" },
-        { url: "/brand/icons/icon-192.png", type: "image/png", sizes: "192x192" },
-      ],
-      apple: { url: clubIconUrl(club, 180), sizes: "180x180" },
-    },
+    openGraph: { type: "website", url, siteName: club.name ?? "FiveCourt", locale: "ro_RO", title: club.name ?? "", description, images: image ? [{ url: image }] : undefined },
   };
 }
 
-export async function generateViewport({ params }: PageProps<"/cluburi/[slug]">): Promise<Viewport> {
-  const club = await getClub((await params).slug);
-  return { themeColor: clubTheme(club ?? {}).primary };
-}
 
 function Social({ href, label }: { href: string | null; label: string }) {
   if (!href) return null;
@@ -97,15 +82,10 @@ export default async function PublicClubPage({ params }: PageProps<"/cluburi/[sl
   const order = clubSections(club.page_sections);
   if (club.page_style === "sport") {
     return (
-      <>
-        <Link href="/cluburi" className="mb-3 inline-block py-1 text-sm text-slate-500">
-          ← Cluburi
-        </Link>
-        <SportClubPage
-          {...{ club, logo, url, theme, order, upcoming, results, posts, albums, photos, sponsors, live, teamName }}
-          teams={teams}
-        />
-      </>
+      <SportClubPage
+        {...{ club, logo, url, theme, order, upcoming, results, posts, albums, photos, sponsors, live, teamName }}
+        teams={teams}
+      />
     );
   }
 
@@ -180,10 +160,6 @@ export default async function PublicClubPage({ params }: PageProps<"/cluburi/[sl
 
   return (
     <>
-      <Link href="/cluburi" className="mb-3 inline-block py-1 text-sm text-slate-500">
-        ← Cluburi
-      </Link>
-
       <section
         className="relative overflow-hidden rounded-3xl shadow-xl"
         style={{ background: `linear-gradient(135deg, ${theme.deep}, ${theme.primary})`, color: theme.text }}
@@ -236,7 +212,9 @@ export default async function PublicClubPage({ params }: PageProps<"/cluburi/[sl
           )}
 
           {order.map((key) => (
-            <div key={key}>{sections[key]}</div>
+            <div key={key} id={{ news: "stiri", games: "meciuri", results: "rezultate", gallery: "galerie" }[key]} className="scroll-mt-20">
+              {sections[key]}
+            </div>
           ))}
         </div>
 
@@ -248,7 +226,7 @@ export default async function PublicClubPage({ params }: PageProps<"/cluburi/[sl
           )}
 
           {teams.length > 0 && (
-            <section className="mt-8 rounded-2xl border border-subtle bg-surface p-4 shadow-sm lg:mt-0">
+            <section id="echipe" className="mt-8 scroll-mt-20 rounded-2xl border border-subtle bg-surface p-4 shadow-sm lg:mt-0">
               <h2 className="mb-2 text-sm font-bold tracking-wide text-slate-500 uppercase">Echipe</h2>
               <ul className="divide-y divide-slate-100">
                 {teams.map((t) => (

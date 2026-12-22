@@ -31,10 +31,10 @@ export async function generateMetadata({ params }: PageProps<"/cluburi/[slug]/po
   const description = post.body ? post.body.replace(/\s+/g, " ").slice(0, 180) : `Noutăți de la ${club.name}`;
   const image = clubMediaUrl(post.image_path) ?? clubMediaUrl(club.cover_path) ?? clubLogoUrl(club.logo_path);
   return {
-    title: `${post.title} · ${club.name}`,
+    title: post.title,
     description,
     alternates: { canonical: url },
-    openGraph: { type: "article", url, siteName: "FiveCourt", locale: "ro_RO", title: post.title, description, publishedTime: post.created_at, images: image ? [{ url: image }] : undefined },
+    openGraph: { type: "article", url, siteName: club.name ?? "FiveCourt", locale: "ro_RO", title: post.title, description, publishedTime: post.created_at, images: image ? [{ url: image }] : undefined },
   };
 }
 
@@ -69,7 +69,12 @@ export default async function ClubPostPage({ params }: PageProps<"/cluburi/[slug
           </>
         )}
       </p>
-      <h1 className="mt-1 font-display text-3xl leading-tight font-extrabold tracking-wide text-brand-900 uppercase sm:text-4xl">{post.title}</h1>
+      <h1
+        className={`mt-1 leading-tight uppercase ${club.page_style === "sport" ? "font-sport text-5xl tracking-wide sm:text-6xl" : "font-display text-3xl font-extrabold tracking-wide text-brand-900 sm:text-4xl"}`}
+        style={club.page_style === "sport" ? { color: "var(--club-a)" } : undefined}
+      >
+        {post.title}
+      </h1>
       {image && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={image} alt="" className="mt-5 w-full rounded-2xl border border-slate-200 object-cover" />

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import QRCode from "qrcode";
-import { getClub } from "@/app/(public)/cluburi/club-data";
+import { getClub } from "@/app/(club)/cluburi/club-data";
 import { clubLogoUrl } from "@/lib/public-site";
 import { siteOrigin } from "@/lib/site-url";
 import { Demo, type DemoBrand } from "./demo";

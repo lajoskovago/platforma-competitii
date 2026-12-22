@@ -2,7 +2,6 @@
 
 import { track } from "@/components/analytics";
 import { Share, X } from "lucide-react";
-import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BrandMark } from "@/components/brand-logo";
 
@@ -21,11 +20,8 @@ const DAY = 86_400_000;
 export function InstallPrompt({ className = "" }: { className?: string }) {
   const [mode, setMode] = useState<"android" | "ios" | null>(null);
   const [event, setEvent] = useState<InstallEvent | null>(null);
-  // a club page offers the club's own app instead (see ClubInstall)
-  const clubPage = /^\/cluburi\/[^/]+/.test(usePathname() ?? "");
 
   useEffect(() => {
-    if (clubPage) return;
     const standalone =
       window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone;
     if (standalone) return;
@@ -61,9 +57,9 @@ export function InstallPrompt({ className = "" }: { className?: string }) {
       window.removeEventListener("beforeinstallprompt", onPrompt);
       if (t) clearTimeout(t);
     };
-  }, [clubPage]);
+  }, []);
 
-  if (!mode || clubPage) return null;
+  if (!mode) return null;
 
   const close = () => {
     try {
