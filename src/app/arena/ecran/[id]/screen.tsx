@@ -1,26 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Confetti, Countdown, CountUp, useLayout, type ScreenState } from "../screen-shared";
+import { CubeStage } from "../cube";
 import "../../arena.css";
 import { answerStyle, type ArenaDist, type ArenaQuestion } from "../../answer-style";
 import { useSecondsLeft } from "../../use-host";
-
-type ScreenState = {
-  status: "lobby" | "question" | "reveal" | "leaderboard" | "ended";
-  version: number;
-  title: string;
-  club: string;
-  clubLogo: string | null;
-  index: number;
-  total: number;
-  question: ArenaQuestion | null;
-  remainingMs: number | null;
-  answered: number;
-  playerCount: number;
-  players: { id: string; nickname: string }[];
-  dist: ArenaDist | null;
-  top: { id: string; nickname: string; points: number }[];
-};
 
 /** Polls the public screen state; the server moves the game on, the screen only shows it. */
 function useScreen(sessionId: string) {
@@ -72,6 +57,12 @@ function useIdleCursor() {
 export function Screen({ sessionId, qrSvg }: { sessionId: string; qrSvg: string }) {
   const { state, error, deadline } = useScreen(sessionId);
   const left = useSecondsLeft(deadline);
+  return <Stage state={state} error={error} left={left} qrSvg={qrSvg} />;
+}
+
+/** The screen itself, for a live game or the test page: the cube layout or the wide one. */
+export function Stage({ state, error, left, qrSvg }: { state: ScreenState | null; error: string; left: number | null; qrSvg: string }) {
+  const layout = useLayout();
   const idle = useIdleCursor();
   const [full, setFull] = useState(false);
   useEffect(() => {
@@ -83,6 +74,9 @@ export function Screen({ sessionId, qrSvg }: { sessionId: string; qrSvg: string 
     if (document.fullscreenElement) void document.exitFullscreen();
     else void document.documentElement.requestFullscreen().catch(() => {});
   };
+
+  if (layout === "cube")
+    return <CubeStage state={state} error={error} left={left} qrSvg={qrSvg} idle={idle} full={full} onClick={toggleFull} />;
 
   const playing = state && state.status !== "lobby" && state.status !== "ended";
   return (
@@ -202,41 +196,6 @@ function Lobby({ state, qrSvg }: { state: ScreenState; qrSvg: string }) {
   );
 }
 
-const RING_R = 54;
-const RING_LEN = 2 * Math.PI * RING_R;
-
-function Countdown({ total, left }: { total: number; left: number | null }) {
-  // the ring starts where the question is now (the screen may join mid-question) and empties by itself
-  const [start] = useState(() => (left == null ? total : left));
-  const hurry = left != null && left <= 5;
-  return (
-    <div className={`ar-countdown relative h-[17vh] w-[17vh] shrink-0 ${hurry ? "ar-hurry" : ""}`}>
-      <svg viewBox="0 0 120 120" className="h-full w-full">
-        <circle className="ar-track" cx="60" cy="60" r={RING_R} fill="white" strokeWidth="10" />
-        <circle
-          className="ar-bar"
-          cx="60"
-          cy="60"
-          r={RING_R}
-          fill="none"
-          strokeWidth="10"
-          strokeDasharray={RING_LEN}
-          style={
-            {
-              "--ar-len": RING_LEN,
-              "--ar-from": RING_LEN * (1 - start / Math.max(1, total)),
-              animationDuration: `${start}s`,
-            } as CSSProperties
-          }
-        />
-      </svg>
-      <span className={`absolute inset-0 flex items-center justify-center text-[7vh] font-extrabold tabular-nums ${hurry ? "text-red-600" : ""}`}>
-        {left ?? total}
-      </span>
-    </div>
-  );
-}
-
 function Question({ state, left }: { state: ScreenState; left: number | null }) {
   const q = state.question!;
   const pct = state.playerCount ? Math.min(100, (state.answered / state.playerCount) * 100) : 0;
@@ -328,23 +287,6 @@ function Options({ q, dist, reveal }: { q: ArenaQuestion; dist: ArenaDist | null
   );
 }
 
-/** Counts up to the right number (number questions). */
-function CountUp({ to }: { to: number }) {
-  const [shown, setShown] = useState(0);
-  useEffect(() => {
-    const start = performance.now();
-    let raf = 0;
-    const tick = (t: number) => {
-      const k = Math.min(1, (t - start) / 1200);
-      setShown(Math.round(to * (1 - Math.pow(1 - k, 3))));
-      if (k < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [to]);
-  return <>{shown}</>;
-}
-
 function Reveal({ state }: { state: ScreenState }) {
   const q = state.question!;
   const d = state.dist;
@@ -402,8 +344,6 @@ function Board({ state }: { state: ScreenState }) {
   );
 }
 
-const CONFETTI = ["#FF5E1A", "#0A1628", "#F59E0B", "#10B981", "#3B82F6", "#E11D48"];
-
 function Podium({ state }: { state: ScreenState }) {
   // only fans who scored stand on the podium (the same ones who get a prize code)
   const [first, second, third] = state.top.filter((r) => r.points > 0);
@@ -428,22 +368,7 @@ function Podium({ state }: { state: ScreenState }) {
   );
   return (
     <div className="relative flex flex-1 flex-col">
-      {Array.from({ length: 70 }, (_, i) => (
-        <span
-          key={i}
-          aria-hidden
-          className="ar-confetti"
-          style={
-            {
-              left: `${(i * 53) % 100}%`,
-              background: CONFETTI[i % CONFETTI.length],
-              animationDuration: `${3.2 + ((i * 7) % 10) / 4}s`,
-              animationDelay: `${((i * 13) % 40) / 10}s`,
-              "--ar-sway": `${((i * 29) % 160) - 80}px`,
-            } as CSSProperties
-          }
-        />
-      ))}
+      <Confetti />
       <h1 className="ar-zoom-in text-center text-[7vh] font-extrabold">
         <span className="ar-gradient-text">Câștigătorii!</span>
       </h1>

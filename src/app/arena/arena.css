@@ -7,6 +7,18 @@
   background: #f8fafc;
 }
 
+/* the cube over the court: dark navy (a white LED face glares in the dark arena), bright colours */
+.ar-cube {
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(120% 90% at 50% 0%, #13294b 0%, #0a1628 55%, #050b16 100%);
+}
+.ar-cube .ar-blob { opacity: 0.4; }
+.ar-cube .ar-countdown circle.ar-track { stroke: rgba(255, 255, 255, 0.14); fill: #0a1628; }
+.ar-cube .ar-countdown span { color: #fff; }
+.ar-cube .ar-hurry span { color: #f87171; }
+.ar-cube .ar-wrong { opacity: 0.22; }
+
 /* slowly drifting colour light behind everything */
 .ar-blob {
   position: absolute;
