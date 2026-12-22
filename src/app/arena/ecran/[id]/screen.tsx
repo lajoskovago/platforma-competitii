@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { Confetti, Countdown, CountUp, useLayout, type ScreenState } from "../screen-shared";
+import { sportFonts } from "@/lib/sport-fonts";
+import { brandVars, Confetti, Countdown, CountUp, useLayout, type ScreenState } from "../screen-shared";
 import { CubeStage } from "../cube";
 import "../../arena.css";
 import { answerStyle, type ArenaDist, type ArenaQuestion } from "../../answer-style";
@@ -75,12 +76,19 @@ export function Stage({ state, error, left, qrSvg }: { state: ScreenState | null
     else void document.documentElement.requestFullscreen().catch(() => {});
   };
 
+  // the club's colours (and its Sport fonts) on whichever layout
+  const brand = brandVars(state);
+  const fonts = state?.clubSport ? sportFonts : "";
   if (layout === "cube")
-    return <CubeStage state={state} error={error} left={left} qrSvg={qrSvg} idle={idle} full={full} onClick={toggleFull} />;
+    return (
+      <div style={brand} className={fonts}>
+        <CubeStage state={state} error={error} left={left} qrSvg={qrSvg} idle={idle} full={full} onClick={toggleFull} />
+      </div>
+    );
 
   const playing = state && state.status !== "lobby" && state.status !== "ended";
   return (
-    <div className={`ar-stage flex min-h-dvh flex-col text-navy select-none ${idle ? "cursor-none" : ""}`} onClick={toggleFull}>
+    <div style={brand} className={`ar-stage ${fonts} flex min-h-dvh flex-col text-navy select-none ${idle ? "cursor-none" : ""}`} onClick={toggleFull}>
       <div aria-hidden className="ar-blob ar-blob-a" />
       <div aria-hidden className="ar-blob ar-blob-b" />
       <div aria-hidden className="ar-blob ar-blob-c" />
@@ -94,7 +102,7 @@ export function Stage({ state, error, left, qrSvg }: { state: ScreenState | null
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[3.2vh] leading-tight font-extrabold">{state?.title ?? "Arena"}</p>
+          <p className={`truncate leading-tight ${state?.clubSport ? "font-sport text-[4.4vh] tracking-wide uppercase" : "text-[3.2vh] font-extrabold"}`}>{state?.title ?? "Arena"}</p>
           {state?.club && <p className="text-[2vh] font-semibold text-slate-500">{state.club}</p>}
         </div>
         {playing && (

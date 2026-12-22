@@ -9,6 +9,10 @@ export type ScreenState = {
   title: string;
   club: string;
   clubLogo: string | null;
+  /** club colours (#rrggbb) and whether its page uses the Sport style; null = FiveCourt's */
+  clubColor?: string | null;
+  clubAccent?: string | null;
+  clubSport?: boolean;
   index: number;
   total: number;
   question: ArenaQuestion | null;
@@ -130,4 +134,22 @@ export function useLayout(): Layout {
     },
     () => "wide",
   );
+}
+
+/**
+ * The club's brand on the screen: overriding Tailwind's navy / court-orange variables re-colours
+ * every badge, bar and gradient inside. A light club colour can't be the dark ink, so it stays navy then.
+ */
+export function brandVars(state: Pick<ScreenState, "clubColor" | "clubAccent"> | null): CSSProperties {
+  const hex = (v: string | null | undefined) => (v && /^#[0-9a-fA-F]{6}$/.test(v) ? v : null);
+  const dark = (h: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.18;
+  };
+  const ink = hex(state?.clubColor);
+  const hot = hex(state?.clubAccent);
+  return {
+    ...(ink && dark(ink) ? { "--color-navy": ink } : {}),
+    ...(hot ? { "--color-court-orange": hot } : {}),
+  } as CSSProperties;
 }

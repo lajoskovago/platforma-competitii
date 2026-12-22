@@ -167,6 +167,10 @@ type Snapshot = {
   quizTitle: string;
   clubName: string;
   clubLogo: string | null;
+  /** the club page's colours and style, so the screen wears the club's brand */
+  clubColor: string | null;
+  clubAccent: string | null;
+  clubSport: boolean;
   questions: Question[];
   players: { id: string; nickname: string; kicked: boolean; prize_code: string | null }[];
   /** answers to the current question */
@@ -189,7 +193,7 @@ export async function loadSnapshot(sessionId: string): Promise<Snapshot | null> 
   const admin = createSupabaseAdmin();
   const { data: s } = await admin
     .from("arena_sessions")
-    .select("id, quiz_id, club_id, pin, status, current_index, question_started_at, version, quiz:arena_quizzes(title), club:clubs(name, logo_path)")
+    .select("id, quiz_id, club_id, pin, status, current_index, question_started_at, version, quiz:arena_quizzes(title), club:clubs(name, logo_path, color_primary, color_accent, page_style)")
     .eq("id", sessionId)
     .maybeSingle();
   if (!s) return null;
@@ -207,6 +211,9 @@ export async function loadSnapshot(sessionId: string): Promise<Snapshot | null> 
     quizTitle: s.quiz?.title ?? "",
     clubName: s.club?.name ?? "",
     clubLogo: s.club?.logo_path ? `${supabaseUrl()}/storage/v1/object/public/club-logos/${s.club.logo_path}` : null,
+    clubColor: s.club?.color_primary ?? null,
+    clubAccent: s.club?.color_accent ?? null,
+    clubSport: s.club?.page_style === "sport",
     questions: qs,
     players: players ?? [],
     current: currentQ

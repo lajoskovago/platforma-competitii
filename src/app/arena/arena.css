@@ -11,10 +11,10 @@
 .ar-cube {
   position: relative;
   isolation: isolate;
-  background: radial-gradient(120% 90% at 50% 0%, #13294b 0%, #0a1628 55%, #050b16 100%);
+  background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--color-navy) 82%, white) 0%, var(--color-navy) 55%, color-mix(in srgb, var(--color-navy) 55%, black) 100%);
 }
 .ar-cube .ar-blob { opacity: 0.4; }
-.ar-cube .ar-countdown circle.ar-track { stroke: rgba(255, 255, 255, 0.14); fill: #0a1628; }
+.ar-cube .ar-countdown circle.ar-track { stroke: rgba(255, 255, 255, 0.14); fill: var(--color-navy); }
 .ar-cube .ar-countdown span { color: #fff; }
 .ar-cube .ar-hurry span { color: #f87171; }
 .ar-cube .ar-wrong { opacity: 0.22; }
@@ -33,14 +33,14 @@
   height: 46vw;
   left: -12vw;
   top: -14vw;
-  background: radial-gradient(circle, rgba(255, 94, 26, 0.35), transparent 65%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-court-orange) 35%, transparent), transparent 65%);
 }
 .ar-blob-b {
   width: 52vw;
   height: 52vw;
   right: -16vw;
   bottom: -20vw;
-  background: radial-gradient(circle, rgba(10, 22, 40, 0.18), transparent 65%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-navy) 18%, transparent), transparent 65%);
   animation-duration: 24s;
   animation-delay: -6s;
 }
@@ -92,7 +92,7 @@
   position: absolute;
   inset: -14px;
   border-radius: 2rem;
-  border: 6px solid rgba(255, 94, 26, 0.55);
+  border: 6px solid color-mix(in srgb, var(--color-court-orange) 55%, transparent);
   animation: ar-ring 2.2s ease-out infinite;
 }
 @keyframes ar-ring {
@@ -104,14 +104,14 @@
 .ar-bump { animation: ar-bump 0.5s cubic-bezier(0.3, 1.7, 0.5, 1); }
 @keyframes ar-bump {
   0% { transform: scale(1); }
-  40% { transform: scale(1.25); color: #ff5e1a; }
+  40% { transform: scale(1.25); color: var(--color-court-orange); }
   100% { transform: scale(1); }
 }
 
 /* countdown ring: the stroke empties over the question's time */
-.ar-countdown circle.ar-track { stroke: rgba(10, 22, 40, 0.1); }
+.ar-countdown circle.ar-track { stroke: color-mix(in srgb, var(--color-navy) 10%, transparent); }
 .ar-countdown circle.ar-bar {
-  stroke: #ff5e1a;
+  stroke: var(--color-court-orange);
   stroke-linecap: round;
   transform: rotate(-90deg);
   transform-origin: 50% 50%;
@@ -194,7 +194,7 @@
 
 /* the gradient headline */
 .ar-gradient-text {
-  background: linear-gradient(90deg, #0a1628, #ff5e1a 55%, #f59e0b);
+  background: linear-gradient(90deg, var(--color-navy), var(--color-court-orange) 55%, color-mix(in srgb, var(--color-court-orange) 60%, #f59e0b));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -214,4 +214,11 @@
     transition-duration: 0.01ms !important;
   }
   .ar-confetti { display: none; }
+}
+
+/* on the dark cube the gradient headline starts from white (navy would vanish into the background) */
+.ar-cube .ar-gradient-text {
+  background: linear-gradient(90deg, #fff, var(--color-court-orange) 75%);
+  -webkit-background-clip: text;
+  background-clip: text;
 }

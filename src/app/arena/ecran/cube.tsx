@@ -40,7 +40,9 @@ export function CubeStage({
             <img src={state.clubLogo} alt="" className="h-full w-full object-contain" />
           </span>
         )}
-        <p className="min-w-0 flex-1 truncate text-[4.2vmin] leading-tight font-extrabold">{state?.title ?? "Arena"}</p>
+        <p className={`min-w-0 flex-1 truncate leading-tight ${state?.clubSport ? "font-sport text-[5.6vmin] tracking-wide uppercase" : "text-[4.2vmin] font-extrabold"}`}>
+          {state?.title ?? "Arena"}
+        </p>
         {playing && (
           <span className="rounded-full bg-court-orange px-[2.5vmin] py-[0.8vmin] text-[5vmin] font-extrabold tabular-nums shadow-xl">
             {state.index + 1}/{state.total}

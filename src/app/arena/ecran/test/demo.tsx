@@ -80,7 +80,9 @@ function useSize() {
   );
 }
 
-export function Demo({ qrSvg }: { qrSvg: string }) {
+export type DemoBrand = Pick<ScreenState, "club" | "clubLogo" | "clubColor" | "clubAccent" | "clubSport" | "title">;
+
+export function Demo({ qrSvg, brand }: { qrSvg: string; brand?: DemoBrand | null }) {
   const [step, setStep] = useState(0);
   const [left, setLeft] = useState<number | null>(20);
   const size = useSize();
@@ -101,9 +103,9 @@ export function Demo({ qrSvg }: { qrSvg: string }) {
 
   return (
     <>
-      <Stage key={step} state={STEPS[step]} error="" left={left} qrSvg={qrSvg} />
+      <Stage key={step} state={brand ? { ...STEPS[step], ...brand } : STEPS[step]} error="" left={left} qrSvg={qrSvg} />
       <div className="pointer-events-none fixed top-2 left-1/2 z-50 -translate-x-1/2 rounded-full bg-amber-400 px-3 py-1 text-xs font-bold text-navy shadow">
-        TEST ECRAN · {size} · ecranul {step + 1}/{STEPS.length}
+        TEST ECRAN{brand ? ` · ${brand.club}` : ""} · {size} · ecranul {step + 1}/{STEPS.length}
       </div>
     </>
   );
