@@ -1,12 +1,14 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ClubInstall } from "@/components/public/club-install";
 import { FollowClubButton } from "@/components/public/follow";
 import { GameGrid } from "@/components/public/game-card";
 import { Paragraphs } from "@/components/public/rich-text";
 import { ShareButtons } from "@/components/public/share-buttons";
 import { SiteSection } from "@/components/public/tabs";
-import { clubMediaUrl, externalUrl } from "@/lib/club-media";
+import { clubIconUrl, clubShortName } from "@/lib/club-app";
+import { clubMediaUrl, clubSections, clubTheme, externalUrl, type ClubSection } from "@/lib/club-media";
 import { clubLogoUrl, getLiveScores, longDay, type PublicGame } from "@/lib/public-site";
 import { siteOrigin } from "@/lib/site-url";
 import { createSupabasePublic } from "@/lib/supabase/public";
@@ -48,13 +50,28 @@ export async function generateMetadata({ params }: PageProps<"/cluburi/[slug]">)
     description,
     alternates: { canonical: url },
     openGraph: { type: "website", url, siteName: "FiveCourt", locale: "ro_RO", title: club.name ?? "", description, images: image ? [{ url: image }] : undefined },
+    // the club's own installable app (name, colour, logo; opens on this page)
+    manifest: `/cluburi/${club.slug}/app.webmanifest`,
+    appleWebApp: { capable: true, title: clubShortName(club.name ?? "Club"), statusBarStyle: "default" },
+    icons: {
+      icon: [
+        { url: "/brand/favicon.ico", sizes: "any" },
+        { url: "/brand/icons/icon-192.png", type: "image/png", sizes: "192x192" },
+      ],
+      apple: { url: clubIconUrl(club, 180), sizes: "180x180" },
+    },
   };
+}
+
+export async function generateViewport({ params }: PageProps<"/cluburi/[slug]">): Promise<Viewport> {
+  const club = await getClub((await params).slug);
+  return { themeColor: clubTheme(club ?? {}).primary };
 }
 
 function Social({ href, label }: { href: string | null; label: string }) {
   if (!href) return null;
   return (
-    <a href={href} target="_blank" rel="noreferrer" className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/25">
+    <a href={href} target="_blank" rel="noreferrer" className="rounded-full bg-current/15 px-3 py-1.5 text-xs font-semibold hover:bg-current/25">
       {label}
     </a>
   );
@@ -75,61 +92,11 @@ export default async function PublicClubPage({ params }: PageProps<"/cluburi/[sl
     .slice(0, 8);
   const teamName = new Map(teams.map((t) => [t.team_id, `${t.category_code} ${t.team_name}`]));
   const hasContact = club.contact_email || club.contact_phone || club.website;
+  const theme = clubTheme(club);
+  const order = clubSections(club.page_sections);
 
-  return (
-    <>
-      <Link href="/cluburi" className="mb-3 inline-block py-1 text-sm text-slate-500">
-        ← Cluburi
-      </Link>
-
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-950 via-brand-900 to-brand-800 text-white shadow-xl">
-        {cover && (
-          <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={cover} alt="" className="absolute inset-0 h-full w-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-brand-950 via-brand-950/70 to-brand-950/10" />
-          </>
-        )}
-        <div className={`relative p-5 sm:p-7 ${cover ? "pt-32 sm:pt-44" : ""}`}>
-          <div className="flex items-center gap-4">
-            <span className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-lg sm:h-24 sm:w-24">
-              {logo ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={logo} alt={`Logo ${club.name}`} className="h-full w-full object-contain" />
-              ) : (
-                <span className="text-2xl font-extrabold text-brand-900">{club.name?.slice(0, 2).toUpperCase()}</span>
-              )}
-            </span>
-            <div className="min-w-0">
-              <p className="text-xs font-bold tracking-wide text-accent-400 uppercase">
-                Club de baschet{club.city ? ` · ${club.city}` : ""}
-                {club.founded ? ` · din ${club.founded}` : ""}
-              </p>
-              <h1 className="font-display text-3xl leading-tight font-extrabold tracking-wide uppercase sm:text-4xl">{club.name}</h1>
-              <p className="text-sm text-brand-100">
-                {teams.length} {teams.length === 1 ? "echipă" : "echipe"} pe FiveCourt
-              </p>
-            </div>
-          </div>
-          <div className="mt-4 flex flex-wrap items-start gap-2">
-            <FollowClubButton clubId={club.id} />
-            <Social href={externalUrl(club.facebook)} label="Facebook" />
-            <Social href={externalUrl(club.instagram)} label="Instagram" />
-            <Social href={externalUrl(club.youtube)} label="YouTube" />
-            <Social href={externalUrl(club.website)} label="Site" />
-          </div>
-          <p className="mt-2 text-xs text-brand-100">Primiți noutățile clubului și notificări despre meciurile tuturor echipelor lui.</p>
-        </div>
-      </section>
-
-      <div className="mt-2 lg:grid lg:grid-cols-12 lg:gap-8">
-        <div className="lg:col-span-8">
-          {club.recruit_on && club.recruit_text && (
-            <section className="mt-8 rounded-2xl border-2 border-court-orange bg-orange-50 p-5 lg:hidden">
-              <Recruit text={club.recruit_text} contact={club.recruit_contact} />
-            </section>
-          )}
-
+  const sections: Record<ClubSection, React.ReactNode> = {
+    news: (
           <SiteSection title="Noutăți">
             {posts.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">Clubul nu a publicat încă noutăți.</p>
@@ -162,15 +129,18 @@ export default async function PublicClubPage({ params }: PageProps<"/cluburi/[sl
               </div>
             )}
           </SiteSection>
-
+          ),
+    games: (
           <SiteSection title="Următoarele meciuri">
             <GameGrid games={upcoming} byDay live={live} empty="Nicio echipă a clubului nu are meciuri programate." />
           </SiteSection>
+          ),
+    results: (
           <SiteSection title="Rezultate recente">
             <GameGrid games={results} byDay live={live} empty="Încă nu sunt rezultate." />
           </SiteSection>
-
-          {albums.length > 0 && (
+          ),
+    gallery: albums.length > 0 && (
             <SiteSection title="Galerie foto">
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {albums.map((al) => {
@@ -191,12 +161,74 @@ export default async function PublicClubPage({ params }: PageProps<"/cluburi/[sl
                 })}
               </div>
             </SiteSection>
+          ),
+  };
+
+  return (
+    <>
+      <Link href="/cluburi" className="mb-3 inline-block py-1 text-sm text-slate-500">
+        ← Cluburi
+      </Link>
+
+      <section
+        className="relative overflow-hidden rounded-3xl shadow-xl"
+        style={{ background: `linear-gradient(135deg, ${theme.deep}, ${theme.primary})`, color: theme.text }}
+      >
+        {cover && (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={cover} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            <div className="absolute inset-0" style={{ background: `linear-gradient(to top, ${theme.deep}, ${theme.deep}b3 45%, ${theme.deep}1a)` }} />
+          </>
+        )}
+        <div className={`relative p-5 sm:p-7 ${cover ? "pt-32 sm:pt-44" : ""}`}>
+          <div className="flex items-center gap-4">
+            <span className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-lg sm:h-24 sm:w-24">
+              {logo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={logo} alt={`Logo ${club.name}`} className="h-full w-full object-contain" />
+              ) : (
+                <span className="text-2xl font-extrabold" style={{ color: theme.primary }}>{club.name?.slice(0, 2).toUpperCase()}</span>
+              )}
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-bold tracking-wide uppercase" style={{ color: theme.kicker }}>
+                Club de baschet{club.city ? ` · ${club.city}` : ""}
+                {club.founded ? ` · din ${club.founded}` : ""}
+              </p>
+              <h1 className="font-display text-3xl leading-tight font-extrabold tracking-wide uppercase sm:text-4xl">{club.name}</h1>
+              <p className="text-sm opacity-80">
+                {teams.length} {teams.length === 1 ? "echipă" : "echipe"} pe FiveCourt
+              </p>
+            </div>
+          </div>
+          <div className="mt-4 flex flex-wrap items-start gap-2">
+            <FollowClubButton clubId={club.id} accent={theme.accent} onAccent={theme.onAccent} />
+            <Social href={externalUrl(club.facebook)} label="Facebook" />
+            <Social href={externalUrl(club.instagram)} label="Instagram" />
+            <Social href={externalUrl(club.youtube)} label="YouTube" />
+            <Social href={externalUrl(club.website)} label="Site" />
+          </div>
+          <p className="mt-2 text-xs opacity-80">Primiți noutățile clubului și notificări despre meciurile tuturor echipelor lui.</p>
+        </div>
+      </section>
+
+      <div className="mt-2 lg:grid lg:grid-cols-12 lg:gap-8">
+        <div className="lg:col-span-8">
+          {club.recruit_on && club.recruit_text && (
+            <section className="mt-8 rounded-2xl border-2 bg-white p-5 lg:hidden" style={{ borderColor: theme.accent }}>
+              <Recruit text={club.recruit_text} contact={club.recruit_contact} />
+            </section>
           )}
+
+          {order.map((key) => (
+            <div key={key}>{sections[key]}</div>
+          ))}
         </div>
 
         <aside className="space-y-4 lg:col-span-4 lg:mt-10 lg:self-start lg:sticky lg:top-20">
           {club.recruit_on && club.recruit_text && (
-            <section className="hidden rounded-2xl border-2 border-court-orange bg-orange-50 p-5 lg:block">
+            <section className="hidden rounded-2xl border-2 bg-white p-5 lg:block" style={{ borderColor: theme.accent }}>
               <Recruit text={club.recruit_text} contact={club.recruit_contact} />
             </section>
           )}
@@ -280,6 +312,8 @@ export default async function PublicClubPage({ params }: PageProps<"/cluburi/[sl
               </div>
             </section>
           )}
+
+          <ClubInstall clubName={club.name ?? "Clubul"} color={theme.primary} textColor={theme.text} />
 
           <section className="rounded-2xl border border-subtle bg-surface p-4 shadow-sm">
             <h2 className="mb-2 text-sm font-bold tracking-wide text-slate-500 uppercase">Trimite pagina</h2>

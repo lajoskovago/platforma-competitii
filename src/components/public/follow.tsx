@@ -179,7 +179,8 @@ export function FollowButton({ teamId, variant = "light" }: { teamId: string; va
 }
 
 /** "⭐ Urmăresc clubul" button (club page). */
-export function FollowClubButton({ clubId }: { clubId: string }) {
+/** On the club header: the club's accent colour when not followed yet; text inherits the header colour. */
+export function FollowClubButton({ clubId, accent, onAccent }: { clubId: string; accent: string; onAccent: string }) {
   const s = useFollows();
   const [touched, setTouched] = useState(false);
   const following = s.clubIds.includes(clubId);
@@ -195,9 +196,10 @@ export function FollowClubButton({ clubId }: { clubId: string }) {
             void toggleFollowClub(clubId);
           }
         }}
-        className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold transition disabled:opacity-60 ${
-          following ? "bg-accent-400 text-brand-900" : "bg-white/15 text-white hover:bg-white/25"
+        className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold shadow-sm transition disabled:opacity-60 ${
+          following ? "bg-current/15 hover:bg-current/25" : "hover:opacity-90"
         }`}
+        style={following ? undefined : { background: accent, color: onAccent }}
         aria-pressed={following}
       >
         <span aria-hidden>{following ? "★" : "☆"}</span>
@@ -208,7 +210,7 @@ export function FollowClubButton({ clubId }: { clubId: string }) {
           <SupportHint support={s.support} />
         </div>
       )}
-      {touched && s.message && <p className="text-xs text-brand-100">{s.message}</p>}
+      {touched && s.message && <p className="text-xs opacity-80">{s.message}</p>}
     </div>
   );
 }

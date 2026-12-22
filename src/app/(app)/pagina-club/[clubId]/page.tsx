@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { ImagePicker } from "@/components/image-picker";
+import { clubLogoUrl } from "@/lib/public-site";
+import { DesignForm } from "../design-form";
 import { ShareButtons } from "@/components/public/share-buttons";
 import { Badge, Card, Empty, Field, PageTitle, SectionTitle, inputClass } from "@/components/ui";
 import { clubAccess } from "@/lib/club-access";
@@ -142,6 +144,18 @@ export default async function ClubPageEditor({ params }: PageProps<"/pagina-club
 
       {a.canEdit && (
         <>
+          <SectionTitle>Aspectul paginii</SectionTitle>
+          <Card>
+            <DesignForm
+              clubId={club.id}
+              clubName={club.name}
+              logoUrl={clubLogoUrl(club.logo_path)}
+              primary={club.color_primary}
+              accent={club.color_accent}
+              sections={club.page_sections}
+            />
+          </Card>
+
           <SectionTitle>Imagine de copertă</SectionTitle>
           <Card className="space-y-3">
             <ActionForm action={uploadClubCover} resetOnSuccess className="space-y-3">

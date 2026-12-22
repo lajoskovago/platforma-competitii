@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { str, type ActionState } from "@/lib/action-state";
 import { clubAccess, type ClubAccess } from "@/lib/club-access";
-import { CLUB_MEDIA, CLUB_PHOTO_LIMIT } from "@/lib/club-media";
+import { CLUB_MEDIA, CLUB_PHOTO_LIMIT, CLUB_SECTIONS, isHexColor, type ClubSection } from "@/lib/club-media";
 import { notifyClubPost } from "@/lib/fan-push";
 import { createSupabaseAdmin } from "@/lib/supabase/server";
 import { publicDataChanged } from "@/lib/supabase/public";
@@ -114,6 +114,33 @@ export async function removeClubCover(_: ActionState, fd: FormData): Promise<Act
   await dropImages([club?.cover_path]);
   changed();
   return { ok: "Imaginea de copertă a fost ștearsă." };
+}
+
+/** Page colours (also the installed app's colour) and which sections show, in which order. */
+export async function updateClubDesign(_: ActionState, fd: FormData): Promise<ActionState> {
+  const a = await editor(fd);
+  if (!a) return { error: NO_RIGHT };
+  const reset = fd.get("reset_colors") === "on";
+  const primary = str(fd, "color_primary");
+  const accent = str(fd, "color_accent");
+  if (!reset && (!isHexColor(primary) || !isHexColor(accent))) return { error: "Alegeți culorile din paletă." };
+  const sections = CLUB_SECTIONS.map((sec, i) => ({ key: sec.key, show: fd.get(`show_${sec.key}`) === "on", pos: Number(str(fd, `pos_${sec.key}`)) || i + 1, i }))
+    .filter((x) => x.show)
+    .sort((x, y) => x.pos - y.pos || x.i - y.i)
+    .map((x) => x.key as ClubSection);
+  if (!sections.length) return { error: "Lăsați cel puțin o secțiune vizibilă." };
+  const { error } = await createSupabaseAdmin()
+    .from("clubs")
+    .update({
+      color_primary: reset ? null : primary.toUpperCase(),
+      color_accent: reset ? null : accent.toUpperCase(),
+      page_sections: sections,
+      page_updated_at: new Date().toISOString(),
+    })
+    .eq("id", a.club.id);
+  if (error) return { error: "Nu s-a putut salva. Încercați din nou." };
+  changed();
+  return { ok: reset ? "Pagina folosește din nou culorile FiveCourt." : "Aspectul paginii a fost salvat." };
 }
 
 // ---------------------------------------------------------------- posts

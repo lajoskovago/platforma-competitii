@@ -611,14 +611,14 @@ isOneToOne: false
                   ]
                 },"clubs": {
                   Row: {
-                    "about": string | null,"city": string | null,"contact_email": string | null,"contact_phone": string | null,"cover_path": string | null,"created_at": string,"facebook": string | null,"founded": number | null,"id": string,"instagram": string | null,"logo_path": string | null,"name": string,"needs_review": boolean,"page_updated_at": string | null,"recruit_contact": string | null,"recruit_on": boolean,"recruit_text": string | null,"region": Database["public"]['Enums']["region"] | null,"slug": string,"website": string | null,"youtube": string | null
+                    "about": string | null,"city": string | null,"color_accent": string | null,"color_primary": string | null,"contact_email": string | null,"contact_phone": string | null,"cover_path": string | null,"created_at": string,"facebook": string | null,"founded": number | null,"id": string,"instagram": string | null,"logo_path": string | null,"name": string,"needs_review": boolean,"page_sections": (string)[],"page_updated_at": string | null,"recruit_contact": string | null,"recruit_on": boolean,"recruit_text": string | null,"region": Database["public"]['Enums']["region"] | null,"slug": string,"website": string | null,"youtube": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "about"?: string | null,"city"?: string | null,"contact_email"?: string | null,"contact_phone"?: string | null,"cover_path"?: string | null,"created_at"?: string,"facebook"?: string | null,"founded"?: number | null,"id"?: string,"instagram"?: string | null,"logo_path"?: string | null,"name": string,"needs_review"?: boolean,"page_updated_at"?: string | null,"recruit_contact"?: string | null,"recruit_on"?: boolean,"recruit_text"?: string | null,"region"?: Database["public"]['Enums']["region"] | null,"slug"?: string,"website"?: string | null,"youtube"?: string | null
+                    "about"?: string | null,"city"?: string | null,"color_accent"?: string | null,"color_primary"?: string | null,"contact_email"?: string | null,"contact_phone"?: string | null,"cover_path"?: string | null,"created_at"?: string,"facebook"?: string | null,"founded"?: number | null,"id"?: string,"instagram"?: string | null,"logo_path"?: string | null,"name": string,"needs_review"?: boolean,"page_sections"?: (string)[],"page_updated_at"?: string | null,"recruit_contact"?: string | null,"recruit_on"?: boolean,"recruit_text"?: string | null,"region"?: Database["public"]['Enums']["region"] | null,"slug"?: string,"website"?: string | null,"youtube"?: string | null
                   }
                   Update: {
-                    "about"?: string | null,"city"?: string | null,"contact_email"?: string | null,"contact_phone"?: string | null,"cover_path"?: string | null,"created_at"?: string,"facebook"?: string | null,"founded"?: number | null,"id"?: string,"instagram"?: string | null,"logo_path"?: string | null,"name"?: string,"needs_review"?: boolean,"page_updated_at"?: string | null,"recruit_contact"?: string | null,"recruit_on"?: boolean,"recruit_text"?: string | null,"region"?: Database["public"]['Enums']["region"] | null,"slug"?: string,"website"?: string | null,"youtube"?: string | null
+                    "about"?: string | null,"city"?: string | null,"color_accent"?: string | null,"color_primary"?: string | null,"contact_email"?: string | null,"contact_phone"?: string | null,"cover_path"?: string | null,"created_at"?: string,"facebook"?: string | null,"founded"?: number | null,"id"?: string,"instagram"?: string | null,"logo_path"?: string | null,"name"?: string,"needs_review"?: boolean,"page_sections"?: (string)[],"page_updated_at"?: string | null,"recruit_contact"?: string | null,"recruit_on"?: boolean,"recruit_text"?: string | null,"region"?: Database["public"]['Enums']["region"] | null,"slug"?: string,"website"?: string | null,"youtube"?: string | null
                   }
                   Relationships: [
                     
@@ -2633,14 +2633,14 @@ isOneToOne: false
                   ]
                 },"teams": {
                   Row: {
-                    "category_id": string,"club_id": string,"created_at": string,"id": string,"name": string
+                    "category_id": string,"club_id": string,"created_at": string,"id": string,"logo_path": string | null,"name": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "category_id": string,"club_id": string,"created_at"?: string,"id"?: string,"name": string
+                    "category_id": string,"club_id": string,"created_at"?: string,"id"?: string,"logo_path"?: string | null,"name": string
                   }
                   Update: {
-                    "category_id"?: string,"club_id"?: string,"created_at"?: string,"id"?: string,"name"?: string
+                    "category_id"?: string,"club_id"?: string,"created_at"?: string,"id"?: string,"logo_path"?: string | null,"name"?: string
                   }
                   Relationships: [
                     {
@@ -2810,14 +2810,14 @@ isOneToOne: false
                   ]
                 },"public_clubs": {
                   Row: {
-                    "about": string | null,"city": string | null,"contact_email": string | null,"contact_phone": string | null,"cover_path": string | null,"facebook": string | null,"founded": number | null,"id": string,"instagram": string | null,"logo_path": string | null,"name": string,"page_updated_at": string | null,"recruit_contact": string | null,"recruit_on": boolean,"recruit_text": string | null,"region": Database["public"]['Enums']["region"] | null,"slug": string,"website": string | null,"youtube": string | null
+                    "about": string | null,"city": string | null,"color_accent": string | null,"color_primary": string | null,"contact_email": string | null,"contact_phone": string | null,"cover_path": string | null,"facebook": string | null,"founded": number | null,"id": string,"instagram": string | null,"logo_path": string | null,"name": string,"page_sections": (string)[],"page_updated_at": string | null,"recruit_contact": string | null,"recruit_on": boolean,"recruit_text": string | null,"region": Database["public"]['Enums']["region"] | null,"slug": string,"website": string | null,"youtube": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                           "about"?: string | null,"city"?: string | null,"contact_email"?: string | null,"contact_phone"?: string | null,"cover_path"?: string | null,"facebook"?: string | null,"founded"?: number | null,"id"?: string | null,"instagram"?: string | null,"logo_path"?: string | null,"name"?: string | null,"page_updated_at"?: string | null,"recruit_contact"?: string | null,"recruit_on"?: boolean | null,"recruit_text"?: string | null,"region"?: Database["public"]['Enums']["region"] | null,"slug"?: string | null,"website"?: string | null,"youtube"?: string | null
+                           "about"?: string | null,"city"?: string | null,"color_accent"?: string | null,"color_primary"?: string | null,"contact_email"?: string | null,"contact_phone"?: string | null,"cover_path"?: string | null,"facebook"?: string | null,"founded"?: number | null,"id"?: string | null,"instagram"?: string | null,"logo_path"?: string | null,"name"?: string | null,"page_sections"?: (string)[] | null,"page_updated_at"?: string | null,"recruit_contact"?: string | null,"recruit_on"?: boolean | null,"recruit_text"?: string | null,"region"?: Database["public"]['Enums']["region"] | null,"slug"?: string | null,"website"?: string | null,"youtube"?: string | null
                          }
                         Update: {
-                           "about"?: string | null,"city"?: string | null,"contact_email"?: string | null,"contact_phone"?: string | null,"cover_path"?: string | null,"facebook"?: string | null,"founded"?: number | null,"id"?: string | null,"instagram"?: string | null,"logo_path"?: string | null,"name"?: string | null,"page_updated_at"?: string | null,"recruit_contact"?: string | null,"recruit_on"?: boolean | null,"recruit_text"?: string | null,"region"?: Database["public"]['Enums']["region"] | null,"slug"?: string | null,"website"?: string | null,"youtube"?: string | null
+                           "about"?: string | null,"city"?: string | null,"color_accent"?: string | null,"color_primary"?: string | null,"contact_email"?: string | null,"contact_phone"?: string | null,"cover_path"?: string | null,"facebook"?: string | null,"founded"?: number | null,"id"?: string | null,"instagram"?: string | null,"logo_path"?: string | null,"name"?: string | null,"page_sections"?: (string)[] | null,"page_updated_at"?: string | null,"recruit_contact"?: string | null,"recruit_on"?: boolean | null,"recruit_text"?: string | null,"region"?: Database["public"]['Enums']["region"] | null,"slug"?: string | null,"website"?: string | null,"youtube"?: string | null
                          }
                         Relationships: [
                     

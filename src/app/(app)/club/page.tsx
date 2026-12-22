@@ -22,7 +22,7 @@ export default async function ClubPage() {
     supabase.from("clubs").select("id, name, city, region, logo_path").in("id", user.managedClubIds).order("name"),
     supabase
       .from("teams")
-      .select("id, name, club_id, category:categories(code, name, scope, sort_order), team_coaches(user_id), group_teams(group_id)")
+      .select("id, name, club_id, logo_path, category:categories(code, name, scope, sort_order), team_coaches(user_id), group_teams(group_id)")
       .in("club_id", user.managedClubIds),
     supabase.from("categories").select("id, code, name").eq("scope", "national").order("sort_order"),
   ]);
@@ -82,6 +82,20 @@ export default async function ClubPage() {
                       </ActionForm>
                     )}
                   </div>
+                  <details className="mt-2 rounded-lg border border-slate-100 px-3 py-2">
+                    <summary className="cursor-pointer text-sm text-slate-600">
+                      🛡️ Logo echipă: {t.logo_path ? <b className="text-navy">propriu</b> : "logo-ul clubului"}
+                    </summary>
+                    <div className="mt-3">
+                      <ClubLogoEditor
+                        clubId={club.id}
+                        clubName={t.name}
+                        teamId={t.id}
+                        logoUrl={clubLogoUrl(t.logo_path)}
+                        fallbackUrl={clubLogoUrl(club.logo_path)}
+                      />
+                    </div>
+                  </details>
                   {t.team_coaches.length === 0 ? (
                     <p className="mt-1 text-xs text-slate-500">Fără antrenor asociat.</p>
                   ) : (

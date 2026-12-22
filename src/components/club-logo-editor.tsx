@@ -2,14 +2,29 @@
 
 import { useRef, useState, type ChangeEvent } from "react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { removeClubLogo, uploadClubLogo } from "@/app/(app)/club/logo-actions";
+import { removeClubLogo, removeTeamLogo, uploadClubLogo, uploadTeamLogo } from "@/app/(app)/club/logo-actions";
 import { shrinkImage } from "@/lib/shrink-image";
 
 const MAX_SIDE = 256;
 const shrinkLogo = (file: File) => shrinkImage(file, MAX_SIDE, MAX_SIDE, "logo");
 
-/** Upload / replace / remove a club's logo, with a preview of how it looks on the site. */
-export function ClubLogoEditor({ clubId, clubName, logoUrl }: { clubId: string; clubName: string; logoUrl: string | null }) {
+/**
+ * Upload / replace / remove a club's logo, with a preview of how it looks on the site.
+ * With teamId: the team's own logo (optional; `fallbackUrl` is the club's logo it shows otherwise).
+ */
+export function ClubLogoEditor({
+  clubId,
+  clubName,
+  logoUrl,
+  teamId,
+  fallbackUrl,
+}: {
+  clubId: string;
+  clubName: string;
+  logoUrl: string | null;
+  teamId?: string;
+  fallbackUrl?: string | null;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -41,7 +56,7 @@ export function ClubLogoEditor({ clubId, clubName, logoUrl }: { clubId: string; 
     }
   }
 
-  const shown = preview ?? logoUrl;
+  const shown = preview ?? logoUrl ?? (teamId ? fallbackUrl : null);
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
       <div className="flex items-center gap-3">
@@ -61,8 +76,9 @@ export function ClubLogoEditor({ clubId, clubName, logoUrl }: { clubId: string; 
         )}
       </div>
       <div className="min-w-0 flex-1 space-y-2">
-        <ActionForm action={uploadClubLogo} className="space-y-2" resetOnSuccess>
+        <ActionForm action={teamId ? uploadTeamLogo : uploadClubLogo} className="space-y-2" resetOnSuccess>
           <input type="hidden" name="club_id" value={clubId} />
+          {teamId && <input type="hidden" name="team_id" value={teamId} />}
           <input
             ref={input}
             type="file"
@@ -74,15 +90,20 @@ export function ClubLogoEditor({ clubId, clubName, logoUrl }: { clubId: string; 
           />
           {note && <p className="text-xs text-slate-500">{note}</p>}
           <p className="text-xs text-slate-500">
-            Cel mai bine: PNG cu fundal transparent, pătrat. Îl micșorăm automat. Apare pe site lângă numele echipelor clubului.
+            {teamId
+              ? logoUrl
+                ? "Echipa are logo propriu. Dacă îl ștergeți, apare din nou logo-ul clubului."
+                : "Opțional: doar dacă echipa are alt logo decât clubul (ex. echipa de seniori). Altfel apare logo-ul clubului."
+              : "Cel mai bine: PNG cu fundal transparent, pătrat. Îl micșorăm automat. Apare pe site lângă numele echipelor clubului."}
           </p>
           <SubmitButton disabled={busy || !preview}>{logoUrl ? "Înlocuiește logo-ul" : "Salvează logo-ul"}</SubmitButton>
         </ActionForm>
         {logoUrl && !preview && (
-          <ActionForm action={removeClubLogo} className="" confirm="Ștergeți logo-ul clubului?">
+          <ActionForm action={teamId ? removeTeamLogo : removeClubLogo} className="" confirm={teamId ? "Ștergeți logo-ul echipei? Va apărea logo-ul clubului." : "Ștergeți logo-ul clubului?"}>
             <input type="hidden" name="club_id" value={clubId} />
+            {teamId && <input type="hidden" name="team_id" value={teamId} />}
             <button type="submit" className="text-xs font-semibold text-red-700 hover:underline">
-              Șterge logo-ul
+              {teamId ? "Folosește logo-ul clubului" : "Șterge logo-ul"}
             </button>
           </ActionForm>
         )}
